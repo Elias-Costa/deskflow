@@ -1,6 +1,6 @@
 ---
 name: revisar-entrega
-description: Revisa uma entrega do DeskFlow contra os requisitos e faz 3 perguntas sobre o código. Use quando o mantenedor pedir "revise a entrega N" ou disser que terminou uma entrega.
+description: Revisa uma entrega do DeskFlow contra os requisitos. Use quando o mantenedor pedir "revise a entrega N" ou disser que terminou uma entrega.
 ---
 
 # Revisar entrega
@@ -31,11 +31,6 @@ Para cada requisito da entrega: **atendido** (com o arquivo e o teste que provam
    Sem código pronto. Detalhe de estilo só se não houver nada maior.
 3. O que falta para fechar.
 
-## 5. Três perguntas
-
-Para conferir se a solução foi entendida, e não só escrita. Sobre este código, nunca genéricas: uma de "por quê", uma de "o que acontece se" e uma de "como
-você mudaria para". Faça **uma por vez**, espere a resposta e só então comente.
-
-## 6. Feche
+## 5. Feche
 
 Entrega completa: pergunte se pode marcá-la como `PRONTO` no roteiro, e sugira a mensagem de commit.
