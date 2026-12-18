@@ -61,4 +61,20 @@ public sealed class Ticket
 
         return new Ticket(titulo.Trim(), descricao.Trim(), prioridade, modulo, solicitanteId, agora, prazo);
     }
+
+    public void Assumir(Guid atendenteId)
+    {
+        if (Status is StatusTicket.Resolvido or StatusTicket.Fechado)
+        {
+            throw new DomainException("Não é possível assumir um chamado resolvido ou fechado.");
+        }
+
+        ResponsavelId = atendenteId;
+
+        // Trocar o responsável não responde pelo cliente: o chamado que o aguarda continua aguardando (RN-04).
+        if (Status == StatusTicket.Aberto)
+        {
+            Status = StatusTicket.EmAtendimento;
+        }
+    }
 }

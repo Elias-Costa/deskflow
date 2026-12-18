@@ -104,4 +104,32 @@ public class TicketTests
         Assert.Equal("Nota fiscal rejeitada", ticket.Titulo);
         Assert.Equal("A venda de sementes não gera a nota.", ticket.Descricao);
     }
+
+    [Fact]
+    public void Assumir_chamado_aberto_define_o_responsavel_e_inicia_o_atendimento()
+    {
+        var atendenteId = Guid.NewGuid();
+        var ticket = Ticket.Abrir(
+            "Nota fiscal rejeitada", "A venda de sementes não gera a nota.", Prioridade.Media, Modulo.Fiscal, SolicitanteId, Agora);
+
+        ticket.Assumir(atendenteId);
+
+        Assert.Equal(atendenteId, ticket.ResponsavelId);
+        Assert.Equal(StatusTicket.EmAtendimento, ticket.Status);
+    }
+
+    [Fact]
+    public void Assumir_chamado_em_atendimento_troca_so_o_responsavel()
+    {
+        var primeiroAtendenteId = Guid.NewGuid();
+        var segundoAtendenteId = Guid.NewGuid();
+        var ticket = Ticket.Abrir(
+            "Nota fiscal rejeitada", "A venda de sementes não gera a nota.", Prioridade.Media, Modulo.Fiscal, SolicitanteId, Agora);
+        ticket.Assumir(primeiroAtendenteId);
+
+        ticket.Assumir(segundoAtendenteId);
+
+        Assert.Equal(segundoAtendenteId, ticket.ResponsavelId);
+        Assert.Equal(StatusTicket.EmAtendimento, ticket.Status);
+    }
 }
