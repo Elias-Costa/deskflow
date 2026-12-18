@@ -7,6 +7,7 @@ public class TicketTests
 {
     private static readonly DateTimeOffset Agora = new(2026, 1, 5, 9, 0, 0, TimeSpan.Zero);
     private static readonly Guid SolicitanteId = Guid.NewGuid();
+    private static readonly Guid AtendenteId = Guid.NewGuid();
 
     [Fact]
     public void Chamado_nasce_aberto_e_sem_responsavel()
@@ -131,5 +132,118 @@ public class TicketTests
 
         Assert.Equal(segundoAtendenteId, ticket.ResponsavelId);
         Assert.Equal(StatusTicket.EmAtendimento, ticket.Status);
+    }
+
+    [Fact]
+    public void Assumir_chamado_que_aguarda_o_cliente_troca_so_o_responsavel()
+    {
+        var novoAtendenteId = Guid.NewGuid();
+        var ticket = ChamadoEm(StatusTicket.AguardandoCliente);
+
+        ticket.Assumir(novoAtendenteId);
+
+        Assert.Equal(novoAtendenteId, ticket.ResponsavelId);
+        Assert.Equal(StatusTicket.AguardandoCliente, ticket.Status);
+    }
+
+    [Theory]
+    [InlineData(StatusTicket.Resolvido)]
+    [InlineData(StatusTicket.Fechado)]
+    public void Nao_permite_assumir_chamado_resolvido_ou_fechado(StatusTicket status)
+    {
+        var ticket = ChamadoEm(status);
+
+        Assert.Throws<DomainException>(() => ticket.Assumir(Guid.NewGuid()));
+
+        Assert.Equal(AtendenteId, ticket.ResponsavelId);
+        Assert.Equal(status, ticket.Status);
+    }
+
+    [Theory]
+    [InlineData(StatusTicket.Aberto, StatusTicket.Fechado)]
+    [InlineData(StatusTicket.EmAtendimento, StatusTicket.AguardandoCliente)]
+    [InlineData(StatusTicket.EmAtendimento, StatusTicket.Resolvido)]
+    [InlineData(StatusTicket.AguardandoCliente, StatusTicket.EmAtendimento)]
+    [InlineData(StatusTicket.AguardandoCliente, StatusTicket.Resolvido)]
+    [InlineData(StatusTicket.Resolvido, StatusTicket.EmAtendimento)]
+    [InlineData(StatusTicket.Resolvido, StatusTicket.Fechado)]
+    public void Permite_as_mudancas_de_status_do_fluxo(StatusTicket origem, StatusTicket destino)
+    {
+        var ticket = ChamadoEm(origem);
+
+        ticket.AlterarStatus(destino);
+
+        Assert.Equal(destino, ticket.Status);
+    }
+
+    [Theory]
+    [InlineData(StatusTicket.Aberto, StatusTicket.Aberto)]
+    [InlineData(StatusTicket.Aberto, StatusTicket.EmAtendimento)]
+    [InlineData(StatusTicket.Aberto, StatusTicket.AguardandoCliente)]
+    [InlineData(StatusTicket.Aberto, StatusTicket.Resolvido)]
+    [InlineData(StatusTicket.EmAtendimento, StatusTicket.Aberto)]
+    [InlineData(StatusTicket.EmAtendimento, StatusTicket.EmAtendimento)]
+    [InlineData(StatusTicket.EmAtendimento, StatusTicket.Fechado)]
+    [InlineData(StatusTicket.AguardandoCliente, StatusTicket.Aberto)]
+    [InlineData(StatusTicket.AguardandoCliente, StatusTicket.AguardandoCliente)]
+    [InlineData(StatusTicket.AguardandoCliente, StatusTicket.Fechado)]
+    [InlineData(StatusTicket.Resolvido, StatusTicket.Aberto)]
+    [InlineData(StatusTicket.Resolvido, StatusTicket.AguardandoCliente)]
+    [InlineData(StatusTicket.Resolvido, StatusTicket.Resolvido)]
+    [InlineData(StatusTicket.Fechado, StatusTicket.Aberto)]
+    [InlineData(StatusTicket.Fechado, StatusTicket.EmAtendimento)]
+    [InlineData(StatusTicket.Fechado, StatusTicket.AguardandoCliente)]
+    [InlineData(StatusTicket.Fechado, StatusTicket.Resolvido)]
+    [InlineData(StatusTicket.Fechado, StatusTicket.Fechado)]
+    public void Recusa_as_mudancas_de_status_fora_do_fluxo(StatusTicket origem, StatusTicket destino)
+    {
+        var ticket = ChamadoEm(origem);
+
+        Assert.Throws<DomainException>(() => ticket.AlterarStatus(destino));
+
+        Assert.Equal(origem, ticket.Status);
+    }
+
+    [Fact]
+    public void Recusa_explica_que_o_chamado_aberto_precisa_ser_assumido()
+    {
+        var ticket = ChamadoEm(StatusTicket.Aberto);
+
+        var erro = Assert.Throws<DomainException>(() => ticket.AlterarStatus(StatusTicket.EmAtendimento));
+
+        Assert.Equal("Um chamado aberto só pode ser assumido ou fechado.", erro.Message);
+    }
+
+    // Chega ao status pelos mesmos métodos que o sistema usa, porque o status não pode ser definido por fora.
+    private static Ticket ChamadoEm(StatusTicket status)
+    {
+        var ticket = Ticket.Abrir(
+            "Nota fiscal rejeitada", "A venda de sementes não gera a nota.", Prioridade.Media, Modulo.Fiscal, SolicitanteId, Agora);
+
+        switch (status)
+        {
+            case StatusTicket.Aberto:
+                break;
+            case StatusTicket.EmAtendimento:
+                ticket.Assumir(AtendenteId);
+                break;
+            case StatusTicket.AguardandoCliente:
+                ticket.Assumir(AtendenteId);
+                ticket.AlterarStatus(StatusTicket.AguardandoCliente);
+                break;
+            case StatusTicket.Resolvido:
+                ticket.Assumir(AtendenteId);
+                ticket.AlterarStatus(StatusTicket.Resolvido);
+                break;
+            case StatusTicket.Fechado:
+                ticket.Assumir(AtendenteId);
+                ticket.AlterarStatus(StatusTicket.Resolvido);
+                ticket.AlterarStatus(StatusTicket.Fechado);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(status), status, "Status inexistente.");
+        }
+
+        return ticket;
     }
 }

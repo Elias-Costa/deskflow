@@ -4,6 +4,27 @@ namespace DeskFlow.Domain.Tickets;
 
 public sealed class Ticket
 {
+    // A recusa fica ao lado dos destinos porque os dois dizem a mesma regra e precisam mudar juntos (RN-03).
+    // Aberto não leva a Em atendimento aqui: só Assumir faz isso, para nunca haver atendimento sem responsável.
+    private static readonly Dictionary<StatusTicket, (StatusTicket[] Destinos, string Recusa)> MudancasPermitidas = new()
+    {
+        [StatusTicket.Aberto] = (
+            [StatusTicket.Fechado],
+            "Um chamado aberto só pode ser assumido ou fechado."),
+        [StatusTicket.EmAtendimento] = (
+            [StatusTicket.AguardandoCliente, StatusTicket.Resolvido],
+            "Um chamado em atendimento só pode passar a aguardar o cliente ou ser resolvido."),
+        [StatusTicket.AguardandoCliente] = (
+            [StatusTicket.EmAtendimento, StatusTicket.Resolvido],
+            "Um chamado que aguarda o cliente só pode voltar ao atendimento ou ser resolvido."),
+        [StatusTicket.Resolvido] = (
+            [StatusTicket.Fechado, StatusTicket.EmAtendimento],
+            "Um chamado resolvido só pode ser fechado ou reaberto."),
+        [StatusTicket.Fechado] = (
+            [],
+            "Um chamado fechado não pode mais mudar de status."),
+    };
+
     private Ticket(
         string titulo,
         string descricao,
@@ -76,5 +97,17 @@ public sealed class Ticket
         {
             Status = StatusTicket.EmAtendimento;
         }
+    }
+
+    public void AlterarStatus(StatusTicket novoStatus)
+    {
+        var (destinos, recusa) = MudancasPermitidas[Status];
+
+        if (!destinos.Contains(novoStatus))
+        {
+            throw new DomainException(recusa);
+        }
+
+        Status = novoStatus;
     }
 }
