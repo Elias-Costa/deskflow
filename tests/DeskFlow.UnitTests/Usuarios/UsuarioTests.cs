@@ -1,3 +1,4 @@
+using System.Globalization;
 using DeskFlow.Domain.Common;
 using DeskFlow.Domain.Usuarios;
 
@@ -73,6 +74,27 @@ public class UsuarioTests
         var usuario = Usuario.Criar("Ana Souza", email, SenhaHash, Perfil.Cliente);
 
         Assert.Equal("ana@empresa.com", usuario.Email);
+    }
+
+    // Em turco, a minúscula de "I" é "ı", sem pingo: é um idioma em que seguir a máquina mudaria o e-mail.
+    [Fact]
+    public void Email_em_minusculas_nao_depende_do_idioma_da_maquina()
+    {
+        var culturaOriginal = CultureInfo.CurrentCulture;
+
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+
+            var usuario = Usuario.Criar("Iris Souza", "IRIS@EMPRESA.COM", SenhaHash, Perfil.Cliente);
+
+            Assert.Equal("iris@empresa.com", usuario.Email);
+        }
+        finally
+        {
+            // Sem restaurar, os testes seguintes rodariam em turco e dependeriam da ordem de execução.
+            CultureInfo.CurrentCulture = culturaOriginal;
+        }
     }
 
     [Theory]
