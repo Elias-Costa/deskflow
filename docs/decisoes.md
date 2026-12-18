@@ -28,6 +28,8 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D10 | Sem repositórios, MediatR nem AutoMapper | Decidida |
 | D11 | O tamanho dos textos é validado só na entrada da API | Decidida |
 | D12 | O CI começa no fim da Entrega 1, pelo back | Decidida |
+| D13 | O Id do usuário é um `Guid` | Decidida |
+| D14 | O chamado guarda a data de abertura | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -130,3 +132,22 @@ front entra no CI na Entrega 6, quando passa a existir.
 **Custo aceito:** um arquivo a mais para manter desde cedo, que muda de novo quando o front chegar.
 **Descartada:** deixar tudo para a Entrega 9, quando um problema de ambiente só apareceria com oito entregas
 prontas.
+
+## D13: o Id do usuário é um `Guid`
+
+**18/12/2026, decidida.** Vale para o solicitante, o responsável, o autor do comentário e o próprio `Usuario`.
+
+**Por quê:** o usuário já nasce com Id, sem depender do banco, e o compilador impede trocar o Id dele pelo
+número do chamado.
+
+**Custo aceito:** 16 bytes por chave, um índice que fragmenta mais no SQL Server e um valor ruim de ler ao
+depurar. **Descartada:** `int` gerado pelo banco, menor e legível, mas que só existe depois de salvar, é fácil
+de adivinhar e se confunde com o número do chamado sem erro de compilação.
+
+## D14: o chamado guarda a data de abertura
+
+**18/12/2026, decidida.** RF-05. A propriedade se chama `AbertoEm`, com o mesmo verbo de `Ticket.Abrir`.
+
+**Por quê:** é um fato do chamado, e o detalhe a mostra. **Custo aceito:** uma coluna a mais, que hoje repete o
+que o prazo já permite calcular. **Descartada:** calcular a data como prazo menos SLA, que daria errado nos
+chamados antigos se a tabela da RN-01 mudasse.

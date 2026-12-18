@@ -10,6 +10,16 @@ public enum Prioridade
     Critica = 4,
 }
 
+// Começa em 1 para que o zero, valor padrão do enum, não passe por um status válido.
+public enum StatusTicket
+{
+    Aberto = 1,
+    EmAtendimento = 2,
+    AguardandoCliente = 3,
+    Resolvido = 4,
+    Fechado = 5,
+}
+
 public static class Sla
 {
     public static TimeSpan Para(Prioridade prioridade) => prioridade switch

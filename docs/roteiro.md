@@ -13,10 +13,10 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 18/12/2026:** a solution existe, e o domínio já calcula o prazo pela prioridade, com testes unitários.
-Requisitos na versão 1.0 e doze decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+**Em 18/12/2026:** a solution existe, e o domínio já abre chamado com prazo pela prioridade, com testes unitários.
+Requisitos na versão 1.0 e quatorze decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 1.3, abrir chamado.
+**Próximo passo:** 1.4, assumir.
 
 ## Entregas
 
@@ -46,7 +46,7 @@ e sem avisos.
 |---|---|---|
 | 1.1 | Criar a solution | `PRONTO` |
 | 1.2 | Prazo por prioridade | `PRONTO` |
-| 1.3 | Abrir chamado | `PENDENTE` |
+| 1.3 | Abrir chamado | `PRONTO` |
 | 1.4 | Assumir | `PENDENTE` |
 | 1.5 | Fluxo de status | `PENDENTE` |
 | 1.6 | Resolver e reabrir | `PENDENTE` |

@@ -156,7 +156,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 
 ### RF-05: ver o detalhe · Essencial
 
-- [ ] Mostra todos os dados do chamado, inclusive a data da resolução, e os comentários do mais antigo para o mais novo, com autor e data.
+- [ ] Mostra todos os dados do chamado, inclusive a data de abertura e a da resolução, e os comentários do mais antigo para o mais novo, com autor e data.
 - [ ] Chamado inexistente ou de outra pessoa devolve 404, e a tela explica que ele não foi encontrado.
 
 ### RF-06: assumir · Essencial
