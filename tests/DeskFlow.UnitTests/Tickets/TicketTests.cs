@@ -309,6 +309,80 @@ public class TicketTests
         Assert.True(ticket.EstaAtrasado(reabertoEm));
     }
 
+    [Fact]
+    public void Comentario_guarda_o_autor_o_texto_e_a_data()
+    {
+        var ticket = ChamadoEm(StatusTicket.EmAtendimento);
+
+        ticket.Comentar(AtendenteId, "Qual é o número da nota?", Agora.AddHours(1));
+
+        var comentario = Assert.Single(ticket.Comentarios);
+        Assert.Equal(AtendenteId, comentario.AutorId);
+        Assert.Equal("Qual é o número da nota?", comentario.Texto);
+        Assert.Equal(Agora.AddHours(1), comentario.ComentadoEm);
+    }
+
+    [Fact]
+    public void Remove_os_espacos_das_pontas_do_comentario()
+    {
+        var ticket = ChamadoEm(StatusTicket.EmAtendimento);
+
+        ticket.Comentar(SolicitanteId, "  Segue o número da nota.  ", Agora);
+
+        var comentario = Assert.Single(ticket.Comentarios);
+        Assert.Equal("Segue o número da nota.", comentario.Texto);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Nao_aceita_comentario_sem_texto(string texto)
+    {
+        var ticket = ChamadoEm(StatusTicket.EmAtendimento);
+
+        Assert.Throws<DomainException>(() => ticket.Comentar(SolicitanteId, texto, Agora));
+
+        Assert.Empty(ticket.Comentarios);
+    }
+
+    [Theory]
+    [InlineData(StatusTicket.Aberto)]
+    [InlineData(StatusTicket.EmAtendimento)]
+    [InlineData(StatusTicket.AguardandoCliente)]
+    [InlineData(StatusTicket.Resolvido)]
+    public void Permite_comentar_chamado_que_nao_esta_fechado(StatusTicket status)
+    {
+        var ticket = ChamadoEm(status);
+
+        ticket.Comentar(SolicitanteId, "A nota saiu, obrigado.", Agora);
+
+        Assert.Single(ticket.Comentarios);
+        Assert.Equal(status, ticket.Status);
+    }
+
+    [Fact]
+    public void Nao_permite_comentar_chamado_fechado()
+    {
+        var ticket = ChamadoEm(StatusTicket.Fechado);
+
+        Assert.Throws<DomainException>(() => ticket.Comentar(SolicitanteId, "O erro voltou.", Agora));
+
+        Assert.Empty(ticket.Comentarios);
+    }
+
+    // A conversão imita quem tenta contornar o tipo somente leitura para mexer na lista por fora do chamado.
+    [Fact]
+    public void Nao_permite_apagar_comentarios_pela_lista()
+    {
+        var ticket = ChamadoEm(StatusTicket.EmAtendimento);
+        ticket.Comentar(SolicitanteId, "Segue a nota em anexo.", Agora);
+        var lista = Assert.IsAssignableFrom<ICollection<Comentario>>(ticket.Comentarios);
+
+        Assert.Throws<NotSupportedException>(() => lista.Clear());
+
+        Assert.Single(ticket.Comentarios);
+    }
+
     // Chega ao status pelos mesmos métodos que o sistema usa, porque o status não pode ser definido por fora.
     private static Ticket ChamadoEm(StatusTicket status)
     {

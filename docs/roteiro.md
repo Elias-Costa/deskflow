@@ -14,11 +14,11 @@ Se divergirem, os requisitos mandam.
 ## Estado atual
 
 **Em 18/12/2026:** a solution existe, e o domínio já abre chamado com módulo e prazo pela prioridade, permite
-assumi-lo, controla as mudanças de status, registra a resolução e a reabertura e diz se está atrasado, com
-testes unitários. Requisitos na versão 1.1 e quinze decisões confirmadas em [decisoes.md](decisoes.md). Nada
-bloqueia o próximo passo.
+assumi-lo, controla as mudanças de status, registra a resolução e a reabertura, diz se está atrasado e recebe
+comentários, com testes unitários. Requisitos na versão 1.1 e dezesseis decisões confirmadas em
+[decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 1.9, comentários.
+**Próximo passo:** 1.10, usuário.
 
 ## Entregas
 
@@ -54,7 +54,7 @@ e sem avisos.
 | 1.6 | Fluxo de status | `PRONTO` |
 | 1.7 | Resolver e reabrir | `PRONTO` |
 | 1.8 | Atraso | `PRONTO` |
-| 1.9 | Comentários | `PENDENTE` |
+| 1.9 | Comentários | `PRONTO` |
 | 1.10 | Usuário | `PENDENTE` |
 | 1.11 | CI do back | `PENDENTE` |
 | 1.12 | Fechar a entrega | `PENDENTE` |
@@ -133,7 +133,7 @@ e sem avisos.
 - **Fazer:** a entidade `Comentario`, com construtor `internal`, e o método `Comentar` no `Ticket` (RN-06). A
   lista sai como somente leitura.
 - **Testar:** comentário vazio ou só com espaços é recusado; chamado Fechado recusa; Resolvido aceita; autor,
-  texto e data ficam guardados.
+  texto e data ficam guardados; os espaços das pontas são removidos (D16).
 - **Não faz parte:** o tamanho máximo, também da Entrega 2 (D11).
 - **Pronto quando:** o projeto de testes não consegue criar um `Comentario` sem passar pelo `Ticket`.
 - **Commit:** `feat(tickets): adiciona comentários ao chamado`

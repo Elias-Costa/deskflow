@@ -31,6 +31,7 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D13 | O Id do usuário é um `Guid` | Decidida |
 | D14 | O chamado guarda a data de abertura | Decidida |
 | D15 | Cenário de software para o agronegócio, com o módulo no chamado | Decidida |
+| D16 | O comentário é guardado sem os espaços das pontas | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -169,3 +170,12 @@ marcar "Outro" sem necessidade deixa o filtro menos preciso.
 **Descartadas:** só o cenário, sem o campo, que não mudaria nada no sistema; cadastro de módulos no banco, que
 pediria mais uma tabela, rotas e tela; e trocar o tema por ordens de serviço ou por um ERP, que refaria os
 requisitos.
+
+## D16: o comentário é guardado sem os espaços das pontas
+
+**18/12/2026, decidida.** `Ticket.Comentar` remove os espaços do começo e do fim do texto (RN-06).
+
+**Por quê:** título e descrição já são guardados assim, e os três textos do chamado seguem a mesma regra.
+
+**Custo aceito:** um trecho colado que começa com recuo perde o da primeira linha. **Descartada:** guardar o
+texto como veio, que deixaria o comentário diferente dos outros dois campos sem motivo.

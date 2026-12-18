@@ -25,6 +25,8 @@ public sealed class Ticket
             "Um chamado fechado não pode mais mudar de status."),
     };
 
+    private readonly List<Comentario> _comentarios = [];
+
     private Ticket(
         string titulo,
         string descricao,
@@ -54,6 +56,9 @@ public sealed class Ticket
     public DateTimeOffset AbertoEm { get; private set; }
     public DateTimeOffset Prazo { get; private set; }
     public DateTimeOffset? ResolvidoEm { get; private set; }
+
+    // Sem AsReadOnly, uma conversão para List devolveria a lista original e permitiria apagar comentários (RN-06).
+    public IReadOnlyCollection<Comentario> Comentarios => _comentarios.AsReadOnly();
 
     public static Ticket Abrir(
         string titulo,
@@ -121,6 +126,21 @@ public sealed class Ticket
         {
             ResolvidoEm = null;
         }
+    }
+
+    public void Comentar(Guid autorId, string texto, DateTimeOffset agora)
+    {
+        if (Status == StatusTicket.Fechado)
+        {
+            throw new DomainException("Um chamado fechado não recebe comentários.");
+        }
+
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            throw new DomainException("O comentário não pode ser vazio.");
+        }
+
+        _comentarios.Add(new Comentario(autorId, texto.Trim(), agora));
     }
 
     // O atraso é calculado, e não guardado, porque muda com a passagem do tempo, sem ninguém mexer no chamado.
