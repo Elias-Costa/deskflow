@@ -8,6 +8,7 @@ public sealed class Ticket
         string titulo,
         string descricao,
         Prioridade prioridade,
+        Modulo modulo,
         Guid solicitanteId,
         DateTimeOffset abertoEm,
         DateTimeOffset prazo)
@@ -15,6 +16,7 @@ public sealed class Ticket
         Titulo = titulo;
         Descricao = descricao;
         Prioridade = prioridade;
+        Modulo = modulo;
         SolicitanteId = solicitanteId;
         AbertoEm = abertoEm;
         Prazo = prazo;
@@ -24,6 +26,7 @@ public sealed class Ticket
     public string Titulo { get; private set; }
     public string Descricao { get; private set; }
     public Prioridade Prioridade { get; private set; }
+    public Modulo Modulo { get; private set; }
     public StatusTicket Status { get; private set; }
     public Guid SolicitanteId { get; private set; }
     public Guid? ResponsavelId { get; private set; }
@@ -34,6 +37,7 @@ public sealed class Ticket
         string titulo,
         string descricao,
         Prioridade prioridade,
+        Modulo modulo,
         Guid solicitanteId,
         DateTimeOffset agora)
     {
@@ -47,8 +51,14 @@ public sealed class Ticket
             throw new DomainException("A descrição é obrigatória.");
         }
 
+        // O compilador aceita qualquer número convertido para o enum, então a conferência é feita aqui.
+        if (!Enum.IsDefined(modulo))
+        {
+            throw new ArgumentOutOfRangeException(nameof(modulo), modulo, "Módulo inexistente.");
+        }
+
         var prazo = agora + Sla.Para(prioridade);
 
-        return new Ticket(titulo.Trim(), descricao.Trim(), prioridade, solicitanteId, agora, prazo);
+        return new Ticket(titulo.Trim(), descricao.Trim(), prioridade, modulo, solicitanteId, agora, prazo);
     }
 }

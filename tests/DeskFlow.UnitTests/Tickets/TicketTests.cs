@@ -11,7 +11,8 @@ public class TicketTests
     [Fact]
     public void Chamado_nasce_aberto_e_sem_responsavel()
     {
-        var ticket = Ticket.Abrir("Impressora parada", "Não liga desde ontem.", Prioridade.Media, SolicitanteId, Agora);
+        var ticket = Ticket.Abrir(
+            "Nota fiscal rejeitada", "A venda de sementes não gera a nota.", Prioridade.Media, Modulo.Fiscal, SolicitanteId, Agora);
 
         Assert.Equal(StatusTicket.Aberto, ticket.Status);
         Assert.Null(ticket.ResponsavelId);
@@ -20,16 +21,27 @@ public class TicketTests
     [Fact]
     public void Chamado_guarda_a_prioridade_e_o_solicitante()
     {
-        var ticket = Ticket.Abrir("Impressora parada", "Não liga desde ontem.", Prioridade.Media, SolicitanteId, Agora);
+        var ticket = Ticket.Abrir(
+            "Nota fiscal rejeitada", "A venda de sementes não gera a nota.", Prioridade.Media, Modulo.Fiscal, SolicitanteId, Agora);
 
         Assert.Equal(Prioridade.Media, ticket.Prioridade);
         Assert.Equal(SolicitanteId, ticket.SolicitanteId);
     }
 
     [Fact]
+    public void Chamado_guarda_o_modulo()
+    {
+        var ticket = Ticket.Abrir(
+            "Nota fiscal rejeitada", "A venda de sementes não gera a nota.", Prioridade.Media, Modulo.Fiscal, SolicitanteId, Agora);
+
+        Assert.Equal(Modulo.Fiscal, ticket.Modulo);
+    }
+
+    [Fact]
     public void Chamado_guarda_a_data_de_abertura()
     {
-        var ticket = Ticket.Abrir("Impressora parada", "Não liga desde ontem.", Prioridade.Media, SolicitanteId, Agora);
+        var ticket = Ticket.Abrir(
+            "Nota fiscal rejeitada", "A venda de sementes não gera a nota.", Prioridade.Media, Modulo.Fiscal, SolicitanteId, Agora);
 
         Assert.Equal(Agora, ticket.AbertoEm);
     }
@@ -37,7 +49,8 @@ public class TicketTests
     [Fact]
     public void Prazo_conta_a_partir_da_abertura()
     {
-        var ticket = Ticket.Abrir("Sistema fora do ar", "Ninguém consegue entrar.", Prioridade.Critica, SolicitanteId, Agora);
+        var ticket = Ticket.Abrir(
+            "Sistema fora do ar", "Ninguém consegue entrar.", Prioridade.Critica, Modulo.Outro, SolicitanteId, Agora);
 
         Assert.Equal(Agora.AddHours(4), ticket.Prazo);
     }
@@ -48,7 +61,8 @@ public class TicketTests
     public void Nao_abre_chamado_sem_titulo(string titulo)
     {
         Assert.Throws<DomainException>(
-            () => Ticket.Abrir(titulo, "Não liga desde ontem.", Prioridade.Media, SolicitanteId, Agora));
+            () => Ticket.Abrir(
+                titulo, "A venda de sementes não gera a nota.", Prioridade.Media, Modulo.Fiscal, SolicitanteId, Agora));
     }
 
     [Theory]
@@ -57,7 +71,8 @@ public class TicketTests
     public void Nao_abre_chamado_sem_descricao(string descricao)
     {
         Assert.Throws<DomainException>(
-            () => Ticket.Abrir("Impressora parada", descricao, Prioridade.Media, SolicitanteId, Agora));
+            () => Ticket.Abrir(
+                "Nota fiscal rejeitada", descricao, Prioridade.Media, Modulo.Fiscal, SolicitanteId, Agora));
     }
 
     [Fact]
@@ -65,15 +80,28 @@ public class TicketTests
     {
         // Sem prioridade válida não há prazo, e um chamado sem prazo não pode existir.
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => Ticket.Abrir("Impressora parada", "Não liga desde ontem.", (Prioridade)0, SolicitanteId, Agora));
+            () => Ticket.Abrir(
+                "Nota fiscal rejeitada", "A venda de sementes não gera a nota.", (Prioridade)0, Modulo.Fiscal, SolicitanteId, Agora));
+    }
+
+    // Zero é o valor de um enum que ninguém preencheu, e 99 é um número que chegou de fora sem conferência.
+    [Theory]
+    [InlineData((Modulo)0)]
+    [InlineData((Modulo)99)]
+    public void Nao_abre_chamado_com_modulo_inexistente(Modulo inexistente)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => Ticket.Abrir(
+                "Nota fiscal rejeitada", "A venda de sementes não gera a nota.", Prioridade.Media, inexistente, SolicitanteId, Agora));
     }
 
     [Fact]
     public void Remove_os_espacos_das_pontas_do_titulo_e_da_descricao()
     {
-        var ticket = Ticket.Abrir("  Impressora parada  ", "  Não liga desde ontem.  ", Prioridade.Media, SolicitanteId, Agora);
+        var ticket = Ticket.Abrir(
+            "  Nota fiscal rejeitada  ", "  A venda de sementes não gera a nota.  ", Prioridade.Media, Modulo.Fiscal, SolicitanteId, Agora);
 
-        Assert.Equal("Impressora parada", ticket.Titulo);
-        Assert.Equal("Não liga desde ontem.", ticket.Descricao);
+        Assert.Equal("Nota fiscal rejeitada", ticket.Titulo);
+        Assert.Equal("A venda de sementes não gera a nota.", ticket.Descricao);
     }
 }

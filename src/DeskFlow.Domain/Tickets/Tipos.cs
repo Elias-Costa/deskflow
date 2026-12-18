@@ -10,6 +10,18 @@ public enum Prioridade
     Critica = 4,
 }
 
+// Começa em 1 para que o zero, valor padrão do enum, não passe por um módulo válido.
+// "Outro" existe porque o módulo é obrigatório, e nem todo pedido é de uma área (RF-03).
+public enum Modulo
+{
+    Vendas = 1,
+    Estoque = 2,
+    Fiscal = 3,
+    Financeiro = 4,
+    ReceituarioAgronomico = 5,
+    Outro = 6,
+}
+
 // Começa em 1 para que o zero, valor padrão do enum, não passe por um status válido.
 public enum StatusTicket
 {
