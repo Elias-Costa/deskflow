@@ -14,9 +14,9 @@ Se divergirem, os requisitos mandam.
 ## Estado atual
 
 **Em 18/12/2026:** a solution existe, e o domínio já abre chamado com prazo pela prioridade, com testes unitários.
-Requisitos na versão 1.0 e quatorze decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+Requisitos na versão 1.1 e quinze decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 1.4, assumir.
+**Próximo passo:** 1.4, módulo do chamado.
 
 ## Entregas
 
@@ -47,14 +47,15 @@ e sem avisos.
 | 1.1 | Criar a solution | `PRONTO` |
 | 1.2 | Prazo por prioridade | `PRONTO` |
 | 1.3 | Abrir chamado | `PRONTO` |
-| 1.4 | Assumir | `PENDENTE` |
-| 1.5 | Fluxo de status | `PENDENTE` |
-| 1.6 | Resolver e reabrir | `PENDENTE` |
-| 1.7 | Atraso | `PENDENTE` |
-| 1.8 | Comentários | `PENDENTE` |
-| 1.9 | Usuário | `PENDENTE` |
-| 1.10 | CI do back | `PENDENTE` |
-| 1.11 | Fechar a entrega | `PENDENTE` |
+| 1.4 | Módulo do chamado | `PENDENTE` |
+| 1.5 | Assumir | `PENDENTE` |
+| 1.6 | Fluxo de status | `PENDENTE` |
+| 1.7 | Resolver e reabrir | `PENDENTE` |
+| 1.8 | Atraso | `PENDENTE` |
+| 1.9 | Comentários | `PENDENTE` |
+| 1.10 | Usuário | `PENDENTE` |
+| 1.11 | CI do back | `PENDENTE` |
+| 1.12 | Fechar a entrega | `PENDENTE` |
 
 ### 1.1 Criar a solution
 
@@ -82,7 +83,18 @@ e sem avisos.
 - **Pronto quando:** não existe forma de criar um chamado sem título, sem descrição ou sem prazo.
 - **Commit:** `feat(tickets): abre chamado com prazo e validação`
 
-### 1.4 Assumir
+### 1.4 Módulo do chamado
+
+- **Fazer:** o enum `Modulo`, com os valores do RF-03 começando em 1, e o módulo como parâmetro obrigatório de
+  `Ticket.Abrir` (D15).
+- **Testar:** o chamado guarda o módulo, e um valor que não existe no enum é recusado, como já acontece com a
+  prioridade.
+- **Ajustar:** os testes que já chamam `Abrir`, com textos de exemplo do cenário.
+- **Não faz parte:** o filtro por módulo, que chega com os outros filtros, na Entrega 3.
+- **Pronto quando:** não existe forma de criar um chamado sem módulo.
+- **Commit:** `feat(tickets): identifica o módulo do chamado`
+
+### 1.5 Assumir
 
 - **Fazer:** o método `Assumir` (RN-04), que recebe o Id do atendente.
 - **Testar:** assumir um chamado Aberto define o responsável e muda para Em atendimento; assumir um que já está
@@ -90,7 +102,7 @@ e sem avisos.
 - **Não faz parte:** conferir se quem assume é atendente. Isso é da Entrega 4.
 - **Commit:** `feat(tickets): permite assumir um chamado`
 
-### 1.5 Fluxo de status
+### 1.6 Fluxo de status
 
 - **Fazer:** o método `AlterarStatus`, com as mudanças permitidas da RN-03 numa tabela, e não numa sequência de
   `if`.
@@ -100,21 +112,21 @@ e sem avisos.
 - **Pronto quando:** nenhum teste depende da ordem de execução, e a mensagem de erro explica o motivo.
 - **Commit:** `feat(tickets): controla as mudanças de status`
 
-### 1.6 Resolver e reabrir
+### 1.7 Resolver e reabrir
 
 - **Fazer:** a data da resolução (RN-05).
 - **Testar:** resolver guarda a data; reabrir apaga a data e mantém o responsável e o prazo original; fechar um
   resolvido mantém a data.
 - **Commit:** `feat(tickets): registra a resolução e a reabertura`
 
-### 1.7 Atraso
+### 1.8 Atraso
 
 - **Fazer:** a pergunta "está atrasado?" (RN-02), que recebe o momento como parâmetro.
 - **Testar:** antes, no instante exato e depois do prazo; resolvido e fechado nunca estão atrasados; um chamado
   reaberto depois do prazo já volta atrasado.
 - **Commit:** `feat(tickets): identifica chamado atrasado`
 
-### 1.8 Comentários
+### 1.9 Comentários
 
 - **Fazer:** a entidade `Comentario`, com construtor `internal`, e o método `Comentar` no `Ticket` (RN-06). A
   lista sai como somente leitura.
@@ -124,7 +136,7 @@ e sem avisos.
 - **Pronto quando:** o projeto de testes não consegue criar um `Comentario` sem passar pelo `Ticket`.
 - **Commit:** `feat(tickets): adiciona comentários ao chamado`
 
-### 1.9 Usuário
+### 1.10 Usuário
 
 - **Fazer:** o enum `Perfil` e o `Usuario`, com um método estático `Criar`. Ele recebe o hash pronto, nunca a
   senha. O e-mail ainda é texto, sem espaços nas pontas e em minúsculas.
@@ -132,7 +144,7 @@ e sem avisos.
 - **Não faz parte:** validar o formato do e-mail. Isso chega com o objeto de valor, na Entrega 5.
 - **Commit:** `feat(usuarios): cria o usuário com perfil`
 
-### 1.10 CI do back
+### 1.11 CI do back
 
 - **Antes:** o repositório precisa estar no GitHub, com os commits anteriores enviados.
 - **Fazer:** `.github/workflows/ci.yml`, que a cada push compila e roda os testes com o .NET 10 (RNF-21, D12).
@@ -141,7 +153,7 @@ e sem avisos.
 - **Pronto quando:** o último commit aparece verde na aba Actions do GitHub.
 - **Commit:** `build: compila e testa o back a cada push`
 
-### 1.11 Fechar a entrega
+### 1.12 Fechar a entrega
 
 - Conferir que o `Domain` não tem pacote nem referência (RNF-01) e que não há `DateTime.Now` (RNF-03).
 - Marcar em `requisitos.md` o que foi atendido e pedir a revisão da entrega.

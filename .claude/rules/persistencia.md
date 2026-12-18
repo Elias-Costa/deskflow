@@ -16,7 +16,7 @@ paths: ["src/DeskFlow.Infrastructure/**", "src/DeskFlow.Application/**/*.cs", "t
 ## Mapeamento
 
 - Fluent API em `IEntityTypeConfiguration<T>`, nunca atributo do EF no domínio.
-- `Status` e `Perfil` como texto. `Prioridade` como inteiro, porque a lista ordena por ela.
+- `Status`, `Perfil` e `Modulo` como texto. `Prioridade` como inteiro, porque a lista ordena por ela.
 - `Email` por conversão de valor. Lista de eventos com `Ignore`.
 - O banco também garante a regra (RNF-11): índice único, chave estrangeira e tamanho máximo.
 

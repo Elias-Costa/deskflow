@@ -30,6 +30,7 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D12 | O CI começa no fim da Entrega 1, pelo back | Decidida |
 | D13 | O Id do usuário é um `Guid` | Decidida |
 | D14 | O chamado guarda a data de abertura | Decidida |
+| D15 | Cenário de software para o agronegócio, com o módulo no chamado | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -151,3 +152,20 @@ de adivinhar e se confunde com o número do chamado sem erro de compilação.
 **Por quê:** é um fato do chamado, e o detalhe a mostra. **Custo aceito:** uma coluna a mais, que hoje repete o
 que o prazo já permite calcular. **Descartada:** calcular a data como prazo menos SLA, que daria errado nos
 chamados antigos se a tabela da RN-01 mudasse.
+
+## D15: cenário de software para o agronegócio, com o módulo no chamado
+
+**18/12/2026, decidida.** O DeskFlow é o suporte de uma empresa que vende um sistema de gestão para o
+agronegócio. Todo chamado diz a qual módulo desse sistema se refere: Vendas, Estoque, Fiscal, Financeiro,
+Receituário agronômico ou Outro (RF-03), e a lista filtra por ele (RF-04). É um enum, como a prioridade.
+
+**Por quê:** um cenário concreto torna os chamados de exemplo verossímeis, e o módulo permite ver só os
+chamados de uma área, o que a busca no texto não garante. "Outro" existe porque o campo é obrigatório, e um
+pedido como "não consigo entrar no sistema" não é de nenhuma área. Entra na Entrega 1 porque ainda não há banco,
+API nem tela para mudar junto.
+
+**Custo aceito:** um campo obrigatório a mais para quem abre, um módulo novo exige publicar outra versão, e quem
+marcar "Outro" sem necessidade deixa o filtro menos preciso.
+**Descartadas:** só o cenário, sem o campo, que não mudaria nada no sistema; cadastro de módulos no banco, que
+pediria mais uma tabela, rotas e tela; e trocar o tema por ordens de serviço ou por um ERP, que refaria os
+requisitos.

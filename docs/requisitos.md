@@ -2,13 +2,15 @@
 
 | | |
 |---|---|
-| **Versão** | 1.0, de 18/12/2026 |
+| **Versão** | 1.1, de 18/12/2026 |
 | **Produto** | Sistema de chamados (help desk) com prazo de atendimento por prioridade |
 | **Stack** | .NET 10, SQL Server, EF Core, Dapper e Vue 3 |
 
 ## 1. Visão geral
 
 Quando pedidos de suporte chegam por e-mail e conversa, ninguém sabe quem está cuidando de quê nem o que está atrasado. O DeskFlow reúne os pedidos em **chamados**. O cliente abre e acompanha os seus; a equipe assume, resolve e enxerga o que passou do prazo.
+
+**Cenário:** o suporte de uma empresa que vende um sistema de gestão para o agronegócio. Quem abre os chamados são os usuários desse sistema, em revendas de insumos, cooperativas e fazendas.
 
 **Objetivos:**
 
@@ -35,6 +37,7 @@ Estes termos são usados também no código, em classes, métodos e telas.
 | Chamado (`Ticket`) | Um pedido de suporte |
 | Solicitante | Quem abriu o chamado |
 | Responsável | O atendente que assumiu o chamado |
+| Módulo | A área do sistema de gestão a que o chamado se refere |
 | SLA | O prazo para resolver, definido pela prioridade |
 | Atrasado | Passou do prazo sem ser resolvido nem fechado |
 | Assumir | Tornar-se responsável pelo chamado |
@@ -137,7 +140,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 
 ### RF-03: abrir chamado · Essencial
 
-- [ ] Título: de 5 a 120 caracteres. Descrição: até 4000. Prioridade: Baixa, Média, Alta ou Crítica. Todos são obrigatórios.
+- [ ] Título: de 5 a 120 caracteres. Descrição: até 4000. Prioridade: Baixa, Média, Alta ou Crítica. Módulo: Vendas, Estoque, Fiscal, Financeiro, Receituário agronômico ou Outro. Todos são obrigatórios.
 - [ ] O solicitante é sempre quem está logado, e nunca vem no corpo da requisição.
 - [ ] Sucesso devolve 201, com o cabeçalho `Location` e o chamado criado.
 - [ ] Erros de validação aparecem ao lado do campo correspondente.
@@ -146,7 +149,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 ### RF-04: listar, filtrar e buscar · Essencial
 
 - [ ] A lista respeita a visibilidade (RN-07).
-- [ ] Filtros por status, prioridade e "somente atrasados", que podem ser combinados.
+- [ ] Filtros por status, prioridade, módulo e "somente atrasados", que podem ser combinados.
 - [ ] A busca procura o texto no título e na descrição, sem diferenciar maiúsculas.
 - [ ] Ordem: maior prioridade, depois prazo mais próximo, depois menor número. O último critério evita item repetido ou sumido entre páginas.
 - [ ] Paginação feita no banco, de 1 a 100 itens por página (padrão 20), com o total de itens e de páginas.
@@ -220,14 +223,14 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 | PATCH | `/api/usuarios/{id}/perfil` | Admin | 204 | RF-11 |
 | GET | `/health` | Público | 200 | RNF-19 |
 
-**Parâmetros da lista:** `status`, `prioridade`, `busca`, `somenteAtrasados`, `pagina` e `tamanhoPagina`.
+**Parâmetros da lista:** `status`, `prioridade`, `modulo`, `busca`, `somenteAtrasados`, `pagina` e `tamanhoPagina`.
 
 **Resposta da lista:** `itens`, `total`, `pagina`, `tamanhoPagina` e `totalPaginas`.
 
 **Formatos:**
 
 - Propriedades em `camelCase`.
-- Enums como texto: `Aberto`, `EmAtendimento`, `AguardandoCliente`, `Resolvido`, `Fechado`; `Baixa`, `Media`, `Alta`, `Critica`; `Cliente`, `Agente`, `Admin`. Valor ausente, desconhecido ou numérico no corpo é recusado com 400.
+- Enums como texto: `Aberto`, `EmAtendimento`, `AguardandoCliente`, `Resolvido`, `Fechado`; `Baixa`, `Media`, `Alta`, `Critica`; `Vendas`, `Estoque`, `Fiscal`, `Financeiro`, `ReceituarioAgronomico`, `Outro`; `Cliente`, `Agente`, `Admin`. Valor ausente, desconhecido ou numérico no corpo é recusado com 400.
 - Datas em UTC, no formato ISO 8601. A conversão para o horário local é da tela.
 
 **Erros:** todos usam `ProblemDetails` (RFC 9457), inclusive 401 e 403.
@@ -295,7 +298,7 @@ A `Application` usa o pacote do EF Core, porque `IAppDbContext` expõe `DbSet`. 
 | RNF-09 | Listar usa no máximo 2 comandos SQL, e o detalhe também, qualquer que seja o número de itens (sem N+1). | Importante |
 | RNF-10 | Dois atendentes alterando o mesmo chamado ao mesmo tempo: o segundo recebe 409 (coluna `rowversion`). | Bônus |
 | RNF-11 | O banco garante as regras: e-mail único, chaves estrangeiras, tamanhos máximos e índices para os filtros da lista. | Essencial |
-| RNF-12 | Em desenvolvimento, a API aplica as migrations e cria um usuário de cada perfil e pelo menos 12 chamados variados, incluindo atrasados. | Importante |
+| RNF-12 | Em desenvolvimento, a API aplica as migrations e cria um usuário de cada perfil e pelo menos 12 chamados variados, com situações do cenário da seção 1 e incluindo atrasados. | Importante |
 
 ### 6.4 Segurança
 
@@ -323,7 +326,7 @@ A `Application` usa o pacote do EF Core, porque `IAppDbContext` expõe `DbSet`. 
 | RNF-20 | `docker compose up --build` sobe banco, API e front. A API espera o banco ficar pronto. | Importante |
 | RNF-21 | A cada push, o GitHub Actions compila e roda os testes do back e do front. | Importante |
 | RNF-22 | Avisos do compilador C# contam como erro, e a checagem de tipos do front passa. | Essencial |
-| RNF-23 | `README.md` com o que o sistema faz, imagens, como rodar e as decisões de arquitetura. | Importante |
+| RNF-23 | `README.md` com o cenário, o que o sistema faz, imagens, como rodar e as decisões de arquitetura. | Importante |
 | RNF-24 | `CLAUDE.md` curto, com comandos, arquitetura e convenções do projeto. | Importante |
 | RNF-25 | `.gitignore` versionado, cobrindo `bin/`, `obj/`, `node_modules/`, `dist/` e `.env`. | Essencial |
 
