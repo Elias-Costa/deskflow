@@ -171,7 +171,7 @@ public class TicketTests
     {
         var ticket = ChamadoEm(origem);
 
-        ticket.AlterarStatus(destino);
+        ticket.AlterarStatus(destino, Agora);
 
         Assert.Equal(destino, ticket.Status);
     }
@@ -199,7 +199,7 @@ public class TicketTests
     {
         var ticket = ChamadoEm(origem);
 
-        Assert.Throws<DomainException>(() => ticket.AlterarStatus(destino));
+        Assert.Throws<DomainException>(() => ticket.AlterarStatus(destino, Agora));
 
         Assert.Equal(origem, ticket.Status);
     }
@@ -209,9 +209,45 @@ public class TicketTests
     {
         var ticket = ChamadoEm(StatusTicket.Aberto);
 
-        var erro = Assert.Throws<DomainException>(() => ticket.AlterarStatus(StatusTicket.EmAtendimento));
+        var erro = Assert.Throws<DomainException>(() => ticket.AlterarStatus(StatusTicket.EmAtendimento, Agora));
 
         Assert.Equal("Um chamado aberto só pode ser assumido ou fechado.", erro.Message);
+    }
+
+    [Theory]
+    [InlineData(StatusTicket.EmAtendimento)]
+    [InlineData(StatusTicket.AguardandoCliente)]
+    public void Resolver_guarda_a_data_da_resolucao(StatusTicket origem)
+    {
+        var ticket = ChamadoEm(origem);
+
+        ticket.AlterarStatus(StatusTicket.Resolvido, Agora.AddHours(2));
+
+        Assert.Equal(Agora.AddHours(2), ticket.ResolvidoEm);
+    }
+
+    [Fact]
+    public void Reabrir_apaga_a_data_da_resolucao_e_mantem_o_responsavel_e_o_prazo()
+    {
+        var ticket = ChamadoEm(StatusTicket.Resolvido);
+
+        // A reabertura acontece depois do prazo de 24 horas, para mostrar que ele não é recalculado.
+        ticket.AlterarStatus(StatusTicket.EmAtendimento, Agora.AddHours(30));
+
+        Assert.Null(ticket.ResolvidoEm);
+        Assert.Equal(AtendenteId, ticket.ResponsavelId);
+        Assert.Equal(Agora.AddHours(24), ticket.Prazo);
+    }
+
+    [Fact]
+    public void Fechar_chamado_resolvido_mantem_a_data_da_resolucao()
+    {
+        var ticket = ChamadoEm(StatusTicket.EmAtendimento);
+        ticket.AlterarStatus(StatusTicket.Resolvido, Agora.AddHours(2));
+
+        ticket.AlterarStatus(StatusTicket.Fechado, Agora.AddHours(5));
+
+        Assert.Equal(Agora.AddHours(2), ticket.ResolvidoEm);
     }
 
     // Chega ao status pelos mesmos métodos que o sistema usa, porque o status não pode ser definido por fora.
@@ -229,16 +265,16 @@ public class TicketTests
                 break;
             case StatusTicket.AguardandoCliente:
                 ticket.Assumir(AtendenteId);
-                ticket.AlterarStatus(StatusTicket.AguardandoCliente);
+                ticket.AlterarStatus(StatusTicket.AguardandoCliente, Agora);
                 break;
             case StatusTicket.Resolvido:
                 ticket.Assumir(AtendenteId);
-                ticket.AlterarStatus(StatusTicket.Resolvido);
+                ticket.AlterarStatus(StatusTicket.Resolvido, Agora);
                 break;
             case StatusTicket.Fechado:
                 ticket.Assumir(AtendenteId);
-                ticket.AlterarStatus(StatusTicket.Resolvido);
-                ticket.AlterarStatus(StatusTicket.Fechado);
+                ticket.AlterarStatus(StatusTicket.Resolvido, Agora);
+                ticket.AlterarStatus(StatusTicket.Fechado, Agora);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(status), status, "Status inexistente.");

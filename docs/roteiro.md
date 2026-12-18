@@ -14,10 +14,11 @@ Se divergirem, os requisitos mandam.
 ## Estado atual
 
 **Em 18/12/2026:** a solution existe, e o domínio já abre chamado com módulo e prazo pela prioridade, permite
-assumi-lo e controla as mudanças de status, com testes unitários. Requisitos na versão 1.1 e quinze decisões
-confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+assumi-lo, controla as mudanças de status e registra a resolução e a reabertura, com testes unitários.
+Requisitos na versão 1.1 e quinze decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo
+passo.
 
-**Próximo passo:** 1.7, resolver e reabrir.
+**Próximo passo:** 1.8, atraso.
 
 ## Entregas
 
@@ -51,7 +52,7 @@ e sem avisos.
 | 1.4 | Módulo do chamado | `PRONTO` |
 | 1.5 | Assumir | `PRONTO` |
 | 1.6 | Fluxo de status | `PRONTO` |
-| 1.7 | Resolver e reabrir | `PENDENTE` |
+| 1.7 | Resolver e reabrir | `PRONTO` |
 | 1.8 | Atraso | `PENDENTE` |
 | 1.9 | Comentários | `PENDENTE` |
 | 1.10 | Usuário | `PENDENTE` |

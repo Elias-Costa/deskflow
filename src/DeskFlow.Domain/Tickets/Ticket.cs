@@ -53,6 +53,7 @@ public sealed class Ticket
     public Guid? ResponsavelId { get; private set; }
     public DateTimeOffset AbertoEm { get; private set; }
     public DateTimeOffset Prazo { get; private set; }
+    public DateTimeOffset? ResolvidoEm { get; private set; }
 
     public static Ticket Abrir(
         string titulo,
@@ -99,7 +100,7 @@ public sealed class Ticket
         }
     }
 
-    public void AlterarStatus(StatusTicket novoStatus)
+    public void AlterarStatus(StatusTicket novoStatus, DateTimeOffset agora)
     {
         var (destinos, recusa) = MudancasPermitidas[Status];
 
@@ -109,5 +110,16 @@ public sealed class Ticket
         }
 
         Status = novoStatus;
+
+        if (novoStatus == StatusTicket.Resolvido)
+        {
+            ResolvidoEm = agora;
+        }
+
+        // Fechar não passa por aqui de propósito: só um chamado que volta ao atendimento deixa de ter resolução (RN-05).
+        if (novoStatus == StatusTicket.EmAtendimento)
+        {
+            ResolvidoEm = null;
+        }
     }
 }
