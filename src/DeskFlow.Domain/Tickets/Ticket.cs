@@ -84,6 +84,9 @@ public sealed class Ticket
             throw new ArgumentOutOfRangeException(nameof(modulo), modulo, "Módulo inexistente.");
         }
 
+        // Não é DomainException porque quem informa o Id é o sistema: se ele vem vazio, o defeito é do código, e não da pessoa.
+        ArgumentOutOfRangeException.ThrowIfEqual(solicitanteId, Guid.Empty);
+
         var prazo = agora + Sla.Para(prioridade);
 
         return new Ticket(titulo.Trim(), descricao.Trim(), prioridade, modulo, solicitanteId, agora, prazo);
@@ -91,6 +94,9 @@ public sealed class Ticket
 
     public void Assumir(Guid atendenteId)
     {
+        // Um Id vazio contaria como responsável, e o chamado ficaria em atendimento sem ninguém cuidando dele (RN-03).
+        ArgumentOutOfRangeException.ThrowIfEqual(atendenteId, Guid.Empty);
+
         if (Status is StatusTicket.Resolvido or StatusTicket.Fechado)
         {
             throw new DomainException("Não é possível assumir um chamado resolvido ou fechado.");
@@ -107,6 +113,12 @@ public sealed class Ticket
 
     public void AlterarStatus(StatusTicket novoStatus, DateTimeOffset agora)
     {
+        // Sem esta conferência, um número que não é status sairia como regra violada, e não como defeito do sistema.
+        if (!Enum.IsDefined(novoStatus))
+        {
+            throw new ArgumentOutOfRangeException(nameof(novoStatus), novoStatus, "Status inexistente.");
+        }
+
         var (destinos, recusa) = MudancasPermitidas[Status];
 
         if (!destinos.Contains(novoStatus))
@@ -130,6 +142,8 @@ public sealed class Ticket
 
     public void Comentar(Guid autorId, string texto, DateTimeOffset agora)
     {
+        ArgumentOutOfRangeException.ThrowIfEqual(autorId, Guid.Empty);
+
         if (Status == StatusTicket.Fechado)
         {
             throw new DomainException("Um chamado fechado não recebe comentários.");

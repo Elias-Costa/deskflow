@@ -97,6 +97,14 @@ public class TicketTests
     }
 
     [Fact]
+    public void Nao_abre_chamado_sem_solicitante()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => Ticket.Abrir(
+                "Nota fiscal rejeitada", "A venda de sementes não gera a nota.", Prioridade.Media, Modulo.Fiscal, Guid.Empty, Agora));
+    }
+
+    [Fact]
     public void Remove_os_espacos_das_pontas_do_titulo_e_da_descricao()
     {
         var ticket = Ticket.Abrir(
@@ -159,6 +167,17 @@ public class TicketTests
         Assert.Equal(status, ticket.Status);
     }
 
+    [Fact]
+    public void Nao_inicia_o_atendimento_sem_responsavel()
+    {
+        var ticket = ChamadoEm(StatusTicket.Aberto);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => ticket.Assumir(Guid.Empty));
+
+        Assert.Null(ticket.ResponsavelId);
+        Assert.Equal(StatusTicket.Aberto, ticket.Status);
+    }
+
     [Theory]
     [InlineData(StatusTicket.Aberto, StatusTicket.Fechado)]
     [InlineData(StatusTicket.EmAtendimento, StatusTicket.AguardandoCliente)]
@@ -204,14 +223,42 @@ public class TicketTests
         Assert.Equal(origem, ticket.Status);
     }
 
-    [Fact]
-    public void Recusa_explica_que_o_chamado_aberto_precisa_ser_assumido()
+    [Theory]
+    [InlineData(
+        StatusTicket.Aberto, StatusTicket.EmAtendimento,
+        "Um chamado aberto só pode ser assumido ou fechado.")]
+    [InlineData(
+        StatusTicket.EmAtendimento, StatusTicket.Fechado,
+        "Um chamado em atendimento só pode passar a aguardar o cliente ou ser resolvido.")]
+    [InlineData(
+        StatusTicket.AguardandoCliente, StatusTicket.Fechado,
+        "Um chamado que aguarda o cliente só pode voltar ao atendimento ou ser resolvido.")]
+    [InlineData(
+        StatusTicket.Resolvido, StatusTicket.AguardandoCliente,
+        "Um chamado resolvido só pode ser fechado ou reaberto.")]
+    [InlineData(
+        StatusTicket.Fechado, StatusTicket.EmAtendimento,
+        "Um chamado fechado não pode mais mudar de status.")]
+    public void Recusa_explica_o_que_o_status_atual_permite(StatusTicket origem, StatusTicket destino, string mensagem)
     {
-        var ticket = ChamadoEm(StatusTicket.Aberto);
+        var ticket = ChamadoEm(origem);
 
-        var erro = Assert.Throws<DomainException>(() => ticket.AlterarStatus(StatusTicket.EmAtendimento, Agora));
+        var erro = Assert.Throws<DomainException>(() => ticket.AlterarStatus(destino, Agora));
 
-        Assert.Equal("Um chamado aberto só pode ser assumido ou fechado.", erro.Message);
+        Assert.Equal(mensagem, erro.Message);
+    }
+
+    // Zero é o valor de um enum que ninguém preencheu, e 99 é um número que chegou de fora sem conferência.
+    [Theory]
+    [InlineData((StatusTicket)0)]
+    [InlineData((StatusTicket)99)]
+    public void Nao_muda_para_status_inexistente(StatusTicket inexistente)
+    {
+        var ticket = ChamadoEm(StatusTicket.EmAtendimento);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => ticket.AlterarStatus(inexistente, Agora));
+
+        Assert.Equal(StatusTicket.EmAtendimento, ticket.Status);
     }
 
     [Theory]
@@ -248,6 +295,16 @@ public class TicketTests
         ticket.AlterarStatus(StatusTicket.Fechado, Agora.AddHours(5));
 
         Assert.Equal(Agora.AddHours(2), ticket.ResolvidoEm);
+    }
+
+    [Fact]
+    public void Fechar_chamado_aberto_nao_cria_data_da_resolucao()
+    {
+        var ticket = ChamadoEm(StatusTicket.Aberto);
+
+        ticket.AlterarStatus(StatusTicket.Fechado, Agora.AddHours(1));
+
+        Assert.Null(ticket.ResolvidoEm);
     }
 
     [Fact]
@@ -341,6 +398,16 @@ public class TicketTests
         var ticket = ChamadoEm(StatusTicket.EmAtendimento);
 
         Assert.Throws<DomainException>(() => ticket.Comentar(SolicitanteId, texto, Agora));
+
+        Assert.Empty(ticket.Comentarios);
+    }
+
+    [Fact]
+    public void Nao_aceita_comentario_sem_autor()
+    {
+        var ticket = ChamadoEm(StatusTicket.EmAtendimento);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => ticket.Comentar(Guid.Empty, "Segue o número da nota.", Agora));
 
         Assert.Empty(ticket.Comentarios);
     }
