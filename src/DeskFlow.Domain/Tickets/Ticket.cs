@@ -122,4 +122,11 @@ public sealed class Ticket
             ResolvidoEm = null;
         }
     }
+
+    // O atraso é calculado, e não guardado, porque muda com a passagem do tempo, sem ninguém mexer no chamado.
+    // No instante exato do prazo ainda não há atraso, por isso a comparação é estrita (RN-02).
+    public bool EstaAtrasado(DateTimeOffset agora)
+    {
+        return agora > Prazo && Status is not (StatusTicket.Resolvido or StatusTicket.Fechado);
+    }
 }

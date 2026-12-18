@@ -250,6 +250,65 @@ public class TicketTests
         Assert.Equal(Agora.AddHours(2), ticket.ResolvidoEm);
     }
 
+    [Fact]
+    public void Chamado_nao_esta_atrasado_antes_do_prazo()
+    {
+        var ticket = ChamadoEm(StatusTicket.Aberto);
+
+        Assert.False(ticket.EstaAtrasado(ticket.Prazo.AddSeconds(-1)));
+    }
+
+    [Fact]
+    public void Chamado_nao_esta_atrasado_no_instante_exato_do_prazo()
+    {
+        var ticket = ChamadoEm(StatusTicket.Aberto);
+
+        Assert.False(ticket.EstaAtrasado(ticket.Prazo));
+    }
+
+    // Aguardar o cliente não pausa o prazo, por isso esse status também atrasa.
+    [Theory]
+    [InlineData(StatusTicket.Aberto)]
+    [InlineData(StatusTicket.EmAtendimento)]
+    [InlineData(StatusTicket.AguardandoCliente)]
+    public void Chamado_sem_resolucao_esta_atrasado_depois_do_prazo(StatusTicket status)
+    {
+        var ticket = ChamadoEm(status);
+
+        Assert.True(ticket.EstaAtrasado(ticket.Prazo.AddSeconds(1)));
+    }
+
+    [Theory]
+    [InlineData(StatusTicket.Resolvido)]
+    [InlineData(StatusTicket.Fechado)]
+    public void Chamado_resolvido_ou_fechado_nunca_esta_atrasado(StatusTicket status)
+    {
+        var ticket = ChamadoEm(status);
+
+        Assert.False(ticket.EstaAtrasado(ticket.Prazo.AddSeconds(1)));
+    }
+
+    [Fact]
+    public void Chamado_resolvido_fora_do_prazo_deixa_de_estar_atrasado()
+    {
+        var ticket = ChamadoEm(StatusTicket.EmAtendimento);
+
+        ticket.AlterarStatus(StatusTicket.Resolvido, ticket.Prazo.AddHours(1));
+
+        Assert.False(ticket.EstaAtrasado(ticket.Prazo.AddHours(2)));
+    }
+
+    [Fact]
+    public void Chamado_reaberto_depois_do_prazo_ja_volta_atrasado()
+    {
+        var ticket = ChamadoEm(StatusTicket.Resolvido);
+        var reabertoEm = ticket.Prazo.AddHours(1);
+
+        ticket.AlterarStatus(StatusTicket.EmAtendimento, reabertoEm);
+
+        Assert.True(ticket.EstaAtrasado(reabertoEm));
+    }
+
     // Chega ao status pelos mesmos métodos que o sistema usa, porque o status não pode ser definido por fora.
     private static Ticket ChamadoEm(StatusTicket status)
     {
