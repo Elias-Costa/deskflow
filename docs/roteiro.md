@@ -16,10 +16,11 @@ Se divergirem, os requisitos mandam.
 **Em 18/12/2026:** a Entrega 1 está pronta. O domínio abre chamado com módulo e prazo pela prioridade, permite
 assumi-lo, controla as mudanças de status, registra a resolução e a reabertura, diz se está atrasado e recebe
 comentários. Também cria o usuário com perfil e e-mail normalizado. Tudo com testes unitários, que o GitHub
-Actions roda a cada push. Ainda não há API, banco nem tela. Requisitos na versão 1.1 e dezessete decisões
-confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+Actions roda a cada push. Ainda não há API, banco nem tela. A Entrega 2 está dividida em onze passos, nenhum
+começado. Requisitos na versão 1.1 e vinte e seis decisões confirmadas em [decisoes.md](decisoes.md). Nada
+bloqueia o próximo passo.
 
-**Próximo passo:** quebrar a Entrega 2, API em memória, em passos que caibam num commit cada.
+**Próximo passo:** o 2.1, criar os projetos da API.
 
 ## Entregas
 
@@ -162,6 +163,140 @@ e sem avisos.
 - Marcar em `requisitos.md` o que foi atendido e pedir a revisão da entrega.
 - Corrigir o que a revisão apontar e atualizar o "Estado atual".
 - **Commit:** `docs: fecha a entrega do domínio`
+
+## Entrega 2, passo a passo
+
+Um commit por passo. Em cada um, o teste vem antes do código e faz a requisição de verdade (D21), e o passo só
+termina com `dotnet test` verde e sem avisos. Nenhuma rota confere perfil nem visibilidade: 401, 403 e a RN-07 são
+da Entrega 4 (D20).
+
+| # | Passo | Status |
+|---|---|---|
+| 2.1 | Criar os projetos da API | `PENDENTE` |
+| 2.2 | Enums pelo nome | `PENDENTE` |
+| 2.3 | Abrir chamado | `PENDENTE` |
+| 2.4 | Documentação no Scalar | `PENDENTE` |
+| 2.5 | Ver o detalhe | `PENDENTE` |
+| 2.6 | Validar a entrada | `PENDENTE` |
+| 2.7 | Listar | `PENDENTE` |
+| 2.8 | Mudar o status | `PENDENTE` |
+| 2.9 | Assumir | `PENDENTE` |
+| 2.10 | Comentar | `PENDENTE` |
+| 2.11 | Fechar a entrega | `PENDENTE` |
+
+### 2.1 Criar os projetos da API
+
+- **Fazer:** `src/DeskFlow.Application` (`classlib`), que referencia o `Domain`; `src/DeskFlow.Api` (`webapi` com
+  controllers), que referencia a `Application` e responde em `http://localhost:5280`, sem HTTPS; e
+  `tests/DeskFlow.IntegrationTests` (`xunit`), que referencia a `Api` e usa o pacote
+  `Microsoft.AspNetCore.Mvc.Testing` na versão 10, porque a mais nova exige o .NET 11. Todo erro sai em
+  `ProblemDetails` (seção 4). Apagar os exemplos dos modelos.
+- **Testar:** uma rota que não existe devolve 404 em `ProblemDetails`.
+- **Não faz parte:** a `Infrastructure`, que nasce com o banco, na Entrega 3, e a autenticação, na Entrega 4.
+- **Pronto quando:** a API sobe na porta 5280, e o `dotnet test` da raiz roda os dois projetos de teste.
+- **Commit:** `build: cria os projetos da API e dos testes de integração`
+
+### 2.2 Enums pelo nome
+
+- **Fazer:** na `Api`, o conversor de JSON que lê e escreve `Prioridade`, `Modulo` e `StatusTicket` pelo nome
+  (seção 4, D26), já registrado nos controllers.
+- **Testar:** direto no conversor, porque ainda não há rota. O nome exato é aceito, e o valor é escrito pelo nome.
+  São recusados: nome desconhecido, `alta` em minúsculas, `"Baixa, Media"`, o número `2` e o texto `"2"`.
+- **Commit:** `feat(tickets): lê e escreve os enums pelo nome`
+
+### 2.3 Abrir chamado
+
+- **Fazer:** o `POST /api/tickets` (RF-03), do controller ao domínio: a classe que guarda os chamados em memória e
+  gera o número (D18, D19), o `IUsuarioAtual` com o usuário fixo (D20), o `TicketService` (D25), que recebe o
+  `TimeProvider` (RNF-03), e os DTOs de entrada e de saída. A saída tem os nomes do domínio em `camelCase`, mais
+  `id` e `atrasado`, e as pessoas como objeto (D23).
+- **Testar:** devolve 201 com o chamado Aberto, sem responsável, com o usuário fixo como solicitante e o prazo
+  contado do relógio de teste; um `solicitanteId` enviado no corpo é ignorado; o primeiro chamado é o 1 e o segundo,
+  o 2; vários abertos ao mesmo tempo nunca recebem o mesmo número.
+- **Não faz parte:** o `Location`, que precisa da rota do passo 2.5, e os limites de tamanho, do 2.6.
+- **Pronto quando:** cada teste sobe a própria API, sem chamados de outro teste, e nenhum depende do relógio da
+  máquina.
+- **Commit:** `feat(tickets): abre chamado pela API`
+
+### 2.4 Documentação no Scalar
+
+- **Fazer:** a descrição da API em OpenAPI e a página do Scalar, só em desenvolvimento, e um arquivo `.http` com a
+  requisição de abrir chamado. Os próximos passos acrescentam as suas nesse arquivo.
+- **Testar:** `/scalar/v1` responde 200 em desenvolvimento e 404 em produção; a descrição não mostra nenhum enum
+  como número. O OpenAPI tem opções de JSON separadas das dos controllers, e o conversor do 2.2 precisa estar nas
+  duas.
+- **Pronto quando:** dá para abrir um chamado em `http://localhost:5280/scalar/v1`.
+- **Commit:** `feat: mostra a documentação da API no Scalar`
+
+### 2.5 Ver o detalhe
+
+- **Fazer:** o `GET /api/tickets/{id}` (RF-05), a `NaoEncontradoException`, na `Application`, e o
+  `GlobalExceptionHandler`, na `Api`, único lugar que traduz exceção em HTTP. O 201 do passo 2.3 ganha o `Location`.
+- **Testar:** o detalhe traz todos os dados, com `resolvidoEm` nulo e `comentarios` vazio; `atrasado` muda quando o
+  relógio de teste passa do prazo; o `Location` de quem abriu leva ao chamado; número inexistente devolve 404; um
+  erro inesperado, como um relógio de teste que lança exceção, devolve 500 sem a mensagem da exceção.
+- **Pronto quando:** o controller não tem `try/catch`, e o erro inesperado aparece no log. No .NET 10, a exceção que
+  o tratador assume não vai sozinha para o log.
+- **Commit:** `feat(tickets): mostra o detalhe do chamado`
+
+### 2.6 Validar a entrada
+
+- **Fazer:** os limites do RF-03 no DTO de abertura (D11), contados sem os espaços das pontas (D24), com mensagens
+  em português.
+- **Testar:** título com 4, 5, 120 e 121 caracteres; descrição com 4000 e 4001; `"  ab  "` como título; cada campo
+  ausente; prioridade e módulo desconhecidos. Todo valor inválido devolve 400, e título e descrição errados aparecem
+  na mesma resposta. O enum desconhecido falha antes, na leitura do JSON: a chave dele é `$.prioridade`, e os erros
+  dos outros campos não vêm junto.
+- **Pronto quando:** a lista de erros diz `titulo`, e não `Titulo`, e nenhuma resposta mostra nome de classe. Por
+  padrão, o ASP.NET Core faz o contrário nos dois casos.
+- **Commit:** `feat(tickets): valida os dados do chamado na entrada`
+
+### 2.7 Listar
+
+- **Fazer:** o `GET /api/tickets` com a ordem do RF-04 e a resposta paginada da seção 4 (D22). Cada item traz `id`,
+  `titulo`, `status`, `prioridade`, `solicitante`, `responsavel`, `prazo` e `atrasado`.
+- **Testar:** a ordem por prioridade, depois prazo, depois número; sem parâmetros, página 1 com 20 itens; nenhum
+  item repetido nem sumido entre as páginas; a última página incompleta; lista vazia, com `total` e `totalPaginas`
+  em zero; página 0, tamanho 0 e tamanho 101 devolvem 400.
+- **Não faz parte:** filtros e busca, que chegam com o banco, na Entrega 3.
+- **Commit:** `feat(tickets): lista os chamados com paginação`
+
+### 2.8 Mudar o status
+
+- **Fazer:** o `PATCH /api/tickets/{id}/status` (RF-07), com `status` no corpo, e a `DomainException` como 422 no
+  `GlobalExceptionHandler`.
+- **Testar:** fechar um chamado Aberto devolve 204, e o detalhe mostra Fechado; uma mudança proibida devolve 422 com
+  a mensagem do domínio e não muda o chamado; número inexistente devolve 404; status ausente ou desconhecido, 400.
+- **Não faz parte:** repetir aqui as 25 combinações, que os testes do domínio já cobrem.
+- **Commit:** `feat(tickets): muda o status pela API`
+
+### 2.9 Assumir
+
+- **Fazer:** o `POST /api/tickets/{id}/assumir` (RF-06), sem corpo. O responsável é o usuário atual.
+- **Testar:** assumir devolve 204, e o detalhe mostra Em atendimento com o responsável; chamado Fechado devolve 422;
+  número inexistente, 404. Com todas as mudanças possíveis, testar o fluxo inteiro: abrir, assumir, resolver e
+  reabrir, com `resolvidoEm` preenchido e depois nulo (RN-05).
+- **Commit:** `feat(tickets): assume um chamado pela API`
+
+### 2.10 Comentar
+
+- **Fazer:** o `POST /api/tickets/{id}/comentarios` (RF-08), com `texto` no corpo. O autor é o usuário atual. O 201
+  traz o comentário e não tem `Location`, porque nenhuma rota busca um comentário só.
+- **Testar:** devolve autor, texto e data; o detalhe mostra os comentários do mais antigo para o mais novo; texto
+  ausente, só com espaços ou com 2001 caracteres devolve 400, e com 2000 é aceito; chamado Fechado devolve 422, e
+  Resolvido aceita; número inexistente, 404.
+- **Commit:** `feat(tickets): comenta no chamado pela API`
+
+### 2.11 Fechar a entrega
+
+- Conferir que o `Domain` não tem pacote nem referência, que a `Application` só referencia o `Domain` (RNF-01), que
+  nenhum controller tem regra (RNF-02) e que não há `DateTime.Now` (RNF-03).
+- Percorrer o fluxo pelo Scalar: abrir, assumir, comentar, resolver e fechar.
+- Marcar em `requisitos.md` só o critério atendido por inteiro. O que depende de tela, login ou banco continua
+  aberto.
+- Pedir a revisão da entrega. O teste de quem **não** pode usar a rota fica para a Entrega 4, com o login.
+- Corrigir o que a revisão apontar e atualizar o "Estado atual".
+- **Commit:** `docs: fecha a entrega da API em memória`
 
 ## Como usar
 
