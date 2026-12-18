@@ -13,10 +13,10 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 18/12/2026:** nenhum código ainda. Requisitos na versão 1.0 e doze decisões confirmadas em
-[decisoes.md](decisoes.md). Nada bloqueia o começo.
+**Em 18/12/2026:** a solution existe, com o domínio ainda vazio e o projeto de testes unitários. Requisitos na
+versão 1.0 e doze decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 1.1, criar a solution.
+**Próximo passo:** 1.2, prazo por prioridade.
 
 ## Entregas
 
@@ -24,7 +24,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 
 | Entrega | Status | Não faz parte |
 |---|---|---|
-| 1. Domínio | `PENDENTE` | Banco, HTTP, `Email` como objeto de valor, eventos |
+| 1. Domínio | `EM ANDAMENTO` | Banco, HTTP, `Email` como objeto de valor, eventos |
 | 2. API em memória | `PENDENTE` | Banco, login (usuário fixo provisório), painel |
 | 3. Banco | `PENDENTE` | Dapper, login, `rowversion` |
 | 4. Acesso | `PENDENTE` | Gestão de perfis, refresh token |
@@ -44,7 +44,7 @@ e sem avisos.
 
 | # | Passo | Status |
 |---|---|---|
-| 1.1 | Criar a solution | `PENDENTE` |
+| 1.1 | Criar a solution | `PRONTO` |
 | 1.2 | Prazo por prioridade | `PENDENTE` |
 | 1.3 | Abrir chamado | `PENDENTE` |
 | 1.4 | Assumir | `PENDENTE` |

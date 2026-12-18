@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DeskFlow.Domain/DeskFlow.Domain.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DeskFlow.UnitTests/DeskFlow.UnitTests.csproj" />
+  </Folder>
+</Solution>
