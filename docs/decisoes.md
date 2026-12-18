@@ -32,6 +32,7 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D14 | O chamado guarda a data de abertura | Decidida |
 | D15 | Cenário de software para o agronegócio, com o módulo no chamado | Decidida |
 | D16 | O comentário é guardado sem os espaços das pontas | Decidida |
+| D17 | O nome do usuário é guardado sem os espaços das pontas | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -179,3 +180,12 @@ requisitos.
 
 **Custo aceito:** um trecho colado que começa com recuo perde o da primeira linha. **Descartada:** guardar o
 texto como veio, que deixaria o comentário diferente dos outros dois campos sem motivo.
+
+## D17: o nome do usuário é guardado sem os espaços das pontas
+
+**18/12/2026, decidida.** `Usuario.Criar` remove os espaços do começo e do fim do nome (RF-01).
+
+**Por quê:** o e-mail e os textos do chamado já são guardados assim, e um espaço na ponta nunca faz parte do nome.
+
+**Custo aceito:** o nome devolvido no cadastro pode não ser idêntico ao digitado. **Descartada:** guardar o nome
+como veio, que deixaria o espaço aparecer na tela e atrapalhar a ordenação.

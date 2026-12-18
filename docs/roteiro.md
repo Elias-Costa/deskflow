@@ -15,10 +15,10 @@ Se divergirem, os requisitos mandam.
 
 **Em 18/12/2026:** a solution existe, e o domínio já abre chamado com módulo e prazo pela prioridade, permite
 assumi-lo, controla as mudanças de status, registra a resolução e a reabertura, diz se está atrasado e recebe
-comentários, com testes unitários. Requisitos na versão 1.1 e dezesseis decisões confirmadas em
-[decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+comentários. Também cria o usuário com perfil e e-mail normalizado. Tudo com testes unitários. Requisitos na
+versão 1.1 e dezessete decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 1.10, usuário.
+**Próximo passo:** 1.11, CI do back.
 
 ## Entregas
 
@@ -55,7 +55,7 @@ e sem avisos.
 | 1.7 | Resolver e reabrir | `PRONTO` |
 | 1.8 | Atraso | `PRONTO` |
 | 1.9 | Comentários | `PRONTO` |
-| 1.10 | Usuário | `PENDENTE` |
+| 1.10 | Usuário | `PRONTO` |
 | 1.11 | CI do back | `PENDENTE` |
 | 1.12 | Fechar a entrega | `PENDENTE` |
 
@@ -142,7 +142,7 @@ e sem avisos.
 
 - **Fazer:** o enum `Perfil` e o `Usuario`, com um método estático `Criar`. Ele recebe o hash pronto, nunca a
   senha. O e-mail ainda é texto, sem espaços nas pontas e em minúsculas.
-- **Testar:** nome e e-mail obrigatórios, e o e-mail normalizado.
+- **Testar:** nome e e-mail obrigatórios, o e-mail normalizado e o nome sem os espaços das pontas (D17).
 - **Não faz parte:** validar o formato do e-mail. Isso chega com o objeto de valor, na Entrega 5.
 - **Commit:** `feat(usuarios): cria o usuário com perfil`
 
