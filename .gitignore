@@ -1,0 +1,29 @@
+# .NET
+bin/
+obj/
+TestResults/
+publish/
+*.user
+
+# Node / Vite
+node_modules/
+dist/
+coverage/
+*.local
+*.tsbuildinfo
+.eslintcache
+
+# Segredos (o .env.example, sem valores reais, vai para o repositório)
+.env
+.env.*
+!.env.example
+
+# Editores e ferramentas
+.vs/
+.idea/
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Sistema
+.DS_Store
+Thumbs.db

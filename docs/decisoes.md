@@ -1,0 +1,132 @@
+# Decisões do DeskFlow
+
+Toda decisão de negócio, arquitetura ou método que precisou ser tomada, **com o porquê**.
+
+Antes de decidir algo novo, procure aqui e nos [requisitos](requisitos.md). Não achou? Descreva as
+opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta **antes** de implementar.
+
+| Status | Significado |
+|---|---|
+| **Decidida** | Respondida pelo mantenedor |
+| **Provisória** | Está nos requisitos ou na configuração, mas foi escolhida sem perguntar. Falta confirmar ou trocar |
+| **Em aberto** | Identificada e não decidida. Bloqueia o que depende dela |
+| **Revogada** | Substituída por outra, que é citada |
+
+## Índice
+
+| ID | Decisão | Status |
+|---|---|---|
+| D1 | Os requisitos são a referência do projeto | Decidida |
+| D2 | O código é escrito pelo mantenedor | Decidida |
+| D3 | O agente não escreve no git nem no GitHub | Decidida |
+| D4 | .NET 10, Vue 3, SQL Server, EF Core e Dapper | Decidida |
+| D5 | `CLAUDE.md`, `.claude/` e `docs/` são versionados e públicos | Decidida |
+| D6 | Prazo em horas corridas, mantido na reabertura | Decidida |
+| D7 | Respostas da API: 404 para chamado alheio, 201 ao comentar, painel com os cinco status | Decidida |
+| D8 | Perfis: cadastro cria Cliente, e o Admin não altera o próprio | Decidida |
+| D9 | README com instrução de como rodar | Decidida |
+| D10 | Sem repositórios, MediatR nem AutoMapper | Decidida |
+| D11 | O tamanho dos textos é validado só na entrada da API | Decidida |
+| D12 | O CI começa no fim da Entrega 1, pelo back | Decidida |
+
+## D1: os requisitos são a referência do projeto
+
+**18/12/2026, decidida.** `requisitos.md` diz o que cada entrega precisa cumprir. Onde outro texto
+divergir, ele manda.
+
+**Por quê:** um critério de aceite escrito antes do código diz quando a entrega terminou.
+
+## D2: o código é escrito pelo mantenedor
+
+**26/10/2026, decidida.** O Claude explica, orienta e revisa. Só escreve em `src/`, `tests/` e `web/`
+quando a mensagem pedir aquele código.
+
+**Por quê:** quem mantém o sistema precisa entender, justificar e saber refazer cada parte dele.
+
+## D3: o agente não escreve no git nem no GitHub
+
+**18/12/2026, decidida.** Um hook e as regras `deny` barram a escrita, e a leitura é livre. O agente sugere
+a mensagem de commit.
+
+**Por quê:** a árvore de trabalho guarda o que ainda não foi commitado, e um checkout ou reset apagaria. O
+histórico também precisa ser do autor.
+
+## D4: .NET 10, Vue 3, SQL Server, EF Core e Dapper
+
+**18/12/2026, decidida.** EF Core para a escrita e o dia a dia, Dapper para a leitura agregada do painel.
+
+**Por quê:** são as versões com suporte, e cada ferramenta de dados fica onde rende mais.
+
+## D5: `CLAUDE.md`, `.claude/` e `docs/` são versionados e públicos
+
+**18/12/2026, decidida.**
+
+**Por quê:** as regras que o agente segue fazem parte de como o projeto é construído. Versionadas, valem
+em qualquer máquina e mudam junto com o código. Anotação pessoal fica no `CLAUDE.local.md`, ignorado pelo git.
+
+## D6: prazo em horas corridas, mantido na reabertura
+
+**18/12/2026, decidida.** RN-01 e RN-05. Noite e fim de semana contam, e o chamado reaberto mantém o
+prazo original, então pode já voltar atrasado.
+
+**Por quê:** é a regra mais simples de explicar e testar. **Descartadas:** horário comercial, que exige
+calendário e feriados; pausa enquanto aguarda o cliente, que exige guardar cada parada; e prazo novo na
+reabertura, que esconderia o atraso.
+
+## D7: respostas da API
+
+**18/12/2026, decidida.** Chamado alheio responde 404 (RN-07), comentar responde 201 (RF-08), e o
+painel devolve os cinco status, com zero quando não houver (RF-09).
+
+**Por quê:** o 404 não revela que o chamado existe; 201 é o código de recurso criado; e com os cinco
+status a tela não precisa adivinhar o que faltou. **Descartada:** 403 para chamado alheio, mais claro
+para depurar, mas que confirmaria a existência dele.
+
+## D8: perfis
+
+**18/12/2026, decidida.** Quem se cadastra é Cliente; só o Admin muda perfis, e não o próprio (RN-09,
+RF-11). O perfil novo vale no próximo login.
+
+**Por quê:** impede que o sistema fique sem Admin, e o perfil dentro do token não custa consulta.
+
+**Custo aceito:** quem perde o perfil de Agente mantém o acesso antigo por até 2 horas, até o token
+expirar. Ler o perfil no banco a cada requisição valeria na hora, com uma consulta a mais em todas elas.
+
+A gestão de perfis é bônus e fica para a Entrega 10.
+
+## D9: README com instrução de como rodar
+
+**18/12/2026, decidida.** RNF-23.
+
+**Por quê:** quem avalia o projeto consegue vê-lo funcionando com um comando.
+
+## D10: sem repositórios, MediatR nem AutoMapper
+
+**18/12/2026, decidida.** A `Application` usa `IAppDbContext`, com `DbSet`, e por isso referencia o
+pacote do EF Core.
+
+**Por quê:** o `DbContext` já é Repository e Unit of Work, e as versões atuais das duas bibliotecas pedem
+chave de licença. **Custo aceito:** a `Application` depende do EF Core. **Descartada:** um
+repositório por agregado, que tiraria essa dependência, mas pediria mais uma camada e uma consulta à
+parte para a lista paginada.
+
+## D11: o tamanho dos textos é validado só na entrada da API
+
+**18/12/2026, decidida.** O DTO confere os limites (título de 5 a 120, descrição até 4000, comentário até 2000),
+e a coluna do banco também tem o máximo (RNF-11). O domínio exige só que o texto não seja vazio.
+
+**Por quê:** a regra fica num lugar só, e o erro sai como 400, ao lado do campo.
+
+**Custo aceito:** o domínio aceita um texto comprido demais vindo de outro caminho, e aí quem recusa é o banco,
+com um erro menos claro. **Descartada:** repetir o limite no domínio, que o deixaria em dois lugares.
+
+## D12: o CI começa no fim da Entrega 1, pelo back
+
+**18/12/2026, decidida.** RNF-21. O GitHub Actions compila e roda os testes do back já no fim da Entrega 1. O
+front entra no CI na Entrega 6, quando passa a existir.
+
+**Por quê:** cada entrega seguinte é conferida numa máquina limpa, e não só na de quem escreveu.
+
+**Custo aceito:** um arquivo a mais para manter desde cedo, que muda de novo quando o front chegar.
+**Descartada:** deixar tudo para a Entrega 9, quando um problema de ambiente só apareceria com oito entregas
+prontas.
