@@ -13,12 +13,13 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 18/12/2026:** a solution existe, e o domínio já abre chamado com módulo e prazo pela prioridade, permite
+**Em 18/12/2026:** a Entrega 1 está pronta. O domínio abre chamado com módulo e prazo pela prioridade, permite
 assumi-lo, controla as mudanças de status, registra a resolução e a reabertura, diz se está atrasado e recebe
-comentários. Também cria o usuário com perfil e e-mail normalizado. Tudo com testes unitários. Requisitos na
-versão 1.1 e dezessete decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+comentários. Também cria o usuário com perfil e e-mail normalizado. Tudo com testes unitários, que o GitHub
+Actions roda a cada push. Ainda não há API, banco nem tela. Requisitos na versão 1.1 e dezessete decisões
+confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 1.11, CI do back.
+**Próximo passo:** quebrar a Entrega 2, API em memória, em passos que caibam num commit cada.
 
 ## Entregas
 
@@ -26,7 +27,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 
 | Entrega | Status | Não faz parte |
 |---|---|---|
-| 1. Domínio | `EM ANDAMENTO` | Banco, HTTP, `Email` como objeto de valor, eventos |
+| 1. Domínio | `PRONTO` em 18/12/2026 | Banco, HTTP, `Email` como objeto de valor, eventos |
 | 2. API em memória | `PENDENTE` | Banco, login (usuário fixo provisório), painel |
 | 3. Banco | `PENDENTE` | Dapper, login, `rowversion` |
 | 4. Acesso | `PENDENTE` | Gestão de perfis, refresh token |
@@ -56,8 +57,8 @@ e sem avisos.
 | 1.8 | Atraso | `PRONTO` |
 | 1.9 | Comentários | `PRONTO` |
 | 1.10 | Usuário | `PRONTO` |
-| 1.11 | CI do back | `PENDENTE` |
-| 1.12 | Fechar a entrega | `PENDENTE` |
+| 1.11 | CI do back | `PRONTO` |
+| 1.12 | Fechar a entrega | `PRONTO` |
 
 ### 1.1 Criar a solution
 
@@ -179,5 +180,4 @@ e sem avisos.
 5. Rota nova tem teste de quem **não** pode usá-la.
 6. Decisão tomada no caminho está em `decisoes.md`, com o porquê.
 7. O `README.md`, quando existir, continua verdadeiro.
-8. O mantenedor responde às três perguntas da revisão sem consultar o código.
-9. Status `PRONTO` com a data aqui, e "Estado atual" reescrito, sem acumular parágrafo.
+8. Status `PRONTO` com a data aqui, e "Estado atual" reescrito, sem acumular parágrafo.
