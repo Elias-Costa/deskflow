@@ -13,14 +13,15 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 18/12/2026:** a Entrega 1 está pronta. O domínio abre chamado com módulo e prazo pela prioridade, permite
+**Em 19/12/2026:** a Entrega 1 está pronta. O domínio abre chamado com módulo e prazo pela prioridade, permite
 assumi-lo, controla as mudanças de status, registra a resolução e a reabertura, diz se está atrasado e recebe
 comentários. Também cria o usuário com perfil e e-mail normalizado. Tudo com testes unitários, que o GitHub
-Actions roda a cada push. Ainda não há API, banco nem tela. A Entrega 2 está dividida em onze passos, nenhum
-começado. Requisitos na versão 1.1 e vinte e seis decisões confirmadas em [decisoes.md](decisoes.md). Nada
-bloqueia o próximo passo.
+Actions roda a cada push. Da Entrega 2, dividida em onze passos, o primeiro está pronto: a API sobe e devolve os
+erros em `ProblemDetails`, com o primeiro teste de integração, mas ainda não tem nenhuma rota. Também não há banco
+nem tela. Requisitos na versão 1.1 e vinte e seis decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia
+o próximo passo.
 
-**Próximo passo:** o 2.1, criar os projetos da API.
+**Próximo passo:** o 2.2, enums pelo nome.
 
 ## Entregas
 
@@ -29,7 +30,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | Entrega | Status | Não faz parte |
 |---|---|---|
 | 1. Domínio | `PRONTO` em 18/12/2026 | Banco, HTTP, `Email` como objeto de valor, eventos |
-| 2. API em memória | `PENDENTE` | Banco, login (usuário fixo provisório), painel |
+| 2. API em memória | `EM ANDAMENTO` | Banco, login (usuário fixo provisório), painel |
 | 3. Banco | `PENDENTE` | Dapper, login, `rowversion` |
 | 4. Acesso | `PENDENTE` | Gestão de perfis, refresh token |
 | 5. Domínio rico | `PENDENTE` | E-mail de verdade, outbox |
@@ -172,7 +173,7 @@ da Entrega 4 (D20).
 
 | # | Passo | Status |
 |---|---|---|
-| 2.1 | Criar os projetos da API | `PENDENTE` |
+| 2.1 | Criar os projetos da API | `PRONTO` |
 | 2.2 | Enums pelo nome | `PENDENTE` |
 | 2.3 | Abrir chamado | `PENDENTE` |
 | 2.4 | Documentação no Scalar | `PENDENTE` |
