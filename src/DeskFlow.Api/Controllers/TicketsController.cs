@@ -8,6 +8,7 @@ namespace DeskFlow.Api.Controllers;
 public sealed class TicketsController(TicketService tickets) : ControllerBase
 {
     [HttpPost]
+    [ProducesResponseType<TicketResponse>(StatusCodes.Status201Created)]
     public ActionResult<TicketResponse> Abrir(AbrirTicketRequest request)
     {
         var ticket = tickets.Abrir(request);

@@ -16,14 +16,14 @@ Se divergirem, os requisitos mandam.
 **Em 19/12/2026:** a Entrega 1 está pronta. O domínio abre chamado com módulo e prazo pela prioridade, permite
 assumi-lo, controla as mudanças de status, registra a resolução e a reabertura, diz se está atrasado e recebe
 comentários. Também cria o usuário com perfil e e-mail normalizado. Tudo com testes unitários, que o GitHub
-Actions roda a cada push. Da Entrega 2, dividida em onze passos, os três primeiros estão prontos: a API sobe,
+Actions roda a cada push. Da Entrega 2, dividida em onze passos, os quatro primeiros estão prontos: a API sobe,
 devolve os erros em `ProblemDetails`, lê e escreve os enums do chamado pelo nome e abre chamado em
-`POST /api/tickets`, guardado em memória e em nome de um usuário fixo, com testes que fazem a requisição. A entrada
-ainda não é validada: prioridade ou módulo ausente e texto só com espaços devolvem 500 até o passo 2.6. Também não há
-banco nem tela. Requisitos na versão 1.1 e vinte e seis decisões confirmadas em [decisoes.md](decisoes.md). Nada
-bloqueia o próximo passo.
+`POST /api/tickets`, guardado em memória e em nome de um usuário fixo, com testes que fazem a requisição. Em
+desenvolvimento, a documentação fica em `/scalar/v1`. A entrada ainda não é validada: prioridade ou módulo ausente e
+texto só com espaços devolvem 500 até o passo 2.6. Também não há banco nem tela. Requisitos na versão 1.1 e vinte e
+seis decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** o 2.4, documentação no Scalar.
+**Próximo passo:** o 2.5, ver o detalhe.
 
 ## Entregas
 
@@ -178,7 +178,7 @@ da Entrega 4 (D20).
 | 2.1 | Criar os projetos da API | `PRONTO` |
 | 2.2 | Enums pelo nome | `PRONTO` |
 | 2.3 | Abrir chamado | `PRONTO` |
-| 2.4 | Documentação no Scalar | `PENDENTE` |
+| 2.4 | Documentação no Scalar | `PRONTO` |
 | 2.5 | Ver o detalhe | `PENDENTE` |
 | 2.6 | Validar a entrada | `PENDENTE` |
 | 2.7 | Listar | `PENDENTE` |

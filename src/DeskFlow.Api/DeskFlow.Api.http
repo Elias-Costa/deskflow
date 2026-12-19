@@ -1,0 +1,12 @@
+@api = http://localhost:5280
+
+### Abrir chamado
+POST {{api}}/api/tickets
+Content-Type: application/json
+
+{
+  "titulo": "Nota fiscal rejeitada",
+  "descricao": "A venda de sementes não gera a nota.",
+  "prioridade": "Alta",
+  "modulo": "Fiscal"
+}

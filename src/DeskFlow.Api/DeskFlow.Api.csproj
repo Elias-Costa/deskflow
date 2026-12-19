@@ -8,4 +8,9 @@
     <ProjectReference Include="..\DeskFlow.Application\DeskFlow.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.6.0" />
+  </ItemGroup>
+
 </Project>
