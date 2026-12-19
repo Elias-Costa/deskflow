@@ -3,6 +3,7 @@
     <Project Path="src/DeskFlow.Api/DeskFlow.Api.csproj" />
     <Project Path="src/DeskFlow.Application/DeskFlow.Application.csproj" />
     <Project Path="src/DeskFlow.Domain/DeskFlow.Domain.csproj" />
+    <Project Path="src/DeskFlow.Infrastructure/DeskFlow.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/DeskFlow.IntegrationTests/DeskFlow.IntegrationTests.csproj" />

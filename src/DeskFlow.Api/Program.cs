@@ -5,8 +5,10 @@ using DeskFlow.Api.Usuarios;
 using DeskFlow.Application.Tickets;
 using DeskFlow.Application.Usuarios;
 using DeskFlow.Domain.Tickets;
+using DeskFlow.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
+using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 const string ValorInvalido = "O valor informado não é válido.";
@@ -54,6 +56,9 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddOpenApi();
 
 builder.Services.AddSingleton(TimeProvider.System);
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 
 // Singleton porque os chamados precisam sobreviver à requisição que os criou.
 builder.Services.AddSingleton<TicketsEmMemoria>();
