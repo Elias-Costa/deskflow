@@ -1,0 +1,19 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DeskFlow.IntegrationTests;
+
+// Cada teste cria a sua: os chamados ficam na memória da API, e uma compartilhada misturaria os de um teste com os de outro.
+public sealed class ApiDeTeste : WebApplicationFactory<Program>
+{
+    public static readonly DateTimeOffset Agora = new(2026, 1, 5, 9, 0, 0, TimeSpan.Zero);
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        // Roda depois do Program.cs, e entre dois registros do mesmo tipo vale o último.
+        builder.ConfigureTestServices(services =>
+            services.AddSingleton<TimeProvider>(new RelogioDeTeste(Agora)));
+    }
+}

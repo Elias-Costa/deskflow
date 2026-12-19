@@ -16,12 +16,14 @@ Se divergirem, os requisitos mandam.
 **Em 19/12/2026:** a Entrega 1 está pronta. O domínio abre chamado com módulo e prazo pela prioridade, permite
 assumi-lo, controla as mudanças de status, registra a resolução e a reabertura, diz se está atrasado e recebe
 comentários. Também cria o usuário com perfil e e-mail normalizado. Tudo com testes unitários, que o GitHub
-Actions roda a cada push. Da Entrega 2, dividida em onze passos, os dois primeiros estão prontos: a API sobe,
-devolve os erros em `ProblemDetails` e lê e escreve os enums do chamado pelo nome, com testes, mas ainda não tem
-nenhuma rota. Também não há banco nem tela. Requisitos na versão 1.1 e vinte e seis decisões confirmadas em
-[decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+Actions roda a cada push. Da Entrega 2, dividida em onze passos, os três primeiros estão prontos: a API sobe,
+devolve os erros em `ProblemDetails`, lê e escreve os enums do chamado pelo nome e abre chamado em
+`POST /api/tickets`, guardado em memória e em nome de um usuário fixo, com testes que fazem a requisição. A entrada
+ainda não é validada: prioridade ou módulo ausente e texto só com espaços devolvem 500 até o passo 2.6. Também não há
+banco nem tela. Requisitos na versão 1.1 e vinte e seis decisões confirmadas em [decisoes.md](decisoes.md). Nada
+bloqueia o próximo passo.
 
-**Próximo passo:** o 2.3, abrir chamado.
+**Próximo passo:** o 2.4, documentação no Scalar.
 
 ## Entregas
 
@@ -175,7 +177,7 @@ da Entrega 4 (D20).
 |---|---|---|
 | 2.1 | Criar os projetos da API | `PRONTO` |
 | 2.2 | Enums pelo nome | `PRONTO` |
-| 2.3 | Abrir chamado | `PENDENTE` |
+| 2.3 | Abrir chamado | `PRONTO` |
 | 2.4 | Documentação no Scalar | `PENDENTE` |
 | 2.5 | Ver o detalhe | `PENDENTE` |
 | 2.6 | Validar a entrada | `PENDENTE` |
@@ -244,10 +246,11 @@ da Entrega 4 (D20).
 
 - **Fazer:** os limites do RF-03 no DTO de abertura (D11), contados sem os espaços das pontas (D24), com mensagens
   em português.
-- **Testar:** título com 4, 5, 120 e 121 caracteres; descrição com 4000 e 4001; `"  ab  "` como título; cada campo
-  ausente; prioridade e módulo desconhecidos. Todo valor inválido devolve 400, e título e descrição errados aparecem
-  na mesma resposta. O enum desconhecido falha antes, na leitura do JSON: a chave dele é `$.prioridade`, e os erros
-  dos outros campos não vêm junto.
+- **Testar:** título com 4, 5, 120 e 121 caracteres; descrição com 4000 e 4001; `"  ab  "` como título; descrição só
+  com espaços, que o `[Required]` implícito do ASP.NET Core deixa passar; cada campo ausente; prioridade e módulo
+  desconhecidos. Todo valor inválido devolve 400, e título e descrição errados aparecem na mesma resposta. O enum
+  desconhecido falha antes, na leitura do JSON: a chave dele é `$.prioridade`, e os erros dos outros campos não vêm
+  junto.
 - **Pronto quando:** a lista de erros diz `titulo`, e não `Titulo`, e nenhuma resposta mostra nome de classe. Por
   padrão, o ASP.NET Core faz o contrário nos dois casos.
 - **Commit:** `feat(tickets): valida os dados do chamado na entrada`

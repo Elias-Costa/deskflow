@@ -1,0 +1,22 @@
+using System.Collections.Concurrent;
+using DeskFlow.Domain.Tickets;
+
+namespace DeskFlow.Application.Tickets;
+
+// Uma instância só atende todas as requisições, e várias podem chegar ao mesmo tempo. Por isso o dicionário é o
+// concorrente: o comum pode se corromper quando duas threads gravam juntas.
+public sealed class TicketsEmMemoria
+{
+    private readonly ConcurrentDictionary<int, Ticket> _tickets = new();
+    private int _ultimoNumero;
+
+    public int Adicionar(Ticket ticket)
+    {
+        // Com ++, duas requisições poderiam ler o mesmo valor antes de somar, e as duas ficariam com o mesmo número.
+        var numero = Interlocked.Increment(ref _ultimoNumero);
+
+        _tickets[numero] = ticket;
+
+        return numero;
+    }
+}
