@@ -15,4 +15,5 @@ public sealed record TicketResponse(
     DateTimeOffset AbertoEm,
     DateTimeOffset Prazo,
     DateTimeOffset? ResolvidoEm,
-    bool Atrasado);
+    bool Atrasado,
+    IReadOnlyList<ComentarioResponse> Comentarios);

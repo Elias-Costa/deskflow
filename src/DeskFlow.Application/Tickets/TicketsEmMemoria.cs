@@ -19,4 +19,6 @@ public sealed class TicketsEmMemoria
 
         return numero;
     }
+
+    public Ticket? Buscar(int numero) => _tickets.GetValueOrDefault(numero);
 }

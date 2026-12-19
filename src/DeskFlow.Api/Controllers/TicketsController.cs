@@ -13,6 +13,12 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
     {
         var ticket = tickets.Abrir(request);
 
-        return StatusCode(StatusCodes.Status201Created, ticket);
+        return CreatedAtAction(nameof(Detalhar), new { id = ticket.Id }, ticket);
+    }
+
+    [HttpGet("{id:int}")]
+    public ActionResult<TicketResponse> Detalhar(int id)
+    {
+        return Ok(tickets.Detalhar(id));
     }
 }

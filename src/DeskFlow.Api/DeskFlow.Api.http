@@ -10,3 +10,6 @@ Content-Type: application/json
   "prioridade": "Alta",
   "modulo": "Fiscal"
 }
+
+### Ver o detalhe
+GET {{api}}/api/tickets/1

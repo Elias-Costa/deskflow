@@ -1,3 +1,4 @@
+using DeskFlow.Application.Common;
 using DeskFlow.Application.Usuarios;
 using DeskFlow.Domain.Tickets;
 
@@ -15,6 +16,24 @@ public sealed class TicketService(TicketsEmMemoria tickets, IUsuarioAtual usuari
 
         var id = tickets.Adicionar(ticket);
 
+        return CriarResposta(id, ticket, agora);
+    }
+
+    public TicketResponse Detalhar(int id)
+    {
+        var ticket = tickets.Buscar(id) ?? throw new NaoEncontradoException("Chamado não encontrado.");
+
+        return CriarResposta(id, ticket, relogio.GetUtcNow());
+    }
+
+    private TicketResponse CriarResposta(int id, Ticket ticket, DateTimeOffset agora)
+    {
+        var comentarios = ticket.Comentarios
+            .OrderBy(comentario => comentario.ComentadoEm)
+            .Select(comentario => new ComentarioResponse(
+                CriarPessoa(comentario.AutorId), comentario.Texto, comentario.ComentadoEm))
+            .ToList();
+
         return new TicketResponse(
             id,
             ticket.Titulo,
@@ -22,12 +41,15 @@ public sealed class TicketService(TicketsEmMemoria tickets, IUsuarioAtual usuari
             ticket.Prioridade,
             ticket.Modulo,
             ticket.Status,
-            Solicitante: new PessoaResponse(usuarioAtual.Id, usuarioAtual.Nome),
-            // Todo chamado nasce sem responsável: só há um depois que alguém o assume (RN-04).
-            Responsavel: null,
+            Solicitante: CriarPessoa(ticket.SolicitanteId),
+            Responsavel: ticket.ResponsavelId is null ? null : CriarPessoa(ticket.ResponsavelId.Value),
             ticket.AbertoEm,
             ticket.Prazo,
             ticket.ResolvidoEm,
-            ticket.EstaAtrasado(agora));
+            ticket.EstaAtrasado(agora),
+            comentarios);
     }
+
+    // Provisório: enquanto não há cadastro, o único nome conhecido é o do usuário atual.
+    private PessoaResponse CriarPessoa(Guid id) => new(id, usuarioAtual.Nome);
 }

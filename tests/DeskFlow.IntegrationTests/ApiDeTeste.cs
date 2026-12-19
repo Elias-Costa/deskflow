@@ -10,10 +10,12 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>
 {
     public static readonly DateTimeOffset Agora = new(2026, 1, 5, 9, 0, 0, TimeSpan.Zero);
 
+    public RelogioDeTeste Relogio { get; } = new(Agora);
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         // Roda depois do Program.cs, e entre dois registros do mesmo tipo vale o último.
         builder.ConfigureTestServices(services =>
-            services.AddSingleton<TimeProvider>(new RelogioDeTeste(Agora)));
+            services.AddSingleton<TimeProvider>(Relogio));
     }
 }

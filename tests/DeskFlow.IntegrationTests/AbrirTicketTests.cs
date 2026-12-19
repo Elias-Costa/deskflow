@@ -7,22 +7,13 @@ namespace DeskFlow.IntegrationTests;
 
 public class AbrirTicketTests
 {
-    // Os testes leem o JSON cru, e não o DTO, porque os nomes dos campos e dos enums fazem parte do contrato.
-    private static readonly object Pedido = new
-    {
-        titulo = "Nota fiscal rejeitada",
-        descricao = "A venda de sementes não gera a nota.",
-        prioridade = "Alta",
-        modulo = "Fiscal",
-    };
-
     [Fact]
     public async Task Abrir_devolve_201_com_o_chamado_aberto_e_sem_responsavel()
     {
         await using var api = new ApiDeTeste();
         using var cliente = api.CreateClient();
 
-        var resposta = await cliente.PostAsJsonAsync("/api/tickets", Pedido);
+        var resposta = await cliente.PostAsJsonAsync("/api/tickets", ChamadoDeTeste.Pedido);
 
         Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
 
@@ -38,12 +29,26 @@ public class AbrirTicketTests
     }
 
     [Fact]
+    public async Task O_location_leva_ao_chamado_aberto()
+    {
+        await using var api = new ApiDeTeste();
+        using var cliente = api.CreateClient();
+        await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
+
+        // É o segundo chamado, para que um Location preso ao número 1 não passe no teste.
+        var resposta = await cliente.PostAsJsonAsync("/api/tickets", ChamadoDeTeste.Pedido);
+        var detalhe = await cliente.GetFromJsonAsync<JsonElement>(resposta.Headers.Location);
+
+        Assert.Equal(2, detalhe.GetProperty("id").GetInt32());
+    }
+
+    [Fact]
     public async Task O_solicitante_e_o_usuario_atual()
     {
         await using var api = new ApiDeTeste();
         using var cliente = api.CreateClient();
 
-        var chamado = await AbrirAsync(cliente, Pedido);
+        var chamado = await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
         var usuarioFixo = new UsuarioFixo();
         var solicitante = chamado.GetProperty("solicitante");
@@ -57,7 +62,7 @@ public class AbrirTicketTests
         await using var api = new ApiDeTeste();
         using var cliente = api.CreateClient();
 
-        var chamado = await AbrirAsync(cliente, Pedido);
+        var chamado = await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
         Assert.Equal(ApiDeTeste.Agora, chamado.GetProperty("abertoEm").GetDateTimeOffset());
         Assert.Equal(ApiDeTeste.Agora.AddHours(8), chamado.GetProperty("prazo").GetDateTimeOffset());
@@ -70,7 +75,7 @@ public class AbrirTicketTests
         using var cliente = api.CreateClient();
         var outraPessoa = Guid.NewGuid();
 
-        var chamado = await AbrirAsync(cliente, new
+        var chamado = await ChamadoDeTeste.AbrirAsync(cliente, new
         {
             titulo = "Nota fiscal rejeitada",
             descricao = "A venda de sementes não gera a nota.",
@@ -89,8 +94,8 @@ public class AbrirTicketTests
         await using var api = new ApiDeTeste();
         using var cliente = api.CreateClient();
 
-        var primeiro = await AbrirAsync(cliente, Pedido);
-        var segundo = await AbrirAsync(cliente, Pedido);
+        var primeiro = await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
+        var segundo = await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
         Assert.Equal(1, primeiro.GetProperty("id").GetInt32());
         Assert.Equal(2, segundo.GetProperty("id").GetInt32());
@@ -104,19 +109,9 @@ public class AbrirTicketTests
         using var cliente = api.CreateClient();
 
         var chamados = await Task.WhenAll(
-            Enumerable.Range(0, quantidade).Select(_ => AbrirAsync(cliente, Pedido)));
+            Enumerable.Range(0, quantidade).Select(_ => ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido)));
 
         var numeros = chamados.Select(chamado => chamado.GetProperty("id").GetInt32()).Order();
         Assert.Equal(Enumerable.Range(1, quantidade), numeros);
-    }
-
-    private static async Task<JsonElement> AbrirAsync(HttpClient cliente, object pedido)
-    {
-        var resposta = await cliente.PostAsJsonAsync("/api/tickets", pedido);
-
-        // Sem esta conferência, um erro da API apareceria como campo ausente no JSON, e não como a falha que é.
-        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
-
-        return await resposta.Content.ReadFromJsonAsync<JsonElement>();
     }
 }

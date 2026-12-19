@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DeskFlow.Api.Erros;
 using DeskFlow.Api.Json;
 using DeskFlow.Api.Usuarios;
 using DeskFlow.Application.Tickets;
@@ -17,6 +18,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     AdicionarEnumsPeloNome(options.SerializerOptions));
 
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddOpenApi();
 
 builder.Services.AddSingleton(TimeProvider.System);
@@ -28,8 +30,8 @@ builder.Services.AddScoped<TicketService>();
 
 var app = builder.Build();
 
-// O AddProblemDetails só registra o formato. Quem escreve o corpo da resposta, na exceção não tratada
-// e na rota inexistente, são estes dois.
+// O AddProblemDetails e o AddExceptionHandler só registram o que usar. Quem age, na exceção e na rota inexistente,
+// são estes dois.
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
