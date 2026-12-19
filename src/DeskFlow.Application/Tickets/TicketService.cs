@@ -67,6 +67,13 @@ public sealed class TicketService(TicketsEmMemoria tickets, IUsuarioAtual usuari
         ticket.AlterarStatus(request.Status!.Value, relogio.GetUtcNow());
     }
 
+    public void Assumir(int id)
+    {
+        var ticket = Buscar(id);
+
+        ticket.Assumir(usuarioAtual.Id);
+    }
+
     private Ticket Buscar(int id) =>
         tickets.Buscar(id) ?? throw new NaoEncontradoException("Chamado não encontrado.");
 

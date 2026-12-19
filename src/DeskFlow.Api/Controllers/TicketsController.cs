@@ -39,4 +39,13 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
 
         return NoContent();
     }
+
+    [HttpPost("{id:int}/assumir")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public IActionResult Assumir(int id)
+    {
+        tickets.Assumir(id);
+
+        return NoContent();
+    }
 }
