@@ -32,6 +32,27 @@ public class ComentarTests
     }
 
     [Fact]
+    public async Task Ignora_o_autor_enviado_no_corpo()
+    {
+        await using var api = new ApiDeTeste();
+        using var cliente = api.CreateClient();
+        await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
+        var outraPessoa = Guid.NewGuid();
+
+        var resposta = await cliente.PostAsJsonAsync("/api/tickets/1/comentarios", new
+        {
+            texto = "Qual é o número da nota?",
+            autorId = outraPessoa,
+            autor = new { id = outraPessoa, nome = "Outra pessoa" },
+        });
+
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+
+        var comentario = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(new UsuarioFixo().Id, comentario.GetProperty("autor").GetProperty("id").GetGuid());
+    }
+
+    [Fact]
     public async Task O_detalhe_mostra_os_comentarios_do_mais_antigo_para_o_mais_novo()
     {
         await using var api = new ApiDeTeste();
