@@ -21,4 +21,9 @@ public sealed class TicketsEmMemoria
     }
 
     public Ticket? Buscar(int numero) => _tickets.GetValueOrDefault(numero);
+
+    // O número vai ao lado porque o chamado não o conhece: quem o gera é esta classe.
+    // Devolve uma cópia para que um chamado aberto durante a consulta não mude o total no meio da conta.
+    public IReadOnlyList<(int Numero, Ticket Ticket)> Listar() =>
+        _tickets.Select(par => (par.Key, par.Value)).ToList();
 }

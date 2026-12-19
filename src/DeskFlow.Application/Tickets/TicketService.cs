@@ -25,6 +25,34 @@ public sealed class TicketService(TicketsEmMemoria tickets, IUsuarioAtual usuari
         return CriarResposta(id, ticket, agora);
     }
 
+    public ListaDeTicketsResponse Listar(int pagina, int tamanhoPagina)
+    {
+        // Lido uma vez só, para que o atraso de todos os itens fale do mesmo instante.
+        var agora = relogio.GetUtcNow();
+
+        // O número desempata: sem ele, chamados com a mesma prioridade e o mesmo prazo poderiam trocar de lugar entre
+        // uma página e outra, e um item apareceria duas vezes ou nenhuma (RF-04).
+        var ordenados = tickets.Listar()
+            .OrderByDescending(item => item.Ticket.Prioridade)
+            .ThenBy(item => item.Ticket.Prazo)
+            .ThenBy(item => item.Numero)
+            .ToList();
+
+        var totalPaginas = (int)Math.Ceiling(ordenados.Count / (double)tamanhoPagina);
+
+        // Depois da última página, a conta do Skip nem é feita: com um número enorme ela estouraria o int, ficaria
+        // negativa e devolveria a primeira página.
+        var itens = pagina > totalPaginas
+            ? []
+            : ordenados
+                .Skip((pagina - 1) * tamanhoPagina)
+                .Take(tamanhoPagina)
+                .Select(item => CriarResumo(item.Numero, item.Ticket, agora))
+                .ToList();
+
+        return new ListaDeTicketsResponse(itens, ordenados.Count, pagina, tamanhoPagina, totalPaginas);
+    }
+
     public TicketResponse Detalhar(int id)
     {
         var ticket = tickets.Buscar(id) ?? throw new NaoEncontradoException("Chamado não encontrado.");
@@ -48,13 +76,26 @@ public sealed class TicketService(TicketsEmMemoria tickets, IUsuarioAtual usuari
             ticket.Modulo,
             ticket.Status,
             Solicitante: CriarPessoa(ticket.SolicitanteId),
-            Responsavel: ticket.ResponsavelId is null ? null : CriarPessoa(ticket.ResponsavelId.Value),
+            Responsavel: CriarResponsavel(ticket),
             ticket.AbertoEm,
             ticket.Prazo,
             ticket.ResolvidoEm,
             ticket.EstaAtrasado(agora),
             comentarios);
     }
+
+    private TicketResumoResponse CriarResumo(int id, Ticket ticket, DateTimeOffset agora) => new(
+        id,
+        ticket.Titulo,
+        ticket.Status,
+        ticket.Prioridade,
+        Solicitante: CriarPessoa(ticket.SolicitanteId),
+        Responsavel: CriarResponsavel(ticket),
+        ticket.Prazo,
+        ticket.EstaAtrasado(agora));
+
+    private PessoaResponse? CriarResponsavel(Ticket ticket) =>
+        ticket.ResponsavelId is null ? null : CriarPessoa(ticket.ResponsavelId.Value);
 
     // Provisório: enquanto não há cadastro, o único nome conhecido é o do usuário atual.
     private PessoaResponse CriarPessoa(Guid id) => new(id, usuarioAtual.Nome);

@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Scalar.AspNetCore;
 
+const string ValorInvalido = "O valor informado não é válido.";
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
@@ -23,6 +25,11 @@ builder.Services
 
         options.ModelBindingMessageProvider.SetMissingRequestBodyRequiredValueAccessor(
             () => "Os dados da requisição são obrigatórios.");
+
+        // Parâmetro da URL que não é número, como "?pagina=abc", ou que vem sem valor, como "?pagina=". O texto do .NET
+        // está em inglês.
+        options.ModelBindingMessageProvider.SetNonPropertyAttemptedValueIsInvalidAccessor(_ => ValorInvalido);
+        options.ModelBindingMessageProvider.SetValueMustNotBeNullAccessor(_ => ValorInvalido);
     })
     .AddJsonOptions(options => AdicionarEnumsPeloNome(options.JsonSerializerOptions))
     .ConfigureApiBehaviorOptions(options =>
@@ -86,7 +93,7 @@ static void TrocarMensagensDeLeitura(ModelStateDictionary erros)
         if (campo.StartsWith('$'))
         {
             entrada.Errors.Clear();
-            entrada.Errors.Add("O valor informado não é válido.");
+            entrada.Errors.Add(ValorInvalido);
         }
     }
 }

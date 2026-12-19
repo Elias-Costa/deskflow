@@ -11,5 +11,8 @@ Content-Type: application/json
   "modulo": "Fiscal"
 }
 
+### Listar
+GET {{api}}/api/tickets?pagina=1&tamanhoPagina=20
+
 ### Ver o detalhe
 GET {{api}}/api/tickets/1

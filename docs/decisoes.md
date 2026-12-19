@@ -42,6 +42,7 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D24 | O tamanho dos textos é contado sem os espaços das pontas | Decidida |
 | D25 | Um `TicketService` com um método por caso de uso | Decidida |
 | D26 | A API só aceita enum pelo nome exato, com conversor próprio | Decidida |
+| D27 | Página além da última devolve 200 com a lista vazia | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -298,3 +299,14 @@ abriria um chamado com prioridade Alta, e `"Baixa, Critica"` daria 500.
 
 **Custo aceito:** uma classe a mais, e a documentação da API deixa de listar sozinha os valores possíveis.
 **Descartada:** o conversor padrão, com essa falha registrada como limitação conhecida.
+
+## D27: página além da última devolve 200 com a lista vazia
+
+**19/12/2026, decidida.** Em `GET /api/tickets`, uma página maior que `totalPaginas` responde 200, com `itens` vazio e
+`total` e `totalPaginas` corretos (RF-04).
+
+**Por quê:** o pedido é válido, e a lista pode encolher enquanto a pessoa navega. Com os totais na resposta, a tela sabe
+para qual página voltar.
+
+**Custo aceito:** um número de página errado não é apontado como erro. **Descartadas:** 400, que trataria como inválido
+um pedido que valia um minuto antes; e 404, que aqui já quer dizer chamado inexistente.

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using DeskFlow.Application.Tickets;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,6 +15,14 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
         var ticket = tickets.Abrir(request);
 
         return CreatedAtAction(nameof(Detalhar), new { id = ticket.Id }, ticket);
+    }
+
+    [HttpGet]
+    public ActionResult<ListaDeTicketsResponse> Listar(
+        [Range(1, int.MaxValue, ErrorMessage = "A página deve ser maior que zero.")] int pagina = 1,
+        [Range(1, 100, ErrorMessage = "O tamanho da página deve ser de 1 a 100.")] int tamanhoPagina = 20)
+    {
+        return Ok(tickets.Listar(pagina, tamanhoPagina));
     }
 
     [HttpGet("{id:int}")]
