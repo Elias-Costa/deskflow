@@ -43,6 +43,7 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D25 | Um `TicketService` com um método por caso de uso | Decidida |
 | D26 | A API só aceita enum pelo nome exato, com conversor próprio | Decidida |
 | D27 | Página além da última devolve 200 com a lista vazia | Decidida |
+| D28 | Corpo maior que o limite do servidor devolve 413 | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -310,3 +311,14 @@ para qual página voltar.
 
 **Custo aceito:** um número de página errado não é apontado como erro. **Descartadas:** 400, que trataria como inválido
 um pedido que valia um minuto antes; e 404, que aqui já quer dizer chamado inexistente.
+
+## D28: corpo maior que o limite do servidor devolve 413
+
+**19/12/2026, decidida.** Uma requisição com o corpo acima do limite padrão do servidor, de 30 MB, responde 413 em
+`ProblemDetails` e não vai para o log como erro inesperado (seção 4).
+
+**Por quê:** o erro é de quem enviou, e não do sistema. Como 500, ele apontaria um defeito que não existe e encheria o
+log de alarme falso.
+
+**Custo aceito:** um código a mais no contrato e mais um caso no tratamento de erros. **Descartada:** manter o 500, que
+não pede código nenhum, mas culpa o sistema por um pedido inválido.

@@ -39,6 +39,7 @@ vai para o log e não derruba a operação (RF-10).
 | `NaoEncontradoException` | 404 |
 | `AcessoNegadoException` | 403 |
 | `ConflitoException`, `DbUpdateConcurrencyException` | 409 |
+| `BadHttpRequestException` com status 413, do servidor | 413 (D28) |
 | Qualquer outra | 500, sem detalhe na resposta |
 
 A tradução mora num lugar só, o `GlobalExceptionHandler`. Controller não tem `try/catch`.

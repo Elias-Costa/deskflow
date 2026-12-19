@@ -58,6 +58,34 @@ public class ErrosTests
         Assert.Equal(RelogioQuebrado.Mensagem, erro.Message);
     }
 
+    [Fact]
+    public async Task Corpo_acima_do_limite_devolve_413_e_nao_aparece_como_erro_no_log()
+    {
+        var log = new LogDeTeste();
+        await using var api = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.AddSingleton<ILoggerProvider>(log)));
+
+        // Quem aplica o limite é o Kestrel, e o servidor em memória dos testes passaria qualquer tamanho.
+        // O limite é baixo para que o teste não precise enviar 30 MB.
+        api.UseKestrel(options =>
+        {
+            options.Listen(IPAddress.Loopback, port: 0);
+            options.Limits.MaxRequestBodySize = 10;
+        });
+        using var cliente = api.CreateClient();
+
+        var resposta = await cliente.PostAsJsonAsync("/api/tickets", ChamadoDeTeste.Pedido);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, resposta.StatusCode);
+        Assert.Equal("application/problem+json", resposta.Content.Headers.ContentType?.MediaType);
+
+        var problema = await resposta.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal(413, problema?.Status);
+        Assert.Equal("Os dados enviados passam do tamanho máximo permitido.", problema?.Detail);
+
+        Assert.Empty(log.Erros);
+    }
+
     private static WebApplicationFactory<Program> CriarApiQueFalha(LogDeTeste log) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
