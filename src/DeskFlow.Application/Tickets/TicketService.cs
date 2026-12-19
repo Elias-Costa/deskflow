@@ -11,8 +11,14 @@ public sealed class TicketService(TicketsEmMemoria tickets, IUsuarioAtual usuari
         // Lido uma vez só, para que a abertura e o atraso da resposta falem do mesmo instante.
         var agora = relogio.GetUtcNow();
 
+        // Os campos são anuláveis só para a validação da entrada notar a falta. Aqui, ela já recusou o que veio sem eles.
         var ticket = Ticket.Abrir(
-            request.Titulo, request.Descricao, request.Prioridade, request.Modulo, usuarioAtual.Id, agora);
+            request.Titulo!,
+            request.Descricao!,
+            request.Prioridade!.Value,
+            request.Modulo!.Value,
+            usuarioAtual.Id,
+            agora);
 
         var id = tickets.Adicionar(ticket);
 

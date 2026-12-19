@@ -15,8 +15,7 @@ public sealed class EnumPeloNomeConverter<TEnum> : JsonConverter<TEnum>
         // O nome é conferido antes porque o Enum.Parse também aceita número e lista separada por vírgula.
         if (nome is null || !Enum.GetNames<TEnum>().Contains(nome))
         {
-            // Sem um texto próprio, o .NET escreveria um com o nome da classe, e ele chegaria à resposta.
-            throw new JsonException("O valor informado não é uma das opções aceitas.");
+            throw new JsonException();
         }
 
         return Enum.Parse<TEnum>(nome);

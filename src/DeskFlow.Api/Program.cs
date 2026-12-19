@@ -5,12 +5,37 @@ using DeskFlow.Api.Usuarios;
 using DeskFlow.Application.Tickets;
 using DeskFlow.Application.Usuarios;
 using DeskFlow.Domain.Tickets;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers().AddJsonOptions(options =>
-    AdicionarEnumsPeloNome(options.JsonSerializerOptions));
+builder.Services
+    .AddControllers(options =>
+    {
+        // A lista de erros usa o nome do campo no JSON, "titulo", e não o da propriedade em C#, "Titulo".
+        options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider());
+
+        // Sem isto, o JSON que não pode ser lido acusaria também a falta de "request", um nome que só existe no código.
+        // Em troca, campo obrigatório de DTO precisa sempre do [Required], que também dá a mensagem em português.
+        options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+
+        options.ModelBindingMessageProvider.SetMissingRequestBodyRequiredValueAccessor(
+            () => "Os dados da requisição são obrigatórios.");
+    })
+    .AddJsonOptions(options => AdicionarEnumsPeloNome(options.JsonSerializerOptions))
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        var criarRespostaPadrao = options.InvalidModelStateResponseFactory;
+
+        options.InvalidModelStateResponseFactory = contexto =>
+        {
+            TrocarMensagensDeLeitura(contexto.ModelState);
+
+            return criarRespostaPadrao(contexto);
+        };
+    });
 
 // O OpenAPI não lê as opções dos controllers, e sim estas. Sem os conversores aqui também, a documentação
 // mostraria os enums como número, que a API recusa.
@@ -50,4 +75,18 @@ static void AdicionarEnumsPeloNome(JsonSerializerOptions opcoes)
     opcoes.Converters.Add(new EnumPeloNomeConverter<Prioridade>());
     opcoes.Converters.Add(new EnumPeloNomeConverter<Modulo>());
     opcoes.Converters.Add(new EnumPeloNomeConverter<StatusTicket>());
+}
+
+// O texto do .NET para o JSON que não pode ser lido está em inglês e mostra o nome da classe que receberia os dados.
+static void TrocarMensagensDeLeitura(ModelStateDictionary erros)
+{
+    foreach (var (campo, entrada) in erros)
+    {
+        // Só o erro de leitura tem o "$", que é a raiz do JSON. O de validação traz o nome do campo.
+        if (campo.StartsWith('$'))
+        {
+            entrada.Errors.Clear();
+            entrada.Errors.Add("O valor informado não é válido.");
+        }
+    }
 }
