@@ -55,10 +55,20 @@ public sealed class TicketService(TicketsEmMemoria tickets, IUsuarioAtual usuari
 
     public TicketResponse Detalhar(int id)
     {
-        var ticket = tickets.Buscar(id) ?? throw new NaoEncontradoException("Chamado não encontrado.");
+        var ticket = Buscar(id);
 
         return CriarResposta(id, ticket, relogio.GetUtcNow());
     }
+
+    public void AlterarStatus(int id, AlterarStatusRequest request)
+    {
+        var ticket = Buscar(id);
+
+        ticket.AlterarStatus(request.Status!.Value, relogio.GetUtcNow());
+    }
+
+    private Ticket Buscar(int id) =>
+        tickets.Buscar(id) ?? throw new NaoEncontradoException("Chamado não encontrado.");
 
     private TicketResponse CriarResposta(int id, Ticket ticket, DateTimeOffset agora)
     {

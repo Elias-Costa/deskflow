@@ -1,4 +1,5 @@
 using DeskFlow.Application.Common;
+using DeskFlow.Domain.Common;
 using Microsoft.AspNetCore.Diagnostics;
 
 namespace DeskFlow.Api.Erros;
@@ -15,6 +16,7 @@ public sealed class GlobalExceptionHandler(
         var (status, mensagem) = exception switch
         {
             NaoEncontradoException => (StatusCodes.Status404NotFound, exception.Message),
+            DomainException => (StatusCodes.Status422UnprocessableEntity, exception.Message),
             // A mensagem da exceção fica fora da resposta porque pode revelar detalhes internos do sistema.
             _ => (StatusCodes.Status500InternalServerError, "Ocorreu um erro inesperado. Tente novamente mais tarde."),
         };

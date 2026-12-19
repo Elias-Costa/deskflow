@@ -16,3 +16,11 @@ GET {{api}}/api/tickets?pagina=1&tamanhoPagina=20
 
 ### Ver o detalhe
 GET {{api}}/api/tickets/1
+
+### Mudar o status
+PATCH {{api}}/api/tickets/1/status
+Content-Type: application/json
+
+{
+  "status": "Fechado"
+}

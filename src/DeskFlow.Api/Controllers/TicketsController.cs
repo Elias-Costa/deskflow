@@ -30,4 +30,13 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
     {
         return Ok(tickets.Detalhar(id));
     }
+
+    [HttpPatch("{id:int}/status")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public IActionResult AlterarStatus(int id, AlterarStatusRequest request)
+    {
+        tickets.AlterarStatus(id, request);
+
+        return NoContent();
+    }
 }
