@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Versão** | 1.1, de 18/12/2026 |
+| **Versão** | 1.2, de 19/12/2026 |
 | **Produto** | Sistema de chamados (help desk) com prazo de atendimento por prioridade |
 | **Stack** | .NET 10, SQL Server, EF Core, Dapper e Vue 3 |
 
@@ -140,9 +140,9 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 
 ### RF-03: abrir chamado · Essencial
 
-- [ ] Título: de 5 a 120 caracteres. Descrição: até 4000. Prioridade: Baixa, Média, Alta ou Crítica. Módulo: Vendas, Estoque, Fiscal, Financeiro, Receituário agronômico ou Outro. Todos são obrigatórios.
+- [x] Título: de 5 a 120 caracteres. Descrição: até 4000. Prioridade: Baixa, Média, Alta ou Crítica. Módulo: Vendas, Estoque, Fiscal, Financeiro, Receituário agronômico ou Outro. Todos são obrigatórios.
 - [ ] O solicitante é sempre quem está logado, e nunca vem no corpo da requisição.
-- [ ] Sucesso devolve 201, com o cabeçalho `Location` e o chamado criado.
+- [x] Sucesso devolve 201, com o cabeçalho `Location` e o chamado criado.
 - [ ] Erros de validação aparecem ao lado do campo correspondente.
 - [ ] Depois de abrir, a pessoa vai para o detalhe do chamado.
 
@@ -151,7 +151,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 - [ ] A lista respeita a visibilidade (RN-07).
 - [ ] Filtros por status, prioridade, módulo e "somente atrasados", que podem ser combinados.
 - [ ] A busca procura o texto no título e na descrição, sem diferenciar maiúsculas.
-- [ ] Ordem: maior prioridade, depois prazo mais próximo, depois menor número. O último critério evita item repetido ou sumido entre páginas.
+- [x] Ordem: maior prioridade, depois prazo mais próximo, depois menor número. O último critério evita item repetido ou sumido entre páginas.
 - [ ] Paginação feita no banco, de 1 a 100 itens por página (padrão 20), com o total de itens e de páginas.
 - [ ] Mudar um filtro volta para a página 1.
 - [ ] Cada linha mostra número, título, status, prioridade, responsável e prazo. O atendente vê também o solicitante.
@@ -179,7 +179,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 | Resolvido | Reabrir, Fechar |
 | Fechado | Nenhuma |
 
-- [ ] A API valida do mesmo jeito: esconder o botão não substitui a regra.
+- [x] A API valida do mesmo jeito: esconder o botão não substitui a regra.
 
 ### RF-08: comentar · Importante
 
@@ -242,6 +242,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 | 403 | Autenticado, mas sem permissão |
 | 404 | Não existe ou não é visível para o usuário |
 | 409 | E-mail já cadastrado, ou chamado alterado por outra pessoa ao mesmo tempo |
+| 413 | Corpo da requisição maior que o limite do servidor |
 | 422 | Regra de negócio violada |
 | 500 | Erro inesperado: vai para o log, sem detalhes técnicos na resposta |
 

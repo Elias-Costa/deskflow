@@ -13,21 +13,15 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 19/12/2026:** a Entrega 1 está pronta. O domínio abre chamado com módulo e prazo pela prioridade, permite
-assumi-lo, controla as mudanças de status, registra a resolução e a reabertura, diz se está atrasado e recebe
-comentários. Também cria o usuário com perfil e e-mail normalizado. Tudo com testes unitários, que o GitHub
-Actions roda a cada push. Da Entrega 2, dividida em onze passos, os dez primeiros estão prontos: a API sobe,
-devolve os erros em `ProblemDetails`, lê e escreve os enums do chamado pelo nome, abre chamado em
-`POST /api/tickets`, guardado em memória e em nome de um usuário fixo, mostra o detalhe em `GET /api/tickets/{id}`,
-lista em `GET /api/tickets`, por prioridade, prazo e número, com paginação, muda o status em
-`PATCH /api/tickets/{id}/status`, assume em `POST /api/tickets/{id}/assumir` e comenta em
-`POST /api/tickets/{id}/comentarios`, tudo com testes que fazem a requisição. As rotas validam o que recebem e devolvem
-400 com a lista de erros por campo, em português. O `GlobalExceptionHandler` responde 404 ao chamado inexistente, 422 à
-regra de negócio violada, com a mensagem do domínio, e 500 ao erro inesperado, que vai para o log. Em desenvolvimento, a
-documentação fica em `/scalar/v1`. Ainda não há banco nem tela. Requisitos na versão 1.1 e vinte e sete decisões
-confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+**Em 19/12/2026:** as Entregas 1 e 2 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status,
+resolução, reabertura e comentários) e o usuário com perfil. A API abre, lista, detalha, assume, muda o status e comenta
+nas rotas da seção 4 dos requisitos, com os chamados em memória e sempre em nome de um usuário fixo. A lista sai ordenada
+e paginada. Os erros saem em `ProblemDetails`: 400 com a lista por campo, em português, 404, 413, 422 com a mensagem do
+domínio e 500, que vai para o log. Em desenvolvimento, a documentação fica em `/scalar/v1`. Os testes unitários e os de
+integração, que fazem a requisição de verdade, rodam no GitHub Actions a cada push. Ainda não há banco, login nem tela.
+Requisitos na versão 1.2 e vinte e oito decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** o 2.11, fechar a entrega.
+**Próximo passo:** quebrar a Entrega 3, banco, em passos que caibam num commit cada.
 
 ## Entregas
 
@@ -36,7 +30,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | Entrega | Status | Não faz parte |
 |---|---|---|
 | 1. Domínio | `PRONTO` em 18/12/2026 | Banco, HTTP, `Email` como objeto de valor, eventos |
-| 2. API em memória | `EM ANDAMENTO` | Banco, login (usuário fixo provisório), painel |
+| 2. API em memória | `PRONTO` em 19/12/2026 | Banco, login (usuário fixo provisório), painel |
 | 3. Banco | `PENDENTE` | Dapper, login, `rowversion` |
 | 4. Acesso | `PENDENTE` | Gestão de perfis, refresh token |
 | 5. Domínio rico | `PENDENTE` | E-mail de verdade, outbox |
@@ -189,7 +183,7 @@ da Entrega 4 (D20).
 | 2.8 | Mudar o status | `PRONTO` |
 | 2.9 | Assumir | `PRONTO` |
 | 2.10 | Comentar | `PRONTO` |
-| 2.11 | Fechar a entrega | `PENDENTE` |
+| 2.11 | Fechar a entrega | `PRONTO` |
 
 ### 2.1 Criar os projetos da API
 
