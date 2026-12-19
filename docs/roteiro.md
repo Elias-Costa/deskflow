@@ -18,11 +18,12 @@ resolução, reabertura e comentários) e o usuário com perfil. A API abre, lis
 nas rotas da seção 4 dos requisitos, com os chamados em memória e sempre em nome de um usuário fixo. A lista sai ordenada
 e paginada. Os erros saem em `ProblemDetails`: 400 com a lista por campo, em português, 404, 413, 422 com a mensagem do
 domínio e 500, que vai para o log. Em desenvolvimento, a documentação fica em `/scalar/v1`. Os testes unitários e os de
-integração, que fazem a requisição de verdade, rodam no GitHub Actions a cada push. Ainda não há banco, login nem tela.
-A Entrega 3 está dividida em treze passos, nenhum começado. Requisitos na versão 1.3 e trinta e oito decisões confirmadas
-em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+integração, que fazem a requisição de verdade, rodam no GitHub Actions a cada push. Da Entrega 3, dividida em treze passos,
+o primeiro está pronto: o SQL Server 2022 sobe com `docker compose up -d db`, com a senha no `.env`, mas a API ainda não o
+usa. Também não há login nem tela. Requisitos na versão 1.3 e trinta e oito decisões confirmadas em
+[decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** o 3.1, subir o SQL Server.
+**Próximo passo:** o 3.2, criar o projeto do banco.
 
 ## Entregas
 
@@ -32,7 +33,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 |---|---|---|
 | 1. Domínio | `PRONTO` em 18/12/2026 | Banco, HTTP, `Email` como objeto de valor, eventos |
 | 2. API em memória | `PRONTO` em 19/12/2026 | Banco, login (usuário fixo provisório), painel |
-| 3. Banco | `PENDENTE` | Dapper, login, `rowversion` |
+| 3. Banco | `EM ANDAMENTO` | Dapper, login, `rowversion` |
 | 4. Acesso | `PENDENTE` | Gestão de perfis, refresh token |
 | 5. Domínio rico | `PENDENTE` | E-mail de verdade, outbox |
 | 6. Front: acesso | `PENDENTE` | Telas de chamado |
@@ -310,7 +311,7 @@ commitada não muda mais: cada passo que mexe no esquema cria a sua. Rota ou par
 
 | # | Passo | Status |
 |---|---|---|
-| 3.1 | Subir o SQL Server | `PENDENTE` |
+| 3.1 | Subir o SQL Server | `PRONTO` |
 | 3.2 | Criar o projeto do banco | `PENDENTE` |
 | 3.3 | Guardar o usuário | `PENDENTE` |
 | 3.4 | Guardar o chamado | `PENDENTE` |

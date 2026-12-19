@@ -1,0 +1,15 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      # Sem a variável, o Compose para aqui com esta mensagem, em vez de subir um banco sem senha.
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?defina a senha no arquivo .env, a partir do .env.example}"
+    ports:
+      # Sem o 127.0.0.1, o Docker abriria a porta para toda a rede.
+      - "127.0.0.1:1433:1433"
+    volumes:
+      - dados-db:/var/opt/mssql
+
+volumes:
+  dados-db:
