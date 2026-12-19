@@ -16,12 +16,12 @@ Se divergirem, os requisitos mandam.
 **Em 19/12/2026:** a Entrega 1 está pronta. O domínio abre chamado com módulo e prazo pela prioridade, permite
 assumi-lo, controla as mudanças de status, registra a resolução e a reabertura, diz se está atrasado e recebe
 comentários. Também cria o usuário com perfil e e-mail normalizado. Tudo com testes unitários, que o GitHub
-Actions roda a cada push. Da Entrega 2, dividida em onze passos, o primeiro está pronto: a API sobe e devolve os
-erros em `ProblemDetails`, com o primeiro teste de integração, mas ainda não tem nenhuma rota. Também não há banco
-nem tela. Requisitos na versão 1.1 e vinte e seis decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia
-o próximo passo.
+Actions roda a cada push. Da Entrega 2, dividida em onze passos, os dois primeiros estão prontos: a API sobe,
+devolve os erros em `ProblemDetails` e lê e escreve os enums do chamado pelo nome, com testes, mas ainda não tem
+nenhuma rota. Também não há banco nem tela. Requisitos na versão 1.1 e vinte e seis decisões confirmadas em
+[decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** o 2.2, enums pelo nome.
+**Próximo passo:** o 2.3, abrir chamado.
 
 ## Entregas
 
@@ -174,7 +174,7 @@ da Entrega 4 (D20).
 | # | Passo | Status |
 |---|---|---|
 | 2.1 | Criar os projetos da API | `PRONTO` |
-| 2.2 | Enums pelo nome | `PENDENTE` |
+| 2.2 | Enums pelo nome | `PRONTO` |
 | 2.3 | Abrir chamado | `PENDENTE` |
 | 2.4 | Documentação no Scalar | `PENDENTE` |
 | 2.5 | Ver o detalhe | `PENDENTE` |
