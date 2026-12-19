@@ -44,6 +44,16 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D26 | A API só aceita enum pelo nome exato, com conversor próprio | Decidida |
 | D27 | Página além da última devolve 200 com a lista vazia | Decidida |
 | D28 | Corpo maior que o limite do servidor devolve 413 | Decidida |
+| D29 | Os usuários de exemplo guardam um marcador no lugar do hash até a Entrega 4 | Decidida |
+| D30 | O usuário fixo existe no banco com o mesmo Id, gravado por quem prepara os dados | Decidida |
+| D31 | A regra do atraso para o SQL fica no `Ticket`, ao lado de `EstaAtrasado` | Decidida |
+| D32 | A busca diferencia acento, com a collation declarada nas colunas | Decidida |
+| D33 | O painel nasce com EF Core, já atrás de `IPainelConsulta` | Decidida |
+| D34 | O painel responde uma lista por status e o total de atrasados | Decidida |
+| D35 | Enum na URL segue a regra do corpo, um valor por filtro | Decidida |
+| D36 | Cada teste de integração tem o seu banco | Decidida |
+| D37 | A chave do comentário existe só no mapeamento | Decidida |
+| D38 | A busca ignora os espaços das pontas | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -322,3 +332,124 @@ log de alarme falso.
 
 **Custo aceito:** um código a mais no contrato e mais um caso no tratamento de erros. **Descartada:** manter o 500, que
 não pede código nenhum, mas culpa o sistema por um pedido inválido.
+
+## D29: os usuários de exemplo guardam um marcador no lugar do hash até a Entrega 4
+
+**19/12/2026, decidida.** O RNF-12 pede um usuário de cada perfil já na Entrega 3, e o `Usuario` exige um hash. Até o
+login existir, eles guardam um texto fixo que não é hash de senha nenhuma.
+
+**Por quê:** o hash de verdade só tem sentido com o login que o confere, e os dois chegam juntos na Entrega 4.
+
+**Custo aceito:** na Entrega 4, o banco de desenvolvimento precisa ser recriado para esses usuários conseguirem entrar.
+**Descartadas:** gerar o hash já agora, que anteciparia o RNF-13 sem login que o use nem teste que o prove; e criar só o
+usuário fixo, que deixaria o RNF-12 pela metade e todos os chamados de exemplo com a mesma pessoa.
+
+## D30: o usuário fixo existe no banco com o mesmo Id, gravado por quem prepara os dados
+
+**19/12/2026, decidida.** Completa a D20. As chaves estrangeiras exigem que a pessoa do `UsuarioFixo` exista no banco, e
+`Usuario.Criar` sempre sorteia um Id. A carga de desenvolvimento e a preparação dos testes trocam esse Id pelo EF Core,
+antes de salvar. Ela é a Agente do RNF-12, porque assume chamados e muda o status.
+
+**Por quê:** o domínio não muda por algo provisório, e os testes que usam o Id do `UsuarioFixo` continuam valendo.
+
+**Custo aceito:** um trecho indireto, que grava um Id por fora da classe e sai na Entrega 4, junto com o `UsuarioFixo`.
+**Descartadas:** `Usuario.Criar` receber o Id, que mudaria o domínio e os testes da Entrega 1; o `UsuarioFixo` ler o banco,
+com uma consulta a mais nas requisições; e inserir a pessoa na migration, que a levaria para produção.
+
+## D31: a regra do atraso para o SQL fica no `Ticket`, ao lado de `EstaAtrasado`
+
+**19/12/2026, decidida.** O EF Core não traduz `EstaAtrasado` para SQL. Um método estático do `Ticket` devolve a mesma
+condição (RN-02) como `Expression`, que ele traduz, e o filtro de atrasados e o painel usam esse método. Um teste unitário
+compara as duas formas.
+
+**Por quê:** a regra continua no domínio (RNF-02), e quem mudar uma forma vê a outra no mesmo arquivo. `Expression` é do
+próprio .NET, então o `Domain` segue sem pacote (RNF-01).
+
+**Custo aceito:** a regra escrita duas vezes, com um recurso menos comum do C#. **Descartadas:** um filtro na `Application`,
+que deixaria a regra em duas camadas; e repetir a condição em cada consulta, com uma cópia no filtro e outra no painel.
+
+## D32: a busca diferencia acento, com a collation declarada nas colunas
+
+**19/12/2026, decidida.** Título e descrição usam `Latin1_General_100_CI_AS`: a busca não diferencia maiúsculas, como pede o
+RF-04, e diferencia acento. A collation é a regra do SQL Server para comparar e ordenar texto.
+
+**Por quê:** fica no que o requisito pede, e declarar a collation evita que a busca dependa de como o servidor foi
+configurado.
+
+**Custo aceito:** `nao` não encontra `não`. **Descartadas:** ignorar acento, com a collation `CI_AI`, que ampliaria o
+RF-04; e usar a collation padrão do servidor, que hoje dá o mesmo resultado, mas pode mudar em outro.
+
+## D33: o painel nasce com EF Core, já atrás de `IPainelConsulta`
+
+**19/12/2026, decidida.** A interface do RNF-06 nasce na `Application` na Entrega 3, e a `Infrastructure` a implementa com
+EF Core. O Dapper a substitui na Entrega 8.
+
+**Por quê:** a Entrega 8 troca uma classe só, e os testes do painel continuam valendo para conferir a troca.
+
+**Custo aceito:** a consulta é escrita duas vezes, e até lá a interface tem uma implementação só. **Descartada:** consultar
+pelo `IAppDbContext`, na `Application`, com um arquivo a menos agora, mas que a Entrega 8 apagaria.
+
+## D34: o painel responde uma lista por status e o total de atrasados
+
+**19/12/2026, decidida.** `GET /api/painel` devolve `porStatus`, com cinco itens de `status` e `quantidade` na ordem do
+fluxo da RN-03, e `atrasados`, um número (RF-09).
+
+```json
+{
+  "porStatus": [
+    { "status": "Aberto", "quantidade": 4 },
+    { "status": "EmAtendimento", "quantidade": 3 },
+    { "status": "AguardandoCliente", "quantidade": 1 },
+    { "status": "Resolvido", "quantidade": 2 },
+    { "status": "Fechado", "quantidade": 0 }
+  ],
+  "atrasados": 2
+}
+```
+
+**Por quê:** os nomes dos status são os mesmos do resto da API, e a tela percorre a lista com o rótulo que já usa no chamado.
+
+**Custo aceito:** o tipo não garante que venham os cinco, e quem prova isso é o teste. **Descartada:** um campo por status,
+que o compilador garantiria, mas que repetiria o enum em outro formato e obrigaria a tela a escrever cada um.
+
+## D35: enum na URL segue a regra do corpo, um valor por filtro
+
+**19/12/2026, decidida.** Completa a D26. Em `GET /api/tickets`, `status`, `prioridade` e `modulo` aceitam só o nome exato,
+uma vez cada. Número, minúscula, lista com vírgula e filtro repetido devolvem 400. Quem faz isso é um model binder da `Api`,
+porque o conversor de JSON só vale para o corpo.
+
+**Por quê:** o padrão do ASP.NET Core tem na URL a mesma falha que a D26 corrigiu no corpo: `?status=Aberto,EmAtendimento`
+soma os números dos dois e filtra, sem avisar, por Aguardando cliente.
+
+**Custo aceito:** uma classe a mais, e para ver dois status é preciso fazer duas consultas. **Descartadas:** aceitar vários
+valores por filtro, que ampliaria o RF-04 e a tela; e manter o padrão, com a falha como limitação conhecida.
+
+## D36: cada teste de integração tem o seu banco
+
+**19/12/2026, decidida.** Completa a D21. Um contêiner só atende a execução inteira, e cada `ApiDeTeste` cria nele um banco
+novo, com as migrations aplicadas.
+
+**Por quê:** nenhum teste vê o dado de outro, os da Entrega 2 continuam valendo sem mudança, e todos seguem em paralelo.
+
+**Custo aceito:** tempo. Num ensaio com os 91 testes de 19/12/2026, foram 27 segundos, contra 1 em memória, e cada teste
+novo com banco soma o seu. **Descartada:** um banco só, limpo entre os testes. Levou 16 segundos, mas roda um teste por vez
+e depende de um SQL de limpeza que precisa lembrar de cada tabela nova e de reiniciar a numeração.
+
+## D37: a chave do comentário existe só no mapeamento
+
+**19/12/2026, decidida.** A tabela de comentários tem um `Id` do tipo `int`, gerado pelo banco e declarado só na configuração
+do EF Core (*shadow property*). A classe `Comentario` não muda.
+
+**Por quê:** nenhuma regra nem rota usa esse número. Ele serve ao banco e para desempatar comentários do mesmo instante.
+
+**Custo aceito:** quem lê só o domínio não sabe que a coluna existe, e a consulta a cita pelo nome, em texto.
+**Descartada:** uma propriedade `Id`, como no `Ticket` (D19), que ficaria sem uso.
+
+## D38: a busca ignora os espaços das pontas
+
+**19/12/2026, decidida.** Segue a D24. `busca` perde os espaços do começo e do fim antes de ir para a consulta (RF-04).
+
+**Por quê:** um espaço que veio junto ao colar o texto esconderia resultados sem explicação.
+
+**Custo aceito:** não dá para procurar uma palavra isolada pondo espaços em volta dela. **Descartada:** buscar o texto como
+veio.

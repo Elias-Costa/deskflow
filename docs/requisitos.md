@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Versão** | 1.2, de 19/12/2026 |
+| **Versão** | 1.3, de 19/12/2026 |
 | **Produto** | Sistema de chamados (help desk) com prazo de atendimento por prioridade |
 | **Stack** | .NET 10, SQL Server, EF Core, Dapper e Vue 3 |
 
@@ -223,9 +223,11 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 | PATCH | `/api/usuarios/{id}/perfil` | Admin | 204 | RF-11 |
 | GET | `/health` | Público | 200 | RNF-19 |
 
-**Parâmetros da lista:** `status`, `prioridade`, `modulo`, `busca`, `somenteAtrasados`, `pagina` e `tamanhoPagina`.
+**Parâmetros da lista:** `status`, `prioridade`, `modulo`, `busca`, `somenteAtrasados`, `pagina` e `tamanhoPagina`. Em `status`, `prioridade` e `modulo`, vale um valor por parâmetro, pelo nome exato. Número, nome desconhecido, lista com vírgula e parâmetro repetido são recusados com 400.
 
 **Resposta da lista:** `itens`, `total`, `pagina`, `tamanhoPagina` e `totalPaginas`.
+
+**Resposta do painel:** `porStatus`, uma lista com os cinco status na ordem da tabela da RN-03, cada um com `status` e `quantidade`, e `atrasados`, com o total de chamados atrasados.
 
 **Formatos:**
 

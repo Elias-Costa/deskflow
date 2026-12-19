@@ -19,9 +19,10 @@ nas rotas da seção 4 dos requisitos, com os chamados em memória e sempre em n
 e paginada. Os erros saem em `ProblemDetails`: 400 com a lista por campo, em português, 404, 413, 422 com a mensagem do
 domínio e 500, que vai para o log. Em desenvolvimento, a documentação fica em `/scalar/v1`. Os testes unitários e os de
 integração, que fazem a requisição de verdade, rodam no GitHub Actions a cada push. Ainda não há banco, login nem tela.
-Requisitos na versão 1.2 e vinte e oito decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+A Entrega 3 está dividida em treze passos, nenhum começado. Requisitos na versão 1.3 e trinta e oito decisões confirmadas
+em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** quebrar a Entrega 3, banco, em passos que caibam num commit cada.
+**Próximo passo:** o 3.1, subir o SQL Server.
 
 ## Entregas
 
@@ -299,6 +300,188 @@ da Entrega 4 (D20).
 - Pedir a revisão da entrega. O teste de quem **não** pode usar a rota fica para a Entrega 4, com o login.
 - Corrigir o que a revisão apontar e atualizar o "Estado atual".
 - **Commit:** `docs: fecha a entrega da API em memória`
+
+## Entrega 3, passo a passo
+
+Um commit por passo. Em cada um, o teste vem antes do código, e o passo só termina com `dotnet test` verde e sem
+avisos. A partir do 3.2, os testes de integração usam um SQL Server de verdade e exigem o Docker aberto (D21). Migration
+commitada não muda mais: cada passo que mexe no esquema cria a sua. Rota ou parâmetro novo ganha um exemplo no arquivo
+`.http`. Nenhuma rota confere perfil nem visibilidade: 401, 403 e a RN-07 são da Entrega 4.
+
+| # | Passo | Status |
+|---|---|---|
+| 3.1 | Subir o SQL Server | `PENDENTE` |
+| 3.2 | Criar o projeto do banco | `PENDENTE` |
+| 3.3 | Guardar o usuário | `PENDENTE` |
+| 3.4 | Guardar o chamado | `PENDENTE` |
+| 3.5 | Preparar o banco em desenvolvimento | `PENDENTE` |
+| 3.6 | Trocar a memória pelo banco | `PENDENTE` |
+| 3.7 | Mostrar o nome de cada pessoa | `PENDENTE` |
+| 3.8 | Filtrar | `PENDENTE` |
+| 3.9 | Filtrar os atrasados | `PENDENTE` |
+| 3.10 | Buscar | `PENDENTE` |
+| 3.11 | Painel inicial | `PENDENTE` |
+| 3.12 | Chamados de exemplo | `PENDENTE` |
+| 3.13 | Fechar a entrega | `PENDENTE` |
+
+### 3.1 Subir o SQL Server
+
+- **Fazer:** um `docker-compose.yml` na raiz, só com o serviço `db`: SQL Server 2022, a porta 1433 aberta apenas para a
+  própria máquina e um volume, que guarda os dados fora do contêiner. A senha vem do `.env`, que o git ignora, e o
+  `.env.example` mostra o nome da variável, sem valor real (RNF-15).
+- **Testar:** à mão, porque ainda não há código: depois de `docker compose up -d db`, uma consulta com o usuário `sa`
+  responde. Com senha fraca, o contêiner para sozinho em segundos, e o motivo aparece em `docker compose logs db`.
+- **Não faz parte:** a API e o front no compose e a espera pelo banco, que são da Entrega 9 (RNF-20).
+- **Pronto quando:** um banco criado à mão continua lá depois de `docker compose down` e `docker compose up -d db`, e o
+  `git status` não mostra o `.env`.
+- **Commit:** `build: sobe o SQL Server com Docker Compose`
+
+### 3.2 Criar o projeto do banco
+
+- **Fazer:** `src/DeskFlow.Infrastructure` (`classlib`), que referencia a `Application` e é referenciado pela `Api`
+  (RNF-01), com um `AppDbContext` ainda sem tabelas, registrado no `Program.cs`. A connection string vem inteira dos
+  user-secrets (RNF-15). Os pacotes do EF Core e a ferramenta `dotnet-ef` ficam na 10.0.16, como os outros do projeto: a
+  11 exige o .NET 11, e a 10.0.10 traz uma dependência com vulnerabilidade conhecida, que aqui vira erro de compilação.
+- **Testar:** direto no `AppDbContext`, sem passar pela API. Com o Testcontainers, um contêiner só atende a execução
+  inteira e entrega um banco novo a quem pedir (D36). O teste abre a conexão e confere que o servidor é o SQL Server 2022.
+- **Não faz parte:** tabela, migration e mudança no `TicketService`: a API continua em memória.
+- **Pronto quando:** os testes da Entrega 2 continuam verdes, e o CI também. O `ci.yml` não deve precisar mudar, porque a
+  máquina `ubuntu-latest` do GitHub já vem com o Docker. Quem confirma é o push deste passo.
+- **Commit:** `build: cria o projeto do banco e os testes com SQL Server`
+
+### 3.3 Guardar o usuário
+
+- **Fazer:** o mapeamento do `Usuario` com Fluent API, sem mexer no domínio, e a primeira migration, `CriaUsuarios`
+  (RNF-05). Nome até 100 e e-mail até 200, com índice único (RN-08, RNF-11); hash com tamanho máximo, mas com folga,
+  porque o formato dele é da Entrega 4; perfil como texto.
+- **Testar:** com as migrations aplicadas num banco novo, um contexto grava e **outro** lê, porque o mesmo contexto
+  devolveria o objeto que já tem na memória. O banco recusa um segundo usuário com o mesmo e-mail e um nome com 101
+  caracteres.
+- **Não faz parte:** o 409 do e-mail repetido e o hash de verdade, da Entrega 4, e o `Email` como objeto de valor, da
+  Entrega 5.
+- **Pronto quando:** você leu o SQL da migration, com `dotnet ef migrations script`, antes de commitar.
+- **Commit:** `feat(usuarios): guarda o usuário no banco`
+
+### 3.4 Guardar o chamado
+
+- **Fazer:** o `Id` do `Ticket`, gerado pelo banco (D19), o mapeamento do `Ticket` e do `Comentario` e a migration
+  `CriaChamados`. Título até 120, descrição até 4000 e comentário até 2000 (D11, RNF-11); status e módulo como texto;
+  prioridade como número, porque a lista ordena por ela; a chave do comentário só no mapeamento (D37). As chaves
+  estrangeiras de solicitante, responsável e autor não criam propriedade do tipo `Usuario` no domínio.
+- **Dois padrões do EF Core não servem:** o número do chamado na tabela de comentários nasce aceitando nulo, e as chaves
+  obrigatórias nascem com exclusão em cascata. Juntas, elas abrem dois caminhos do usuário até o comentário, direto e
+  pelo chamado, e o SQL Server recusa criar a tabela. Como nada é excluído no sistema, `Restrict` resolve.
+- **Testar:** um chamado assumido, resolvido e com dois comentários volta igual em outro contexto; o número só existe
+  depois de salvar; o banco recusa um solicitante que não existe e um título com 121 caracteres. Um chamado recusado
+  pelo banco gasta o número dele, então a sequência pode pular.
+- **Pronto quando:** os testes do domínio passam sem mudança, e não existe `DbSet<Comentario>`.
+- **Commit:** `feat(tickets): guarda o chamado e os comentários no banco`
+
+### 3.5 Preparar o banco em desenvolvimento
+
+- **Fazer:** ao iniciar em `Development`, a API aplica as migrations e, se não houver nenhum usuário, cria um de cada
+  perfil (RNF-12). Ana Souza é a Agente, com o Id do `UsuarioFixo` (D30), e todos guardam o marcador no lugar do hash
+  (D29). A carga fica na `Infrastructure` e recebe esse Id do `Program.cs`, porque ela não pode conhecer a `Api` (RNF-01).
+- **Testar:** a API sobe duas vezes no mesmo banco, e continuam três usuários, um de cada perfil, com a Ana no Id certo;
+  em outro ambiente, ela não cria nem o banco.
+- **Ajustar:** nos testes, a API sobe em `Development` por padrão, e esse ambiente lê os user-secrets: a partir daqui,
+  eles mexeriam no seu banco de desenvolvimento. `ApiDeTeste` e `ErrosTests` passam a usar um ambiente próprio, e os
+  testes de documentação que precisam de `Development` recebem um banco do contêiner.
+- **Não faz parte:** os chamados de exemplo, do passo 3.12, e as migrations fora de desenvolvimento, da Entrega 9.
+- **Pronto quando:** `dotnet test` fica verde com o `db` do compose parado, o que prova que nenhum teste depende dele.
+- **Commit:** `feat: prepara o banco ao iniciar em desenvolvimento`
+
+### 3.6 Trocar a memória pelo banco
+
+- **Fazer:** o `IAppDbContext`, na `Application`, que passa a usar o pacote do EF Core (D10). O `TicketService` lê e
+  grava por ele, com métodos assíncronos que repassam o `CancellationToken`, e a `TicketsEmMemoria` é apagada (D18). A
+  ordem e a paginação da lista passam para o SQL (D22). É o maior passo da entrega, porque os seis casos de uso mudam
+  juntos: um chamado aberto no banco não existe para uma lista em memória.
+- **Testar:** um chamado aberto numa API aparece em outra, que sobe depois com o mesmo banco. É o teste que a memória não
+  passa.
+- **Ajustar:** cada `ApiDeTeste` cria o seu banco, aplica as migrations e grava a Ana antes do primeiro pedido (D30, D36).
+- **Não faz parte:** o nome das outras pessoas, do passo 3.7, e os filtros, do 3.8 em diante.
+- **Pronto quando:** os testes da Entrega 2 passam sem mudar nenhuma conferência, inclusive o da página enorme, que
+  estouraria o `int`, e o dos 200 chamados abertos ao mesmo tempo. Pelo Scalar, os chamados sobrevivem a reiniciar a API.
+- **Commit:** `feat(tickets): guarda os chamados da API no banco`
+
+### 3.7 Mostrar o nome de cada pessoa
+
+- **Fazer:** solicitante, responsável e autor com o nome lido do banco (D23), no lugar do `CriarPessoa` provisório. Lista
+  e detalhe saem de projeções para os DTOs, sem rastrear entidades e só com as colunas usadas (RNF-08), em no máximo 2
+  comandos SQL cada (RNF-09). Chamar `ticket.EstaAtrasado` dentro da projeção carrega o chamado inteiro: a regra continua
+  no domínio, mas precisa de uma forma que receba só o status e o prazo.
+- **Testar:** um chamado aberto, assumido e comentado por pessoas diferentes mostra os três nomes certos. Ele é gravado
+  pelo `AppDbContext`, porque a API só tem um usuário. Com 1 e com 30 chamados, cada um de uma pessoa, lista e detalhe
+  usam no máximo 2 comandos, e o SQL da lista não cita `Descricao` nem `SenhaHash`. Quem conta é um
+  `DbCommandInterceptor` do projeto de testes, ligado com `ConfigureDbContext`, sem mudar o código da API.
+- **Pronto quando:** nenhum nome da lista nem do detalhe vem do usuário atual.
+- **Commit:** `feat(tickets): mostra o nome de cada pessoa no chamado`
+
+### 3.8 Filtrar
+
+- **Fazer:** `status`, `prioridade` e `modulo` em `GET /api/tickets`, que podem ser combinados (RF-04), e a migration com
+  um índice para cada um (RNF-11). O da prioridade inclui o prazo, na mesma ordem da lista. Na URL, vale só o nome exato,
+  uma vez por filtro, com um model binder próprio (D35).
+- **Testar:** cada filtro sozinho e os três juntos; `total` e `totalPaginas` contam só o que passou pelo filtro; filtro
+  vazio, como `?status=`, não filtra, que já é o padrão do ASP.NET Core. `alta`, `2`, `99`, `Baixa,Media` e o filtro
+  repetido devolvem 400, com o nome do campo e a mensagem em português.
+- **Não faz parte:** mais de um valor por filtro.
+- **Commit:** `feat(tickets): filtra por status, prioridade e módulo`
+
+### 3.9 Filtrar os atrasados
+
+- **Fazer:** o filtro `somenteAtrasados` (RF-04), com a regra do atraso em forma de `Expression` no `Ticket`, ao lado de
+  `EstaAtrasado` (D31), e a migration com o índice do prazo (RNF-11).
+- **Testar:** nos testes unitários, as formas da regra dão a mesma resposta nos cinco status, antes, no instante exato e
+  depois do prazo (RN-02). Na API, a lista traz só os atrasados, também junto com outro filtro, e vem vazia com
+  `status=Resolvido`; `somenteAtrasados=abc` devolve 400.
+- **Commit:** `feat(tickets): filtra os chamados atrasados`
+
+### 3.10 Buscar
+
+- **Fazer:** o parâmetro `busca`, que procura no título e na descrição (RF-04) sem os espaços das pontas (D38), e a
+  migration que declara a collation das duas colunas (D32). O texto vai sempre como parâmetro (RNF-07). O `Contains` do
+  LINQ já faz isso e trata `%` e `_` como texto comum.
+- **Testar:** acha no título e na descrição, com as maiúsculas trocadas; `nao` não acha `não`; `%`, `_` e `' OR 1=1 --`
+  são só texto, e não trazem a lista inteira; com espaços em volta, acha igual, e só com espaços, não filtra; junto com
+  um filtro, valem os dois.
+- **Não faz parte:** um índice para a busca, que procura no meio do texto e não o aproveitaria.
+- **Commit:** `feat(tickets): busca no título e na descrição`
+
+### 3.11 Painel inicial
+
+- **Fazer:** o `GET /api/painel` (RF-09), no formato da D34. `IPainelConsulta` nasce na `Application`, e a
+  `Infrastructure` a implementa com EF Core (D33). Os números saem de uma consulta agregada só, com a regra do atraso do
+  passo 3.9.
+- **Testar:** sem chamados, os cinco status vêm com zero, na ordem do fluxo; com chamados conhecidos, cada quantidade e o
+  total de atrasados batem; resolvido depois do prazo não conta como atrasado, nem quem está no instante exato dele; a
+  requisição usa um comando SQL.
+- **Não faz parte:** o Dapper, da Entrega 8, o 403 para o cliente, da Entrega 4, e a tela, da Entrega 7.
+- **Commit:** `feat(painel): conta os chamados por status e os atrasados`
+
+### 3.12 Chamados de exemplo
+
+- **Fazer:** em desenvolvimento, num banco sem chamados, pelo menos 12, com situações do cenário dos requisitos (RNF-12).
+  Eles nascem pelos métodos do `Ticket`, com momentos no passado contados do `TimeProvider`: assim nenhum exemplo tem um
+  estado que a regra proíbe.
+- **Testar:** subindo em `Development` num banco novo, há pelo menos 12 chamados, com os cinco status, as quatro
+  prioridades, mais de um solicitante e algum atrasado; subir de novo não cria outros.
+- **Pronto quando:** depois de `docker compose down -v`, que apaga o volume, subir o banco e rodar a API já mostra a lista
+  e o painel com dados variados.
+- **Commit:** `feat(tickets): cria chamados de exemplo em desenvolvimento`
+
+### 3.13 Fechar a entrega
+
+- Conferir que o `Domain` não tem pacote nem referência, que o único pacote da `Application` é o do EF Core (RNF-01), que
+  o esquema só muda por migration (RNF-05), que nenhum SQL é montado com texto (RNF-07) e que não há `DateTime.Now`
+  (RNF-03).
+- Percorrer pelo Scalar, num banco recriado: filtros combinados, busca, painel e o fluxo do chamado, com a API reiniciada
+  no meio.
+- Marcar em `requisitos.md` só o critério atendido por inteiro. O que depende de tela, login ou Dapper continua aberto.
+- Pedir a revisão da entrega. O teste de quem **não** pode usar a rota continua para a Entrega 4, com o login.
+- Corrigir o que a revisão apontar e atualizar o "Estado atual".
+- **Commit:** `docs: fecha a entrega do banco`
 
 ## Como usar
 
