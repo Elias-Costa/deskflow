@@ -74,6 +74,15 @@ public sealed class TicketService(TicketsEmMemoria tickets, IUsuarioAtual usuari
         ticket.Assumir(usuarioAtual.Id);
     }
 
+    public ComentarioResponse Comentar(int id, ComentarRequest request)
+    {
+        var ticket = Buscar(id);
+
+        var comentario = ticket.Comentar(usuarioAtual.Id, request.Texto!, relogio.GetUtcNow());
+
+        return CriarComentario(comentario);
+    }
+
     private Ticket Buscar(int id) =>
         tickets.Buscar(id) ?? throw new NaoEncontradoException("Chamado não encontrado.");
 
@@ -81,8 +90,7 @@ public sealed class TicketService(TicketsEmMemoria tickets, IUsuarioAtual usuari
     {
         var comentarios = ticket.Comentarios
             .OrderBy(comentario => comentario.ComentadoEm)
-            .Select(comentario => new ComentarioResponse(
-                CriarPessoa(comentario.AutorId), comentario.Texto, comentario.ComentadoEm))
+            .Select(CriarComentario)
             .ToList();
 
         return new TicketResponse(
@@ -110,6 +118,9 @@ public sealed class TicketService(TicketsEmMemoria tickets, IUsuarioAtual usuari
         Responsavel: CriarResponsavel(ticket),
         ticket.Prazo,
         ticket.EstaAtrasado(agora));
+
+    private ComentarioResponse CriarComentario(Comentario comentario) =>
+        new(CriarPessoa(comentario.AutorId), comentario.Texto, comentario.ComentadoEm);
 
     private PessoaResponse? CriarResponsavel(Ticket ticket) =>
         ticket.ResponsavelId is null ? null : CriarPessoa(ticket.ResponsavelId.Value);

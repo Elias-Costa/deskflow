@@ -140,7 +140,7 @@ public sealed class Ticket
         }
     }
 
-    public void Comentar(Guid autorId, string texto, DateTimeOffset agora)
+    public Comentario Comentar(Guid autorId, string texto, DateTimeOffset agora)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(autorId, Guid.Empty);
 
@@ -154,7 +154,10 @@ public sealed class Ticket
             throw new DomainException("O comentário não pode ser vazio.");
         }
 
-        _comentarios.Add(new Comentario(autorId, texto.Trim(), agora));
+        var comentario = new Comentario(autorId, texto.Trim(), agora);
+        _comentarios.Add(comentario);
+
+        return comentario;
     }
 
     // O atraso é calculado, e não guardado, porque muda com a passagem do tempo, sem ninguém mexer no chamado.

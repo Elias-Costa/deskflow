@@ -20,6 +20,14 @@ GET {{api}}/api/tickets/1
 ### Assumir
 POST {{api}}/api/tickets/1/assumir
 
+### Comentar
+POST {{api}}/api/tickets/1/comentarios
+Content-Type: application/json
+
+{
+  "texto": "Qual é o número da nota?"
+}
+
 ### Mudar o status
 PATCH {{api}}/api/tickets/1/status
 Content-Type: application/json

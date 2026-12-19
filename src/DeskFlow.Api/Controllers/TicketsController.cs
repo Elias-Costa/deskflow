@@ -48,4 +48,14 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
 
         return NoContent();
     }
+
+    [HttpPost("{id:int}/comentarios")]
+    [ProducesResponseType<ComentarioResponse>(StatusCodes.Status201Created)]
+    public ActionResult<ComentarioResponse> Comentar(int id, ComentarRequest request)
+    {
+        var comentario = tickets.Comentar(id, request);
+
+        // Sem Location, porque nenhuma rota busca um comentário só.
+        return StatusCode(StatusCodes.Status201Created, comentario);
+    }
 }
