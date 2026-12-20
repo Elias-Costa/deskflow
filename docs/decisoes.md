@@ -73,6 +73,11 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D55 | O evento é publicado por um interceptor do EF Core | Decidida |
 | D56 | O tratador tem uma interface só do `TicketResolvido` | Decidida |
 | D57 | Os chamados de exemplo não disparam eventos | Decidida |
+| D58 | O front lê o endereço da API de uma variável do Vite | Decidida |
+| D59 | A sessão do navegador vale até sair ou até um 401 | Decidida |
+| D60 | A tela pedida vai na URL do login | Decidida |
+| D61 | Os testes do front usam o Vue Test Utils e o `vi.mock` | Decidida |
+| D62 | O CI do front usa o Node 24 | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -678,3 +683,60 @@ nasce: o log mostraria cinco convites para o chamado 0.
 
 **Custo aceito:** uma linha a mais na carga. **Descartada:** deixar os convites no log, sem código nenhum, mas com um aviso falso
 na primeira vez que alguém roda o projeto.
+
+## D58: o front lê o endereço da API de uma variável do Vite
+
+**20/12/2026, decidida.** O cliente Axios lê `import.meta.env.VITE_API_URL`, que em desenvolvimento vale `http://localhost:5280`
+num `web/.env.development` versionado. O `.gitignore` ganha uma exceção para esse arquivo, que não guarda segredo.
+
+**Por quê:** é o jeito do Vite de mudar um valor por ambiente, e o front chama a API direto, pela origem que o CORS já libera
+(RNF-16).
+
+**Custo aceito:** uma exceção na regra que ignora todo `.env.*`, e um cuidado: o que começa com `VITE_` vai para o código entregue
+ao navegador, e por isso nunca pode ser segredo. O build de produção não lê esse arquivo, e o da Entrega 9 recebe o endereço de
+outro jeito. **Descartadas:** o proxy do Vite, sem endereço no código, mas que deixaria o CORS sem uso em desenvolvimento e pediria
+outro proxy no contêiner; e o endereço fixo no código, que mudaria código para trocar de ambiente.
+
+## D59: a sessão do navegador vale até sair ou até um 401
+
+**20/12/2026, decidida.** RF-02. A sessão é o que o login e o cadastro devolvem, o token, o nome e o perfil, guardado numa chave
+do `localStorage` (seção 8 dos requisitos). A store do Pinia a lê de volta ao recarregar a página e confia nela. Só o botão Sair e
+um 401 da API a apagam.
+
+**Por quê:** quem sabe se o token vale é a API, e o interceptor do Axios já trata o 401 num lugar só (seção 6.2 dos requisitos).
+
+**Custo aceito:** com o token vencido, uma tela que não chama a API ainda abre, até a próxima requisição voltar 401.
+**Descartada:** ler também o `exp` de dentro do token e recusar a sessão vencida na guarda de rota, que pediria decodificar o JWT
+no front e deixaria a decisão com o relógio da máquina de quem usa, que pode estar errado.
+
+## D60: a tela pedida vai na URL do login
+
+**20/12/2026, decidida.** RF-02. A guarda de rota e o 401 levam a `/login?redirect=`, com o caminho da tela pedida, e o login vai
+para lá depois de entrar. Só vale um caminho do próprio front: qualquer outro valor leva a `/tickets`.
+
+**Por quê:** o destino sobrevive a recarregar a página, sem estado guardado em lugar nenhum.
+
+**Custo aceito:** o valor vem da URL e precisa ser conferido, para que um link não leve a outro site depois do login.
+**Descartada:** guardar a tela pedida na store, com o endereço limpo, mas que se perderia ao recarregar a tela de login.
+
+## D61: os testes do front usam o Vue Test Utils e o `vi.mock`
+
+**20/12/2026, decidida.** Seção 7 dos requisitos. O Vitest monta as telas com o `@vue/test-utils`, num `jsdom`, os dois
+instalados pelo create-vue. Nos testes de tela, as funções de `api/` são trocadas por `vi.mock`; nos do cliente Axios, um
+`adapter` falso, recurso do próprio Axios, faz o papel da API.
+
+**Por quê:** nenhum pacote além dos que o gerador do projeto instala, e o `vi.mock` é do próprio Vitest.
+
+**Custo aceito:** o teste procura os elementos por seletor e fica mais preso à estrutura do componente. **Descartadas:** a Testing
+Library, que procura por rótulo e texto, como o usuário, com um pacote a mais; e o MSW, que finge a rede e passaria pelos
+interceptores de verdade, com um pacote e um servidor falso a configurar.
+
+## D62: o CI do front usa o Node 24
+
+**20/12/2026, decidida.** RNF-21. O job do front no `ci.yml`, ao lado do back (D12), usa `node-version: 24.x`, a versão da máquina
+do mantenedor, como o back usa `dotnet-version: 10.0.x`.
+
+**Por quê:** o CI confere com a mesma versão de quem escreve, e ela fica num lugar só.
+
+**Custo aceito:** nada avisa quem roda o front com outro Node. **Descartada:** um `web/.nvmrc` lido pelo CI, que só ajudaria quem
+usa um gerenciador de versões do Node.

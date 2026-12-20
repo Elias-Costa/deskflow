@@ -44,10 +44,10 @@ ao `ConviteParaPesquisaNoLog`, que registra no log o convite para a pesquisa de 
 resolução. Se o tratador falha, a falha vai para o log como erro, a resolução responde 204, e o convite se perde, sem nova
 tentativa. A carga de desenvolvimento descarta os eventos dos exemplos (D57).
 
-Ainda não há tela. Requisitos na versão 1.4 e cinquenta e sete decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia
-o próximo passo.
+Ainda não há tela. A Entrega 6, front: acesso, foi dividida em dez passos, e nenhum começou. Requisitos na versão 1.4 e sessenta e
+duas decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** quebrar a Entrega 6, front: acesso, em passos que caibam num commit cada.
+**Próximo passo:** 6.1, criar o projeto do front.
 
 ## Entregas
 
@@ -60,7 +60,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 3. Banco | `PRONTO` em 20/12/2026 | Dapper, login, `rowversion` |
 | 4. Acesso | `PRONTO` em 20/12/2026 | Gestão de perfis, refresh token |
 | 5. Domínio rico | `PRONTO` em 20/12/2026 | E-mail de verdade, outbox |
-| 6. Front: acesso | `PENDENTE` | Telas de chamado |
+| 6. Front: acesso | `EM ANDAMENTO` | Telas de chamado |
 | 7. Front: telas | `PENDENTE` | Gestão de perfis |
 | 8. Dapper e documentação | `PENDENTE` | Dapper fora do painel |
 | 9. Publicação | `PENDENTE` | Hospedagem na nuvem |
@@ -781,6 +781,160 @@ entrega não cria rota nem migration: o e-mail continua a mesma coluna, e o even
   continua aberto.
 - Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
 - **Commit:** `docs: fecha a entrega de domínio rico`
+
+## Entrega 6, passo a passo
+
+Um commit por passo. O front nasce em `web/` e segue `.claude/rules/front.md`. Cada passo só termina com `npm run type-check` e
+`npm run test:unit -- --run` verdes, e, a partir do 6.3, o teste vem antes do código. A entrega não muda a API: login, cadastro e
+CORS existem desde a Entrega 4. A única tela protegida é uma provisória em `/tickets`, que a Entrega 7 troca pela lista.
+
+| # | Passo | Status |
+|---|---|---|
+| 6.1 | Criar o projeto do front | `PENDENTE` |
+| 6.2 | Rodar o front no CI | `PENDENTE` |
+| 6.3 | Guardar a sessão | `PENDENTE` |
+| 6.4 | Falar com a API | `PENDENTE` |
+| 6.5 | Entrar | `PENDENTE` |
+| 6.6 | Cadastrar-se | `PENDENTE` |
+| 6.7 | Sair | `PENDENTE` |
+| 6.8 | Exigir login nas telas | `PENDENTE` |
+| 6.9 | Voltar ao login quando o token vence | `PENDENTE` |
+| 6.10 | Fechar a entrega | `PENDENTE` |
+
+### 6.1 Criar o projeto do front
+
+- **Fazer:** na raiz, `npm create vue@latest` com o nome `web`, escolhendo TypeScript, Router, Pinia e Vitest (RNF-17). JSX,
+  ESLint, Prettier e teste ponta a ponta ficam de fora, porque a stack fixada não os cita. Saem os exemplos do gerador
+  (componentes, ícones, a store de exemplo e a tela `About`), e o `App.vue` fica só com o `<RouterView />`. As pastas de
+  `.claude/rules/front.md` nascem com o primeiro arquivo de cada uma, porque o git não guarda pasta vazia.
+- **Um teste precisa ficar:** sem nenhum arquivo de teste, `vitest --run` termina com erro. Se o gerador criou um teste de
+  exemplo, ele e o que ele testa ficam até o 6.3, que traz o primeiro de verdade.
+- **Testar:** os quatro comandos do front no `CLAUDE.md`.
+- **Não faz parte:** sessão, telas e o endereço da API.
+- **Pronto quando:** `npm run dev` abre em `http://localhost:5173`, a origem que o CORS libera; o `tsconfig` que o `type-check` usa
+  tem `strict` ligado, mesmo que herdado; e `git status` não mostra `node_modules/` nem `dist/` (RNF-25).
+- **Commit:** `build(web): cria o projeto do front`
+
+### 6.2 Rodar o front no CI
+
+- **Fazer:** no `ci.yml`, um job `front`, ao lado do `back` (D12), com o Node `24.x` (D62) e os comandos rodando em `web/`:
+  `npm ci`, `npm run test:unit -- --run` e `npm run build`. Confira no `package.json` que o `build` do create-vue já roda o
+  `type-check`: se rodar, um passo só para ele repetiria o trabalho.
+- **Testar:** um erro de tipo, só para conferir, deixa o `npm run build` vermelho na máquina.
+- **Não faz parte:** Docker, da Entrega 9.
+- **Pronto quando:** no GitHub, o push deste commit mostra os jobs `back` e `front` verdes (RNF-21).
+- **Commit:** `build(web): roda o front no CI`
+
+### 6.3 Guardar a sessão
+
+- **Fazer:** os tipos `Perfil` e `AcessoResponse` em `types/api.ts`, espelhando o DTO, e a store da sessão no Pinia, que guarda a
+  resposta do login numa chave do `localStorage`, a lê de volta ao ser criada e a apaga ao sair (D59). Ela diz se há alguém
+  autenticado. Sai o teste de exemplo do 6.1.
+- **Testar:** entrar guarda a sessão no `localStorage`; uma store nova, como ao recarregar a página, a lê de volta; sair apaga a
+  chave e a store; sem nada guardado, ninguém está autenticado; um valor que não é JSON na chave conta como sem sessão, em vez de
+  derrubar o front ao carregar.
+- **Não faz parte:** o token nas requisições, do 6.4, e o botão Sair, do 6.7.
+- **Pronto quando:** só a store lê e escreve o `localStorage`.
+- **Commit:** `feat(acesso): guarda a sessão no navegador`
+
+### 6.4 Falar com a API
+
+- **Fazer:** o `web/.env.development` com o `VITE_API_URL` e a exceção dele no `.gitignore` (D58); em `api/`, a instância do
+  Axios com esse endereço e o interceptor de requisição, que põe `Authorization: Bearer` quando há sessão (seção 6.2 dos
+  requisitos); as funções de entrar e de cadastrar; e, em `types/api.ts`, os pedidos e o `ProblemDetails`, com o `detail` e os
+  `errors` por campo.
+- **Declare a variável:** sem ela em `env.d.ts`, `import.meta.env.VITE_API_URL` tem o tipo `any`, que a regra do front proíbe.
+- **Testar:** com o `adapter` falso (D61), a requisição leva o cabeçalho quando há sessão e não leva quando não há. Os testes
+  rodam no modo `test`, que não lê o `.env.development`: não confira o endereço completo.
+- **Não faz parte:** o 401, do 6.9, e o endereço no build de produção, que também não lê o `.env.development` e fica para a
+  Entrega 9.
+- **Pronto quando:** `git status` mostra o `web/.env.development`, que só tem o endereço (RNF-15), e nenhum arquivo fora de `api/`
+  importa o Axios.
+- **Commit:** `feat(acesso): envia o token nas chamadas à API`
+
+### 6.5 Entrar
+
+- **Fazer:** a tela `/login` (RF-02), com e-mail e senha, cada campo com rótulo (RNF-18), e a senha num campo de senha. Sucesso
+  guarda a sessão e vai a `/tickets`, que ganha a tela provisória, só com um título. O 401 mostra o `detail` do `ProblemDetails`;
+  o 400, cada mensagem ao lado do seu campo, pelas chaves `email` e `senha` de `errors`; sem resposta da API, uma mensagem
+  própria.
+- **Espere a tela reagir:** a resposta fingida é uma `Promise`. Sem `await flushPromises()`, o teste confere antes de a tela
+  mudar.
+- **Testar:** com as funções de `api/` trocadas por `vi.mock` (D61), o sucesso guarda a sessão e leva a `/tickets`; o 401 mostra
+  a mensagem da API e não guarda nada; o 400 aparece ao lado do campo; a API fora do ar mostra a mensagem própria.
+- **Não faz parte:** voltar à tela pedida, do 6.8, e validação no front: quem confere os dados é a API.
+- **Pronto quando:** com a API no ar, os três usuários de exemplo entram pela tela, e a sessão aparece no `localStorage` pelas
+  ferramentas do navegador.
+- **Commit:** `feat(acesso): entra pela tela de login`
+
+### 6.6 Cadastrar-se
+
+- **Fazer:** a tela `/cadastro` (RF-01), com nome, e-mail e senha, e um link de cada tela para a outra. Sucesso guarda a sessão,
+  como o login, e vai a `/tickets`: quem se cadastra já entra. O 400 mostra cada mensagem ao lado do seu campo; o 409, o `detail`.
+  A leitura do `ProblemDetails` passa a ter dois usos e vai para uma função só.
+- **Testar:** sucesso guarda a sessão e leva a `/tickets`; nome, e-mail e senha inválidos ao mesmo tempo mostram os três erros,
+  cada um no seu campo; o 409 mostra a mensagem da API. Os testes do login continuam passando sem mudar.
+- **Não faz parte:** escolher o perfil. Quem se cadastra é sempre Cliente, e a API ignora o campo (RN-09).
+- **Pronto quando:** um cadastro novo pela tela entra direto, e o mesmo e-mail de novo mostra o 409.
+- **Commit:** `feat(acesso): cadastra pela tela e já entra`
+
+### 6.7 Sair
+
+- **Fazer:** um cabeçalho, que só aparece com sessão, com o nome de quem entrou e o botão Sair (RF-02). Sair apaga a sessão e leva
+  a `/login`.
+- **Testar:** sem sessão, o cabeçalho não aparece; com ela, mostra o nome; clicar em Sair apaga a chave do `localStorage` e a
+  store, e a rota passa a ser `/login`.
+- **Não faz parte:** avisar a API. Ela não guarda sessão: o token apagado continua válido até vencer.
+- **Pronto quando:** depois de sair, o `localStorage` não tem mais a sessão.
+- **Commit:** `feat(acesso): sai e apaga a sessão do navegador`
+
+### 6.8 Exigir login nas telas
+
+- **Fazer:** as rotas `/login` e `/cadastro` são marcadas como públicas, e uma guarda global do router leva quem não tem sessão
+  de qualquer outra a `/login?redirect=`, com o caminho pedido (D60). Depois de entrar, o login vai para o `redirect` quando ele
+  começa com uma barra, e não com duas, e para `/tickets` em qualquer outro caso. Endereço desconhecido leva a `/tickets`
+  (seção 6.5 dos requisitos).
+- **O `redirect` nem sempre é texto:** a query pode trazer o parâmetro repetido, como lista, ou sem valor, e o TypeScript
+  estrito obriga a tratar cada caso.
+- **Testar:** sem sessão, `/tickets` leva a `/login?redirect=/tickets`, e `/cadastro` abre; com sessão, `/tickets` abre; um
+  endereço desconhecido leva a `/tickets` e, sem sessão, de lá ao login; entrar com o `redirect` de `/tickets?pagina=2` volta a
+  ela; com `https://exemplo.com` ou `//exemplo.com`, vai a `/tickets`; depois de sair, abrir `/tickets` leva ao login.
+- **Não faz parte:** a guarda por perfil do `/painel`, que nasce com a tela, na Entrega 7, e tirar do `/login` quem já entrou,
+  que os requisitos não pedem.
+- **Pronto quando:** numa janela anônima, `http://localhost:5173/tickets` leva ao login e, depois de entrar, de volta a
+  `/tickets`.
+- **Commit:** `feat(acesso): exige login nas telas e volta à tela pedida`
+
+### 6.9 Voltar ao login quando o token vence
+
+- **Fazer:** no cliente Axios, o interceptor de resposta. O 401 de uma requisição que levou o token apaga a sessão e leva a
+  `/login?redirect=`, com a tela atual (D59, D60). O erro segue para quem fez a chamada.
+- **O 401 do login não é sessão vencida:** é senha errada, e a tela de login mostra a mensagem. Quem abre `/login` com uma sessão
+  guardada envia o token também no login, então o interceptor ignora o 401 das rotas de `/api/auth`, e não só o das requisições
+  sem token.
+- **Store fora de componente:** pegue a store da sessão dentro do interceptor, na hora da resposta. No topo do arquivo, o Pinia
+  ainda não foi instalado.
+- **Testar:** com o `adapter` falso, o 401 de uma rota de chamado apaga a sessão e leva ao login com a tela atual no `redirect`;
+  o 401 do login não mexe na sessão nem na rota, mesmo com uma sessão guardada; o 403 e o 404 também não.
+- **Não faz parte:** refresh token (seção 8 dos requisitos).
+- **Pronto quando:** os três casos têm teste. A tela provisória de `/tickets` não chama a API, então a conferência à mão fica para
+  a primeira tela que chama, na Entrega 7.
+- **Commit:** `feat(acesso): volta ao login quando o token vence`
+
+### 6.10 Fechar a entrega
+
+- Em `web/`, `npm run type-check`, `npm run test:unit -- --run` e `npm run build` sem erro. No back, que não mudou, `dotnet build`
+  sem aviso e `dotnet test` verde, com o código de saída conferido.
+- Conferir `.claude/rules/front.md`: todo componente com `<script setup lang="ts">`, sem `any` nem `v-html`, nenhum componente
+  chamando o Axios, e só a store mexendo no `localStorage`. Rodar as duas buscas de `.claude/rules/comentarios.md`, que incluem
+  `web/src`.
+- Conferir que o `web/.env.development` só tem o endereço da API (RNF-15) e que o push mostra `back` e `front` verdes (RNF-21).
+- Percorrer no navegador, num banco recriado: um cadastro novo, o mesmo e-mail com 409, a entrada dos três perfis, sair, e abrir
+  `/tickets?pagina=2` sem sessão e voltar a ele depois de entrar. As duas telas também em 375 px de largura.
+- Marcar em `requisitos.md` só o critério atendido por inteiro: no RF-01, o do cadastro que já entra; no RF-02, os três da tela. O
+  do token vencido só tem tela que chame a API na Entrega 7: decidir na revisão se os testes do 6.9 bastam.
+- Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
+- **Commit:** `docs: fecha a entrega do front de acesso`
 
 ## Como usar
 
