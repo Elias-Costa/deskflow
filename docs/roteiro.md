@@ -13,34 +13,31 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 20/12/2026:** as Entregas 1, 2 e 3 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status,
-resolução, reabertura e comentários) e o usuário com perfil. A API abre, lista, detalha, assume, muda o status, comenta e
-mostra o painel, nas rotas da seção 4 dos requisitos e sempre em nome de quem entrou. A lista tem filtros por status,
-prioridade, módulo e atraso, busca no título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em
-`ProblemDetails`: 400, 401, 403, 404, 409, 413, 422 e 500.
+**Em 20/12/2026:** as Entregas 1 a 4 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
+reabertura e comentários) e o usuário com perfil. A API cadastra, entra, abre, lista, detalha, assume, muda o status, comenta e
+mostra o painel, nas rotas da seção 4 dos requisitos. A lista tem filtros por status, prioridade, módulo e atraso, busca no
+título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em `ProblemDetails`: 400, 401, 403, 404, 409, 413,
+422 e 500.
+
+Só o login e o cadastro são públicos. Os dois devolvem o nome, o perfil e o token de 2 horas, que as outras rotas exigem e de
+onde o `UsuarioDoToken` lê quem é a pessoa. O cadastro cria sempre um Cliente, e a senha é guardada só como hash. Assumir, mudar
+o status e ver o painel são só do atendente, definido em `Perfil.EhAtendente()`: a policy `Politicas.Atendente` confere na rota,
+e `ExigirAtendente()`, de novo no caso de uso. O cliente só lista, vê e comenta os chamados que abriu: no `TicketService`, todo
+chamado lido sai de `TicketsVisiveis()`, e o de outra pessoa recebe o mesmo 404 do inexistente. O CORS libera só as origens de
+`Cors:Origens`: em desenvolvimento, `http://localhost:5173`, e nos outros ambientes, nenhuma até alguém configurar.
 
 Os dados ficam no SQL Server 2022, que sobe com `docker compose up -d db` e a senha no `.env`. A connection string `Default` e
-a chave do token, `Jwt:Chave`, vêm dos user-secrets, e o esquema, de cinco migrations. Ao iniciar em `Development`, a API aplica
-as migrations e, num banco vazio, cria um usuário de cada perfil e 14 chamados de exemplo: por isso, rodá-la exige o banco no
-ar. Sem a chave, ela não inicia em nenhum ambiente. A documentação fica em `/scalar/v1`. Os testes de integração sobem um SQL
-Server próprio e exigem o Docker aberto. Eles e os unitários rodam no GitHub Actions a cada push. O `dotnet-ef` do projeto se
-instala com `dotnet tool restore`.
+a chave do token, `Jwt:Chave`, vêm dos user-secrets, e o esquema, de cinco migrations. Sem a chave, a API não inicia em nenhum
+ambiente. Ao iniciar em `Development`, ela aplica as migrations e, num banco vazio, cria um usuário de cada perfil, com a senha
+pública `CargaDeDesenvolvimento.SenhaDeExemplo`, e 14 chamados de exemplo: por isso, rodá-la exige o banco no ar. Um banco de
+desenvolvimento criado antes do passo 4.2 precisa ser recriado com `docker compose down -v`. A documentação fica em
+`/scalar/v1`. Os testes de integração sobem um SQL Server próprio e exigem o Docker aberto. Eles e os unitários rodam no GitHub
+Actions a cada push. O `dotnet-ef` do projeto se instala com `dotnet tool restore`.
 
-Ainda não há tela. Da Entrega 4, dividida em onze passos, os dez primeiros estão prontos. Os testes provam no banco os
-índices dos filtros, as chaves que apontam para o usuário e o tamanho máximo de cada texto que a pessoa digita. O
-`IHashDeSenha` gera e confere o hash da senha, e os três usuários de exemplo guardam o da senha pública
-`CargaDeDesenvolvimento.SenhaDeExemplo`. Um banco de desenvolvimento criado antes disso precisa ser recriado com
-`docker compose down -v`. O `POST /api/auth/registrar` cria sempre um Cliente e recusa o e-mail repetido com 409, inclusive em
-cadastros simultâneos. Ele e o `POST /api/auth/login` devolvem o nome, o perfil e o token de 2 horas, que todas as outras rotas
-exigem. O `UsuarioDoToken` lê dele quem é a pessoa e o perfil dela, e o Scalar e o `.http` o enviam. Assumir, mudar o status e
-ver o painel são só do atendente, definido em `Perfil.EhAtendente()`: a policy `Politicas.Atendente` confere na rota, e
-`ExigirAtendente()`, de novo no caso de uso. O cliente recebe 403 nas três. Ele só lista, vê e comenta os chamados que abriu:
-no `TicketService`, todo chamado lido sai de `TicketsVisiveis()`, e o de outra pessoa recebe o mesmo 404 do inexistente. O CORS
-libera só as origens de `Cors:Origens`: em desenvolvimento, `http://localhost:5173`, e nos outros ambientes, nenhuma até
-alguém configurar. Requisitos na versão 1.4 e quarenta e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia
-o próximo passo.
+Ainda não há tela. O formato completo do e-mail (RN-08) chega na Entrega 5, com o `Email` como objeto de valor (D44). Requisitos
+na versão 1.4 e quarenta e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** o 4.11, fechar a entrega.
+**Próximo passo:** quebrar a Entrega 5, domínio rico, em passos que caibam num commit cada.
 
 ## Entregas
 
@@ -51,7 +48,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 1. Domínio | `PRONTO` em 18/12/2026 | Banco, HTTP, `Email` como objeto de valor, eventos |
 | 2. API em memória | `PRONTO` em 19/12/2026 | Banco, login (usuário fixo provisório), painel |
 | 3. Banco | `PRONTO` em 20/12/2026 | Dapper, login, `rowversion` |
-| 4. Acesso | `EM ANDAMENTO` | Gestão de perfis, refresh token |
+| 4. Acesso | `PRONTO` em 20/12/2026 | Gestão de perfis, refresh token |
 | 5. Domínio rico | `PENDENTE` | E-mail de verdade, outbox |
 | 6. Front: acesso | `PENDENTE` | Telas de chamado |
 | 7. Front: telas | `PENDENTE` | Gestão de perfis |
@@ -518,7 +515,7 @@ Rota nova ganha um exemplo no arquivo `.http`. Até o 4.9, quem entra ainda vê 
 | 4.8 | Restringir as ações de atendente | `PRONTO` |
 | 4.9 | Mostrar só os próprios chamados | `PRONTO` |
 | 4.10 | Liberar o front por CORS | `PRONTO` |
-| 4.11 | Fechar a entrega | `PENDENTE` |
+| 4.11 | Fechar a entrega | `PRONTO` |
 
 ### 4.1 Provar os limites do banco
 

@@ -128,12 +128,12 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 
 - [ ] Nome: obrigatório, até 100 caracteres. Senha: de 8 a 100 caracteres. E-mail: RN-08.
 - [ ] Cadastro válido devolve o token, o nome e o perfil, e a pessoa já entra no sistema.
-- [ ] E-mail já usado devolve 409.
+- [x] E-mail já usado devolve 409.
 
 ### RF-02: entrar e sair · Essencial
 
-- [ ] E-mail e senha corretos devolvem o token, o nome e o perfil.
-- [ ] E-mail inexistente e senha errada devolvem **a mesma** resposta 401.
+- [x] E-mail e senha corretos devolvem o token, o nome e o perfil.
+- [x] E-mail inexistente e senha errada devolvem **a mesma** resposta 401.
 - [ ] Sem login, qualquer tela leva ao login e, depois de entrar, volta à tela pedida.
 - [ ] Se o token expirar durante o uso, a pessoa volta ao login.
 - [ ] Sair apaga a sessão do navegador.
@@ -141,14 +141,14 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 ### RF-03: abrir chamado · Essencial
 
 - [x] Título: de 5 a 120 caracteres. Descrição: até 4000. Prioridade: Baixa, Média, Alta ou Crítica. Módulo: Vendas, Estoque, Fiscal, Financeiro, Receituário agronômico ou Outro. Todos são obrigatórios.
-- [ ] O solicitante é sempre quem está logado, e nunca vem no corpo da requisição.
+- [x] O solicitante é sempre quem está logado, e nunca vem no corpo da requisição.
 - [x] Sucesso devolve 201, com o cabeçalho `Location` e o chamado criado.
 - [ ] Erros de validação aparecem ao lado do campo correspondente.
 - [ ] Depois de abrir, a pessoa vai para o detalhe do chamado.
 
 ### RF-04: listar, filtrar e buscar · Essencial
 
-- [ ] A lista respeita a visibilidade (RN-07).
+- [x] A lista respeita a visibilidade (RN-07).
 - [x] Filtros por status, prioridade, módulo e "somente atrasados", que podem ser combinados.
 - [x] A busca procura o texto no título e na descrição, sem diferenciar maiúsculas.
 - [x] Ordem: maior prioridade, depois prazo mais próximo, depois menor número. O último critério evita item repetido ou sumido entre páginas.
@@ -164,11 +164,11 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 
 ### RF-06: assumir · Essencial
 
-- [ ] Segue a RN-04. Sucesso devolve 204; um cliente recebe 403.
+- [x] Segue a RN-04. Sucesso devolve 204; um cliente recebe 403.
 
 ### RF-07: mudar o status · Essencial
 
-- [ ] Segue as RN-03 e RN-05. Sucesso devolve 204; mudança proibida devolve 422 com uma mensagem que explica o motivo; um cliente recebe 403.
+- [x] Segue as RN-03 e RN-05. Sucesso devolve 204; mudança proibida devolve 422 com uma mensagem que explica o motivo; um cliente recebe 403.
 - [ ] A tela mostra ao atendente só as ações possíveis no status atual:
 
 | Status | Ações na tela |
@@ -183,7 +183,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 
 ### RF-08: comentar · Importante
 
-- [ ] Segue a RN-06, com até 2000 caracteres. Sucesso devolve 201 com o comentário.
+- [x] Segue a RN-06, com até 2000 caracteres. Sucesso devolve 201 com o comentário.
 - [ ] O comentário aparece na tela sem recarregar a página.
 - [ ] Em chamado fechado, o campo de comentário não é exibido.
 
