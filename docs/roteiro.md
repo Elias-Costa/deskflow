@@ -19,14 +19,15 @@ nas rotas da seção 4 dos requisitos, com os chamados em memória e sempre em n
 e paginada. Os erros saem em `ProblemDetails`: 400 com a lista por campo, em português, 404, 413, 422 com a mensagem do
 domínio e 500, que vai para o log. Em desenvolvimento, a documentação fica em `/scalar/v1`. Os testes unitários e os de
 integração, que fazem a requisição de verdade, rodam no GitHub Actions a cada push. Da Entrega 3, dividida em treze passos,
-os três primeiros estão prontos. O SQL Server 2022 sobe com `docker compose up -d db`, com a senha no `.env`. A
-`Infrastructure` tem o `AppDbContext`, registrado na API com a connection string `Default`, que vem dos user-secrets, e a
-primeira migration, `CriaUsuarios`, cuja tabela garante o e-mail único. Nenhuma rota usa o banco ainda, e a API não aplica
-as migrations. Os testes de integração sobem um SQL Server próprio, com um banco novo para quem pedir, e exigem o Docker
-aberto. O `dotnet-ef` do projeto se instala com `dotnet tool restore`. Também não há login nem tela. Requisitos na versão
-1.3 e trinta e oito decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+os quatro primeiros estão prontos. O SQL Server 2022 sobe com `docker compose up -d db`, com a senha no `.env`. A
+`Infrastructure` tem o `AppDbContext`, registrado na API com a connection string `Default`, que vem dos user-secrets, e
+duas migrations: `CriaUsuarios`, cuja tabela garante o e-mail único, e `CriaChamados`, com o chamado, que recebe do banco o
+seu número, e os comentários. Nenhuma rota usa o banco ainda, e a API não aplica as migrations. Os testes de integração
+sobem um SQL Server próprio, com um banco novo para quem pedir, e exigem o Docker aberto. O `dotnet-ef` do projeto se
+instala com `dotnet tool restore`. Também não há login nem tela. Requisitos na versão 1.3 e trinta e oito decisões
+confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** o 3.4, guardar o chamado.
+**Próximo passo:** o 3.5, preparar o banco em desenvolvimento.
 
 ## Entregas
 
@@ -317,7 +318,7 @@ commitada não muda mais: cada passo que mexe no esquema cria a sua. Rota ou par
 | 3.1 | Subir o SQL Server | `PRONTO` |
 | 3.2 | Criar o projeto do banco | `PRONTO` |
 | 3.3 | Guardar o usuário | `PRONTO` |
-| 3.4 | Guardar o chamado | `PENDENTE` |
+| 3.4 | Guardar o chamado | `PRONTO` |
 | 3.5 | Preparar o banco em desenvolvimento | `PENDENTE` |
 | 3.6 | Trocar a memória pelo banco | `PENDENTE` |
 | 3.7 | Mostrar o nome de cada pessoa | `PENDENTE` |

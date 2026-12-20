@@ -46,6 +46,8 @@ public sealed class Ticket
         Status = StatusTicket.Aberto;
     }
 
+    // Fica fora do construtor porque quem gera o número é o banco: até o chamado ser salvo, ele vale zero.
+    public int Id { get; private set; }
     public string Titulo { get; private set; }
     public string Descricao { get; private set; }
     public Prioridade Prioridade { get; private set; }

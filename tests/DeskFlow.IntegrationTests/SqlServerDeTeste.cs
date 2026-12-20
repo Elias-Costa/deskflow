@@ -32,6 +32,16 @@ public static class SqlServerDeTeste
         return conexao;
     }
 
+    public static async Task<string> CriarBancoComTabelasAsync()
+    {
+        var conexao = await CriarBancoAsync();
+
+        await using var contexto = CriarContexto(conexao);
+        await contexto.Database.MigrateAsync();
+
+        return conexao;
+    }
+
     public static AppDbContext CriarContexto(string conexao) =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(conexao).Options);
 

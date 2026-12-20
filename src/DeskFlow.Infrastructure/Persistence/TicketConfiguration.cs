@@ -1,0 +1,40 @@
+using DeskFlow.Domain.Tickets;
+using DeskFlow.Domain.Usuarios;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace DeskFlow.Infrastructure.Persistence;
+
+public sealed class TicketConfiguration : IEntityTypeConfiguration<Ticket>
+{
+    public void Configure(EntityTypeBuilder<Ticket> builder)
+    {
+        builder.Property(ticket => ticket.Titulo).HasMaxLength(120);
+        builder.Property(ticket => ticket.Descricao).HasMaxLength(4000);
+
+        // Como texto, quem consulta o banco lê "Aberto", e reordenar o enum não muda chamado nenhum. A prioridade continua
+        // como número, que é o padrão, porque a lista ordena por ela (RF-04).
+        builder.Property(ticket => ticket.Status).HasConversion<string>().HasMaxLength(30);
+        builder.Property(ticket => ticket.Modulo).HasConversion<string>().HasMaxLength(30);
+
+        // O padrão das chaves obrigatórias é a exclusão em cascata. Ela abriria dois caminhos do usuário até o comentário,
+        // direto e pelo chamado, e o SQL Server recusa criar tabelas assim. Como nada é excluído, Restrict não atrapalha.
+        builder.HasOne<Usuario>()
+            .WithMany()
+            .HasForeignKey(ticket => ticket.SolicitanteId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<Usuario>()
+            .WithMany()
+            .HasForeignKey(ticket => ticket.ResponsavelId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // A coluna TicketId só existe aqui, porque o comentário não conhece o seu chamado. Sem o IsRequired, ela aceitaria
+        // nulo, e o banco guardaria comentário sem chamado.
+        builder.HasMany(ticket => ticket.Comentarios)
+            .WithOne()
+            .HasForeignKey("TicketId")
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

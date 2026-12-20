@@ -15,7 +15,7 @@ public class GuardarUsuarioTests
     [Fact]
     public async Task Usuario_gravado_volta_igual_em_outro_contexto()
     {
-        var conexao = await CriarBancoComTabelasAsync();
+        var conexao = await SqlServerDeTeste.CriarBancoComTabelasAsync();
         var gravado = Usuario.Criar("Ana Souza", "ana@empresa.com", SenhaHash, Perfil.Agente);
 
         await GravarAsync(conexao, gravado);
@@ -34,7 +34,7 @@ public class GuardarUsuarioTests
     [Fact]
     public async Task O_banco_recusa_dois_usuarios_com_o_mesmo_email()
     {
-        var conexao = await CriarBancoComTabelasAsync();
+        var conexao = await SqlServerDeTeste.CriarBancoComTabelasAsync();
         await GravarAsync(conexao, Usuario.Criar("Ana Souza", "ana@empresa.com", SenhaHash, Perfil.Cliente));
 
         var erro = await Assert.ThrowsAsync<DbUpdateException>(
@@ -46,23 +46,13 @@ public class GuardarUsuarioTests
     [Fact]
     public async Task O_banco_recusa_nome_com_mais_de_100_caracteres()
     {
-        var conexao = await CriarBancoComTabelasAsync();
+        var conexao = await SqlServerDeTeste.CriarBancoComTabelasAsync();
         var nome = new string('a', 101);
 
         var erro = await Assert.ThrowsAsync<DbUpdateException>(
             () => GravarAsync(conexao, Usuario.Criar(nome, "ana@empresa.com", SenhaHash, Perfil.Cliente)));
 
         Assert.Equal(TextoMaiorQueAColuna, NumeroDoErro(erro));
-    }
-
-    private static async Task<string> CriarBancoComTabelasAsync()
-    {
-        var conexao = await SqlServerDeTeste.CriarBancoAsync();
-
-        await using var contexto = SqlServerDeTeste.CriarContexto(conexao);
-        await contexto.Database.MigrateAsync();
-
-        return conexao;
     }
 
     private static async Task GravarAsync(string conexao, Usuario usuario)
