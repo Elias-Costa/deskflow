@@ -10,50 +10,54 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<TicketResponse>(StatusCodes.Status201Created)]
-    public ActionResult<TicketResponse> Abrir(AbrirTicketRequest request)
+    public async Task<ActionResult<TicketResponse>> Abrir(
+        AbrirTicketRequest request, CancellationToken cancellationToken)
     {
-        var ticket = tickets.Abrir(request);
+        var ticket = await tickets.AbrirAsync(request, cancellationToken);
 
         return CreatedAtAction(nameof(Detalhar), new { id = ticket.Id }, ticket);
     }
 
     [HttpGet]
-    public ActionResult<ListaDeTicketsResponse> Listar(
+    public async Task<ActionResult<ListaDeTicketsResponse>> Listar(
         [Range(1, int.MaxValue, ErrorMessage = "A página deve ser maior que zero.")] int pagina = 1,
-        [Range(1, 100, ErrorMessage = "O tamanho da página deve ser de 1 a 100.")] int tamanhoPagina = 20)
+        [Range(1, 100, ErrorMessage = "O tamanho da página deve ser de 1 a 100.")] int tamanhoPagina = 20,
+        CancellationToken cancellationToken = default)
     {
-        return Ok(tickets.Listar(pagina, tamanhoPagina));
+        return Ok(await tickets.ListarAsync(pagina, tamanhoPagina, cancellationToken));
     }
 
     [HttpGet("{id:int}")]
-    public ActionResult<TicketResponse> Detalhar(int id)
+    public async Task<ActionResult<TicketResponse>> Detalhar(int id, CancellationToken cancellationToken)
     {
-        return Ok(tickets.Detalhar(id));
+        return Ok(await tickets.DetalharAsync(id, cancellationToken));
     }
 
     [HttpPatch("{id:int}/status")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public IActionResult AlterarStatus(int id, AlterarStatusRequest request)
+    public async Task<IActionResult> AlterarStatus(
+        int id, AlterarStatusRequest request, CancellationToken cancellationToken)
     {
-        tickets.AlterarStatus(id, request);
+        await tickets.AlterarStatusAsync(id, request, cancellationToken);
 
         return NoContent();
     }
 
     [HttpPost("{id:int}/assumir")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public IActionResult Assumir(int id)
+    public async Task<IActionResult> Assumir(int id, CancellationToken cancellationToken)
     {
-        tickets.Assumir(id);
+        await tickets.AssumirAsync(id, cancellationToken);
 
         return NoContent();
     }
 
     [HttpPost("{id:int}/comentarios")]
     [ProducesResponseType<ComentarioResponse>(StatusCodes.Status201Created)]
-    public ActionResult<ComentarioResponse> Comentar(int id, ComentarRequest request)
+    public async Task<ActionResult<ComentarioResponse>> Comentar(
+        int id, ComentarRequest request, CancellationToken cancellationToken)
     {
-        var comentario = tickets.Comentar(id, request);
+        var comentario = await tickets.ComentarAsync(id, request, cancellationToken);
 
         // Sem Location, porque nenhuma rota busca um comentário só.
         return StatusCode(StatusCodes.Status201Created, comentario);

@@ -1,12 +1,13 @@
 using DeskFlow.Application.Common;
 using DeskFlow.Application.Usuarios;
 using DeskFlow.Domain.Tickets;
+using Microsoft.EntityFrameworkCore;
 
 namespace DeskFlow.Application.Tickets;
 
-public sealed class TicketService(TicketsEmMemoria tickets, IUsuarioAtual usuarioAtual, TimeProvider relogio)
+public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioAtual, TimeProvider relogio)
 {
-    public TicketResponse Abrir(AbrirTicketRequest request)
+    public async Task<TicketResponse> AbrirAsync(AbrirTicketRequest request, CancellationToken cancellationToken)
     {
         // Lido uma vez só, para que a abertura e o atraso da resposta falem do mesmo instante.
         var agora = relogio.GetUtcNow();
@@ -20,81 +21,103 @@ public sealed class TicketService(TicketsEmMemoria tickets, IUsuarioAtual usuari
             usuarioAtual.Id,
             agora);
 
-        var id = tickets.Adicionar(ticket);
+        contexto.Tickets.Add(ticket);
+        await contexto.SaveChangesAsync(cancellationToken);
 
-        return CriarResposta(id, ticket, agora);
+        return CriarResposta(ticket, agora);
     }
 
-    public ListaDeTicketsResponse Listar(int pagina, int tamanhoPagina)
+    public async Task<ListaDeTicketsResponse> ListarAsync(
+        int pagina, int tamanhoPagina, CancellationToken cancellationToken)
     {
         // Lido uma vez só, para que o atraso de todos os itens fale do mesmo instante.
         var agora = relogio.GetUtcNow();
 
-        // O número desempata: sem ele, chamados com a mesma prioridade e o mesmo prazo poderiam trocar de lugar entre
-        // uma página e outra, e um item apareceria duas vezes ou nenhuma (RF-04).
-        var ordenados = tickets.Listar()
-            .OrderByDescending(item => item.Ticket.Prioridade)
-            .ThenBy(item => item.Ticket.Prazo)
-            .ThenBy(item => item.Numero)
-            .ToList();
-
-        var totalPaginas = (int)Math.Ceiling(ordenados.Count / (double)tamanhoPagina);
+        var total = await contexto.Tickets.CountAsync(cancellationToken);
+        var totalPaginas = (int)Math.Ceiling(total / (double)tamanhoPagina);
 
         // Depois da última página, a conta do Skip nem é feita: com um número enorme ela estouraria o int, ficaria
-        // negativa e devolveria a primeira página.
-        var itens = pagina > totalPaginas
-            ? []
-            : ordenados
-                .Skip((pagina - 1) * tamanhoPagina)
-                .Take(tamanhoPagina)
-                .Select(item => CriarResumo(item.Numero, item.Ticket, agora))
-                .ToList();
+        // negativa, e o SQL Server recusaria a consulta.
+        if (pagina > totalPaginas)
+        {
+            return new ListaDeTicketsResponse([], total, pagina, tamanhoPagina, totalPaginas);
+        }
 
-        return new ListaDeTicketsResponse(itens, ordenados.Count, pagina, tamanhoPagina, totalPaginas);
+        // O número desempata: sem ele, chamados com a mesma prioridade e o mesmo prazo poderiam trocar de lugar entre
+        // uma página e outra, e um item apareceria duas vezes ou nenhuma (RF-04).
+        var tickets = await contexto.Tickets
+            .AsNoTracking()
+            .OrderByDescending(ticket => ticket.Prioridade)
+            .ThenBy(ticket => ticket.Prazo)
+            .ThenBy(ticket => ticket.Id)
+            .Skip((pagina - 1) * tamanhoPagina)
+            .Take(tamanhoPagina)
+            .ToListAsync(cancellationToken);
+
+        var itens = tickets.Select(ticket => CriarResumo(ticket, agora)).ToList();
+
+        return new ListaDeTicketsResponse(itens, total, pagina, tamanhoPagina, totalPaginas);
     }
 
-    public TicketResponse Detalhar(int id)
+    public async Task<TicketResponse> DetalharAsync(int id, CancellationToken cancellationToken)
     {
-        var ticket = Buscar(id);
+        // A chave desempata comentários do mesmo instante. É citada em texto porque só existe no banco: a classe Comentario
+        // não a tem.
+        var consulta = contexto.Tickets
+            .AsNoTracking()
+            .Include(ticket => ticket.Comentarios
+                .OrderBy(comentario => comentario.ComentadoEm)
+                .ThenBy(comentario => EF.Property<int>(comentario, "Id")));
 
-        return CriarResposta(id, ticket, relogio.GetUtcNow());
+        var ticket = await BuscarAsync(consulta, id, cancellationToken);
+
+        return CriarResposta(ticket, relogio.GetUtcNow());
     }
 
-    public void AlterarStatus(int id, AlterarStatusRequest request)
+    public async Task AlterarStatusAsync(int id, AlterarStatusRequest request, CancellationToken cancellationToken)
     {
-        var ticket = Buscar(id);
+        var ticket = await BuscarAsync(contexto.Tickets, id, cancellationToken);
 
         ticket.AlterarStatus(request.Status!.Value, relogio.GetUtcNow());
+
+        await contexto.SaveChangesAsync(cancellationToken);
     }
 
-    public void Assumir(int id)
+    public async Task AssumirAsync(int id, CancellationToken cancellationToken)
     {
-        var ticket = Buscar(id);
+        var ticket = await BuscarAsync(contexto.Tickets, id, cancellationToken);
 
         ticket.Assumir(usuarioAtual.Id);
+
+        await contexto.SaveChangesAsync(cancellationToken);
     }
 
-    public ComentarioResponse Comentar(int id, ComentarRequest request)
+    public async Task<ComentarioResponse> ComentarAsync(
+        int id, ComentarRequest request, CancellationToken cancellationToken)
     {
-        var ticket = Buscar(id);
+        // Os comentários que já existem não são carregados porque nenhuma regra depende deles.
+        var ticket = await BuscarAsync(contexto.Tickets, id, cancellationToken);
 
         var comentario = ticket.Comentar(usuarioAtual.Id, request.Texto!, relogio.GetUtcNow());
+
+        await contexto.SaveChangesAsync(cancellationToken);
 
         return CriarComentario(comentario);
     }
 
-    private Ticket Buscar(int id) =>
-        tickets.Buscar(id) ?? throw new NaoEncontradoException("Chamado não encontrado.");
+    // Recebe a consulta porque quem vai alterar precisa do chamado rastreado pelo EF Core, e quem só lê, não.
+    private static async Task<Ticket> BuscarAsync(
+        IQueryable<Ticket> consulta, int id, CancellationToken cancellationToken) =>
+        await consulta.SingleOrDefaultAsync(ticket => ticket.Id == id, cancellationToken)
+            ?? throw new NaoEncontradoException("Chamado não encontrado.");
 
-    private TicketResponse CriarResposta(int id, Ticket ticket, DateTimeOffset agora)
+    // Os comentários saem na ordem em que chegam: quem os busca já os traz ordenados.
+    private TicketResponse CriarResposta(Ticket ticket, DateTimeOffset agora)
     {
-        var comentarios = ticket.Comentarios
-            .OrderBy(comentario => comentario.ComentadoEm)
-            .Select(CriarComentario)
-            .ToList();
+        var comentarios = ticket.Comentarios.Select(CriarComentario).ToList();
 
         return new TicketResponse(
-            id,
+            ticket.Id,
             ticket.Titulo,
             ticket.Descricao,
             ticket.Prioridade,
@@ -109,8 +132,8 @@ public sealed class TicketService(TicketsEmMemoria tickets, IUsuarioAtual usuari
             comentarios);
     }
 
-    private TicketResumoResponse CriarResumo(int id, Ticket ticket, DateTimeOffset agora) => new(
-        id,
+    private TicketResumoResponse CriarResumo(Ticket ticket, DateTimeOffset agora) => new(
+        ticket.Id,
         ticket.Titulo,
         ticket.Status,
         ticket.Prioridade,

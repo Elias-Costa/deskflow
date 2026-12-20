@@ -11,7 +11,7 @@ public class DetalharTicketTests
     [Fact]
     public async Task Detalhe_devolve_200_com_todos_os_dados_do_chamado()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
@@ -40,7 +40,7 @@ public class DetalharTicketTests
     [Fact]
     public async Task O_chamado_fica_atrasado_quando_o_relogio_passa_do_prazo()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
@@ -57,7 +57,7 @@ public class DetalharTicketTests
     [Fact]
     public async Task Numero_inexistente_devolve_404_em_problem_details()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         var resposta = await cliente.GetAsync("/api/tickets/99");

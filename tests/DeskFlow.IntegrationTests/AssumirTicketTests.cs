@@ -11,7 +11,7 @@ public class AssumirTicketTests
     [Fact]
     public async Task Assumir_um_chamado_aberto_devolve_204_e_o_detalhe_mostra_o_responsavel()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
@@ -29,7 +29,7 @@ public class AssumirTicketTests
     [Fact]
     public async Task Assumir_um_chamado_fechado_devolve_422_com_o_motivo_e_nao_muda_o_chamado()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
         await MudarStatusAsync(cliente, "Fechado");
@@ -49,7 +49,7 @@ public class AssumirTicketTests
     [Fact]
     public async Task Numero_inexistente_devolve_404_em_problem_details()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         var resposta = await cliente.PostAsync("/api/tickets/99/assumir", content: null);
@@ -64,7 +64,7 @@ public class AssumirTicketTests
     [Fact]
     public async Task Resolver_guarda_a_data_e_reabrir_a_apaga_sem_mudar_o_responsavel_nem_o_prazo()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 

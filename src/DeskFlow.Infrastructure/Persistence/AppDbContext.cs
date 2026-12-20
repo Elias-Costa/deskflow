@@ -1,10 +1,11 @@
+using DeskFlow.Application.Common;
 using DeskFlow.Domain.Tickets;
 using DeskFlow.Domain.Usuarios;
 using Microsoft.EntityFrameworkCore;
 
 namespace DeskFlow.Infrastructure.Persistence;
 
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IAppDbContext
 {
     public DbSet<Usuario> Usuarios => Set<Usuario>();
 

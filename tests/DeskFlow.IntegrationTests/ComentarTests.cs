@@ -12,7 +12,7 @@ public class ComentarTests
     [Fact]
     public async Task Comentar_devolve_201_com_o_autor_o_texto_e_a_data()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
@@ -34,7 +34,7 @@ public class ComentarTests
     [Fact]
     public async Task Ignora_o_autor_enviado_no_corpo()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
         var outraPessoa = Guid.NewGuid();
@@ -55,7 +55,7 @@ public class ComentarTests
     [Fact]
     public async Task O_detalhe_mostra_os_comentarios_do_mais_antigo_para_o_mais_novo()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
@@ -81,7 +81,7 @@ public class ComentarTests
     [InlineData("""{ "texto": "   " }""")]
     public async Task Recusa_texto_ausente_nulo_ou_so_com_espacos(string json)
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
         using var corpo = new StringContent(json, Encoding.UTF8, "application/json");
@@ -94,7 +94,7 @@ public class ComentarTests
     [Fact]
     public async Task Recusa_texto_com_2001_caracteres()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
@@ -108,7 +108,7 @@ public class ComentarTests
     [InlineData("  ")]
     public async Task Aceita_texto_com_2000_caracteres_sem_contar_os_espacos_das_pontas(string espacos)
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
         var texto = new string('a', 2000);
@@ -124,7 +124,7 @@ public class ComentarTests
     [Fact]
     public async Task Comentar_um_chamado_fechado_devolve_422_com_o_motivo_e_nao_guarda_o_comentario()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
         await cliente.PatchAsJsonAsync("/api/tickets/1/status", new { status = "Fechado" });
@@ -143,7 +143,7 @@ public class ComentarTests
     [Fact]
     public async Task Chamado_resolvido_aceita_comentario_e_continua_resolvido()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
         await cliente.PostAsync("/api/tickets/1/assumir", content: null);
@@ -162,7 +162,7 @@ public class ComentarTests
     [Fact]
     public async Task Numero_inexistente_devolve_404_em_problem_details()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         var resposta = await cliente.PostAsJsonAsync(

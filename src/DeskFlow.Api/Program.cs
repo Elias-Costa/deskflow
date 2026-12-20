@@ -2,6 +2,7 @@ using System.Text.Json;
 using DeskFlow.Api.Erros;
 using DeskFlow.Api.Json;
 using DeskFlow.Api.Usuarios;
+using DeskFlow.Application.Common;
 using DeskFlow.Application.Tickets;
 using DeskFlow.Application.Usuarios;
 using DeskFlow.Domain.Tickets;
@@ -60,8 +61,10 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 
-// Singleton porque os chamados precisam sobreviver à requisição que os criou.
-builder.Services.AddSingleton<TicketsEmMemoria>();
+// Devolve o contexto já registrado acima. Com AddScoped<IAppDbContext, AppDbContext>(), a mesma requisição poderia ter dois
+// contextos, e o que um alterasse não seria gravado pelo outro.
+builder.Services.AddScoped<IAppDbContext>(servicos => servicos.GetRequiredService<AppDbContext>());
+
 builder.Services.AddScoped<IUsuarioAtual, UsuarioFixo>();
 builder.Services.AddScoped<TicketService>();
 

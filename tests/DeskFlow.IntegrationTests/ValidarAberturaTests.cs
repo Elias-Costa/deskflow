@@ -151,7 +151,7 @@ public class ValidarAberturaTests
 
     private static async Task<JsonElement> AbrirAsync(JsonObject pedido)
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         return await ChamadoDeTeste.AbrirAsync(cliente, pedido);
@@ -162,7 +162,7 @@ public class ValidarAberturaTests
 
     private static async Task<Dictionary<string, string[]>> LerErrosAsync(string json)
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         using var corpo = new StringContent(json, Encoding.UTF8, "application/json");
 

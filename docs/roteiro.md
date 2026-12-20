@@ -15,20 +15,21 @@ Se divergirem, os requisitos mandam.
 
 **Em 19/12/2026:** as Entregas 1 e 2 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status,
 resolução, reabertura e comentários) e o usuário com perfil. A API abre, lista, detalha, assume, muda o status e comenta
-nas rotas da seção 4 dos requisitos, com os chamados em memória e sempre em nome de um usuário fixo. A lista sai ordenada
-e paginada. Os erros saem em `ProblemDetails`: 400 com a lista por campo, em português, 404, 413, 422 com a mensagem do
-domínio e 500, que vai para o log. Em desenvolvimento, a documentação fica em `/scalar/v1`. Os testes unitários e os de
-integração, que fazem a requisição de verdade, rodam no GitHub Actions a cada push. Da Entrega 3, dividida em treze passos,
-os cinco primeiros estão prontos. O SQL Server 2022 sobe com `docker compose up -d db`, com a senha no `.env`. A
-`Infrastructure` tem o `AppDbContext`, registrado na API com a connection string `Default`, que vem dos user-secrets, e
-duas migrations: `CriaUsuarios`, cuja tabela garante o e-mail único, e `CriaChamados`, com o chamado, que recebe do banco o
-seu número, e os comentários. Ao iniciar em `Development`, a API aplica as migrations e, num banco sem usuários, cria um de
-cada perfil: por isso, rodá-la exige o banco no ar. Nenhuma rota usa o banco ainda. Os testes de integração sobem um SQL
-Server próprio, com um banco novo para quem pedir, exigem o Docker aberto e não tocam no banco de desenvolvimento. O
-`dotnet-ef` do projeto se instala com `dotnet tool restore`. Também não há login nem tela. Requisitos na versão 1.3 e
-trinta e oito decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+nas rotas da seção 4 dos requisitos, sempre em nome de um usuário fixo. Os erros saem em `ProblemDetails`: 400 com a lista
+por campo, em português, 404, 413, 422 com a mensagem do domínio e 500, que vai para o log. Em desenvolvimento, a
+documentação fica em `/scalar/v1`. Os testes unitários e os de integração, que fazem a requisição de verdade, rodam no
+GitHub Actions a cada push. Da Entrega 3, dividida em treze passos, os seis primeiros estão prontos. O SQL Server 2022 sobe
+com `docker compose up -d db`, com a senha no `.env`. A `Infrastructure` tem o `AppDbContext`, registrado na API com a
+connection string `Default`, que vem dos user-secrets, e duas migrations: `CriaUsuarios`, cuja tabela garante o e-mail
+único, e `CriaChamados`, com o chamado, que recebe do banco o seu número, e os comentários. Os seis casos de uso leem e
+gravam no banco pelo `IAppDbContext`, e a lista é ordenada e paginada no SQL. O nome mostrado em cada pessoa ainda é sempre
+o do usuário fixo. Ao iniciar em `Development`, a API aplica as migrations e, num banco sem usuários, cria um de cada
+perfil: por isso, rodá-la exige o banco no ar. Os testes de integração sobem um SQL Server próprio, em que cada teste tem o
+seu banco, exigem o Docker aberto e não tocam no banco de desenvolvimento. O `dotnet-ef` do projeto se instala com
+`dotnet tool restore`. Também não há login nem tela. Requisitos na versão 1.3 e trinta e oito decisões confirmadas em
+[decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** o 3.6, trocar a memória pelo banco.
+**Próximo passo:** o 3.7, mostrar o nome de cada pessoa.
 
 ## Entregas
 
@@ -321,7 +322,7 @@ commitada não muda mais: cada passo que mexe no esquema cria a sua. Rota ou par
 | 3.3 | Guardar o usuário | `PRONTO` |
 | 3.4 | Guardar o chamado | `PRONTO` |
 | 3.5 | Preparar o banco em desenvolvimento | `PRONTO` |
-| 3.6 | Trocar a memória pelo banco | `PENDENTE` |
+| 3.6 | Trocar a memória pelo banco | `PRONTO` |
 | 3.7 | Mostrar o nome de cada pessoa | `PENDENTE` |
 | 3.8 | Filtrar | `PENDENTE` |
 | 3.9 | Filtrar os atrasados | `PENDENTE` |

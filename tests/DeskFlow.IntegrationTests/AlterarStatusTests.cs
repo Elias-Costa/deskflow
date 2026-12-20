@@ -11,7 +11,7 @@ public class AlterarStatusTests
     [Fact]
     public async Task Fechar_um_chamado_aberto_devolve_204_e_o_detalhe_mostra_fechado()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
@@ -26,7 +26,7 @@ public class AlterarStatusTests
     [Fact]
     public async Task Mudanca_proibida_devolve_422_com_o_motivo_e_nao_muda_o_chamado()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
@@ -47,7 +47,7 @@ public class AlterarStatusTests
     [Fact]
     public async Task Numero_inexistente_devolve_404_em_problem_details()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         var resposta = await cliente.PatchAsJsonAsync("/api/tickets/99/status", new { status = "Fechado" });
@@ -65,7 +65,7 @@ public class AlterarStatusTests
     [InlineData("""{ "status": "Cancelado" }""", "$.status", "O valor informado não é válido.")]
     public async Task Recusa_status_ausente_nulo_ou_desconhecido(string json, string chave, string mensagem)
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
         using var corpo = new StringContent(json, Encoding.UTF8, "application/json");

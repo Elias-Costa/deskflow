@@ -13,7 +13,7 @@ public class ErrosTests
     [Fact]
     public async Task Rota_inexistente_devolve_404_em_problem_details()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         var resposta = await cliente.GetAsync("/api/rota-que-nao-existe");
@@ -28,7 +28,7 @@ public class ErrosTests
     [Fact]
     public async Task Erro_inesperado_devolve_500_sem_a_mensagem_da_excecao()
     {
-        await using var api = CriarApiQueFalha(new LogDeTeste());
+        await using var api = await CriarApiQueFalhaAsync(new LogDeTeste());
         using var cliente = api.CreateClient();
 
         var resposta = await cliente.PostAsJsonAsync("/api/tickets", ChamadoDeTeste.Pedido);
@@ -49,7 +49,7 @@ public class ErrosTests
     public async Task Erro_inesperado_aparece_uma_vez_no_log()
     {
         var log = new LogDeTeste();
-        await using var api = CriarApiQueFalha(log);
+        await using var api = await CriarApiQueFalhaAsync(log);
         using var cliente = api.CreateClient();
 
         await cliente.PostAsJsonAsync("/api/tickets", ChamadoDeTeste.Pedido);
@@ -62,7 +62,7 @@ public class ErrosTests
     public async Task Corpo_acima_do_limite_devolve_413_e_nao_aparece_como_erro_no_log()
     {
         var log = new LogDeTeste();
-        await using var api = new ApiDeTeste().WithWebHostBuilder(builder =>
+        await using var api = (await ApiDeTeste.CriarAsync()).WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services.AddSingleton<ILoggerProvider>(log)));
 
         // Quem aplica o limite é o Kestrel, e o servidor em memória dos testes passaria qualquer tamanho.
@@ -86,8 +86,8 @@ public class ErrosTests
         Assert.Empty(log.Erros);
     }
 
-    private static WebApplicationFactory<Program> CriarApiQueFalha(LogDeTeste log) =>
-        new ApiDeTeste().WithWebHostBuilder(builder =>
+    private static async Task<WebApplicationFactory<Program>> CriarApiQueFalhaAsync(LogDeTeste log) =>
+        (await ApiDeTeste.CriarAsync()).WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(new RelogioQuebrado());

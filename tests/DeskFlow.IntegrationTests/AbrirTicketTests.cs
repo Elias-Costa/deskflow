@@ -10,7 +10,7 @@ public class AbrirTicketTests
     [Fact]
     public async Task Abrir_devolve_201_com_o_chamado_aberto_e_sem_responsavel()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         var resposta = await cliente.PostAsJsonAsync("/api/tickets", ChamadoDeTeste.Pedido);
@@ -31,7 +31,7 @@ public class AbrirTicketTests
     [Fact]
     public async Task O_location_leva_ao_chamado_aberto()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
@@ -45,7 +45,7 @@ public class AbrirTicketTests
     [Fact]
     public async Task O_solicitante_e_o_usuario_atual()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         var chamado = await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
@@ -59,7 +59,7 @@ public class AbrirTicketTests
     [Fact]
     public async Task O_prazo_conta_a_partir_do_relogio_injetado()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         var chamado = await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
@@ -71,7 +71,7 @@ public class AbrirTicketTests
     [Fact]
     public async Task Ignora_o_solicitante_enviado_no_corpo()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         var outraPessoa = Guid.NewGuid();
 
@@ -91,7 +91,7 @@ public class AbrirTicketTests
     [Fact]
     public async Task Os_numeros_sao_sequenciais_a_partir_de_1()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         var primeiro = await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
@@ -105,7 +105,7 @@ public class AbrirTicketTests
     public async Task Chamados_abertos_ao_mesmo_tempo_nunca_recebem_o_mesmo_numero()
     {
         const int quantidade = 200;
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         var chamados = await Task.WhenAll(

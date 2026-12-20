@@ -14,7 +14,7 @@ public class ListarTicketsTests
     [Fact]
     public async Task Cada_item_traz_so_os_dados_da_linha()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
@@ -40,7 +40,7 @@ public class ListarTicketsTests
     [Fact]
     public async Task O_item_fica_atrasado_quando_o_relogio_passa_do_prazo()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
@@ -57,7 +57,7 @@ public class ListarTicketsTests
     [Fact]
     public async Task A_maior_prioridade_vem_primeiro_mesmo_com_prazo_mais_distante()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         // Com três dias entre as aberturas, o prazo mais próximo é o da prioridade menor: a ordem por prazo daria o contrário.
@@ -77,7 +77,7 @@ public class ListarTicketsTests
     [Fact]
     public async Task Na_mesma_prioridade_o_prazo_mais_proximo_vem_primeiro()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         // O relógio volta entre as aberturas para que o maior número tenha o menor prazo: a ordem por número daria o contrário.
@@ -95,7 +95,7 @@ public class ListarTicketsTests
     [Fact]
     public async Task Sem_parametros_devolve_a_primeira_pagina_com_20_itens()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await AbrirVariosAsync(cliente, 21);
 
@@ -108,7 +108,7 @@ public class ListarTicketsTests
     [Fact]
     public async Task Com_prioridade_e_prazo_iguais_nenhum_item_se_repete_nem_some_entre_as_paginas()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await AbrirVariosAsync(cliente, 45);
 
@@ -125,7 +125,7 @@ public class ListarTicketsTests
     [Fact]
     public async Task Ultima_pagina_completa_nao_cria_uma_pagina_a_mais()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await AbrirVariosAsync(cliente, 4);
 
@@ -138,7 +138,7 @@ public class ListarTicketsTests
     [Fact]
     public async Task Sem_chamados_a_lista_vem_vazia_e_os_totais_em_zero()
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         var lista = await ListarAsync(cliente);
@@ -152,7 +152,7 @@ public class ListarTicketsTests
     [InlineData(int.MaxValue)]
     public async Task Pagina_alem_da_ultima_vem_vazia_com_o_total_correto(int pagina)
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await AbrirVariosAsync(cliente, 3);
 
@@ -167,7 +167,7 @@ public class ListarTicketsTests
     [InlineData(100, 1)]
     public async Task Aceita_tamanho_de_pagina_nos_limites(int tamanhoPagina, int totalPaginas)
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
         await AbrirVariosAsync(cliente, 2);
 
@@ -184,7 +184,7 @@ public class ListarTicketsTests
     [InlineData("?pagina=", "pagina", ValorInvalido)]
     public async Task Parametro_invalido_devolve_400_com_o_nome_do_campo(string parametros, string campo, string mensagem)
     {
-        await using var api = new ApiDeTeste();
+        await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
         var resposta = await cliente.GetAsync($"/api/tickets{parametros}");
