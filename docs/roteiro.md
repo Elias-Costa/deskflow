@@ -25,10 +25,11 @@ vazio, cria um usuário de cada perfil e 14 chamados de exemplo: por isso, rodá
 `/scalar/v1`. Os testes de integração sobem um SQL Server próprio e exigem o Docker aberto. Eles e os unitários rodam no
 GitHub Actions a cada push. O `dotnet-ef` do projeto se instala com `dotnet tool restore`.
 
-Ainda não há login nem tela, e nenhuma rota confere perfil nem visibilidade. Requisitos na versão 1.4 e trinta e nove decisões
-confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+Ainda não há login nem tela, e nenhuma rota confere perfil nem visibilidade. A Entrega 4 está dividida em onze passos, nenhum
+começado. Requisitos na versão 1.4 e quarenta e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o
+próximo passo.
 
-**Próximo passo:** quebrar a Entrega 4, acesso, em passos que caibam num commit cada.
+**Próximo passo:** o 4.1, provar os limites do banco.
 
 ## Entregas
 
@@ -488,6 +489,164 @@ commitada não muda mais: cada passo que mexe no esquema cria a sua. Rota ou par
 - Pedir a revisão da entrega. O teste de quem **não** pode usar a rota continua para a Entrega 4, com o login.
 - Corrigir o que a revisão apontar e atualizar o "Estado atual".
 - **Commit:** `docs: fecha a entrega do banco`
+
+## Entrega 4, passo a passo
+
+Um commit por passo. Em cada um, o teste vem antes do código, e o passo só termina com `dotnet test` verde e sem avisos.
+Rota nova ganha um exemplo no arquivo `.http`. Até o 4.9, quem entra ainda vê os chamados de todos.
+
+| # | Passo | Status |
+|---|---|---|
+| 4.1 | Provar os limites do banco | `PENDENTE` |
+| 4.2 | Guardar a senha como hash | `PENDENTE` |
+| 4.3 | Gerar o token | `PENDENTE` |
+| 4.4 | Entrar | `PENDENTE` |
+| 4.5 | Cadastrar-se | `PENDENTE` |
+| 4.6 | Tirar o usuário fixo dos testes | `PENDENTE` |
+| 4.7 | Exigir login | `PENDENTE` |
+| 4.8 | Restringir as ações de atendente | `PENDENTE` |
+| 4.9 | Mostrar só os próprios chamados | `PENDENTE` |
+| 4.10 | Liberar o front por CORS | `PENDENTE` |
+| 4.11 | Fechar a entrega | `PENDENTE` |
+
+### 4.1 Provar os limites do banco
+
+- **Fazer:** só testes, para o que a Entrega 3 deixou sem prova no RNF-11.
+- **Testar:** os quatro índices dos filtros existem, com as colunas esperadas; o banco recusa um responsável e um autor de
+  comentário que não existem, uma descrição com 4001 caracteres, um comentário com 2001 e um e-mail com 201. Cada recusa
+  confere o número do erro do SQL Server, como os testes que já existem.
+- **Não faz parte:** mudança em `src/` ou migration.
+- **Pronto quando:** tirar um índice ou um tamanho do mapeamento, só para conferir, deixaria algum teste vermelho.
+- **Commit:** `test: prova os índices, as chaves e os tamanhos do banco`
+
+### 4.2 Guardar a senha como hash
+
+- **Fazer:** a interface que gera e confere o hash, na `Application`, e a implementação, em `Infrastructure/Seguranca`
+  (RNF-13, D40). A carga de desenvolvimento troca o marcador `sem-hash` (D29) pelo hash da senha de exemplo (D45).
+- **Testar:** a mesma senha gera dois hashes diferentes, por causa do salt, e os dois conferem; senha errada não confere; em
+  `Development`, o hash dos três usuários de exemplo confere com a senha de exemplo.
+- **Não faz parte:** o login, do passo 4.4, e os limites da senha, do 4.5.
+- **Pronto quando:** `sem-hash` não existe mais no código, e o banco de desenvolvimento foi recriado com
+  `docker compose down -v`. A carga só roda num banco vazio: num antigo, o marcador continuaria lá, e conferi-lo lança
+  `FormatException`, o que daria 500 no login.
+- **Commit:** `feat(acesso): guarda a senha só como hash`
+
+### 4.3 Gerar o token
+
+- **Fazer:** `JwtOptions` (seção 6.2 dos requisitos), com chave, emissor e audiência, validada ao iniciar; e o gerador do
+  token, com a interface na `Application` e a implementação na `Infrastructure`, em HS256 e com validade de 2 horas contadas
+  do `TimeProvider` (RNF-14, D41, D42). A chave vem dos user-secrets (RNF-15). Emissor e audiência, que não são segredo,
+  ficam no `appsettings.json`.
+- **Testar:** o token traz o Id, o nome, o perfil, o emissor e a audiência, e vence 2 horas depois do relógio de teste. Sem
+  chave ou com 31 caracteres, a API não inicia, e o erro diz qual configuração corrigir sem mostrar o valor; com 32, inicia.
+- **Ajustar:** `ApiDeTeste` e `ApiComBanco` passam uma chave só de teste. Sem ela, os testes que sobem a API param, inclusive
+  no CI, que não tem user-secrets.
+- **Não faz parte:** conferir o token nas requisições, do passo 4.7.
+- **Pronto quando:** `dotnet run` sem a chave para com uma mensagem clara.
+- **Commit:** `feat(acesso): gera o token de acesso`
+
+### 4.4 Entrar
+
+- **Fazer:** o `POST /api/auth/login` (RF-02), que devolve o token, o nome e o perfil. Uma exceção nova da `Application`, de
+  login incorreto, vira 401 no `GlobalExceptionHandler` e entra na tabela de erros de `.claude/rules/camadas-e-dominio.md`.
+  `Perfil` entra nos conversores de enum. O e-mail passa pela mesma normalização do `Usuario.Criar` (RN-08), sem copiar a
+  regra.
+- **Testar:** e-mail com maiúsculas e espaços em volta entra; e-mail inexistente e senha errada dão o mesmo 401, com o mesmo
+  texto; campo ausente devolve 400; senha curta devolve 401, porque o limite de tamanho é do cadastro; os três usuários de
+  exemplo entram, cada um com o seu perfil.
+- **Não faz parte:** exigir o token nas outras rotas.
+- **Pronto quando:** só a consulta do login lê o hash (RNF-08).
+- **Commit:** `feat(acesso): entra com e-mail e senha`
+
+### 4.5 Cadastrar-se
+
+- **Fazer:** o `POST /api/auth/registrar` (RF-01), que grava sempre um Cliente (RN-09) e responde 200, como o login. O e-mail
+  repetido lança a `ConflitoException`, que vira 409, inclusive em cadastros simultâneos (RN-08, D43).
+- **Testar os dados:** nome com 100 e 101 caracteres; senha com 7, 8, 100 e 101, sem perder os espaços das pontas (D48);
+  e-mail com 200, 201 e sem `@` (D44); cada campo ausente; `perfil` com `Admin` no corpo, que é ignorado.
+- **Testar o e-mail repetido:** também com maiúsculas trocadas, devolve 409. Em vários cadastros simultâneos com o mesmo
+  e-mail, um devolve 200, os outros devolvem 409, e nenhum devolve 500.
+- **Testar o log:** nenhuma mensagem do cadastro nem do login contém a senha, o hash ou o token (RNF-13).
+- **Ajustar:** o `LogDeTeste` só guarda exceções, e precisa guardar também as mensagens.
+- **Não faz parte:** o `Email` como objeto de valor e o formato completo da RN-08, da Entrega 5.
+- **Pronto quando:** quem se cadastra pelo Scalar consegue entrar em seguida.
+- **Commit:** `feat(acesso): cadastra cliente com e-mail único`
+
+### 4.6 Tirar o usuário fixo dos testes
+
+- **Fazer:** `ApiDeTeste` expõe a Ana que ela já grava, e os seis arquivos de teste de chamado e de painel que criam um
+  `UsuarioFixo` comparam com ela. É preparação, para o próximo passo trazer só mudança de comportamento.
+- **Testar:** nenhuma conferência muda.
+- **Não faz parte:** o token nos testes, do passo 4.7.
+- **Pronto quando:** nos testes, só `ApiDeTeste` e `CargaDeDesenvolvimentoTests` citam `UsuarioFixo`.
+- **Commit:** `test: concentra o usuário fixo num lugar só`
+
+### 4.7 Exigir login
+
+- **Fazer:** o `JwtBearer` valida o token (RNF-14), e o `IUsuarioAtual` passa a lê-lo. `[Authorize]` nos controllers de
+  chamado e de painel, e `[AllowAnonymous]` no login e no cadastro. Saem o `UsuarioFixo` e o Id que a carga recebe do
+  `Program.cs` (D20, D30). O 401 sai em `ProblemDetails`, com a mensagem em português. Scalar e `.http` passam a enviar o
+  token. É o maior passo da entrega: assim que uma rota exige o token, tudo isso muda junto.
+- **Três padrões não servem:** a biblioteca confere a validade pelo relógio da máquina, e não pelo `TimeProvider` (RNF-03);
+  ela aceita o token por 5 minutos além das 2 horas; e, sem `UseAuthentication` e `UseAuthorization` escritos depois do
+  `UseStatusCodePages`, o ASP.NET Core os põe no começo, e o 401 sai sem corpo.
+- **Testar:** as sete rotas de chamado e de painel devolvem 401 sem token; um token com outra chave, outro emissor ou outra
+  audiência também; ele vale até um segundo antes das 2 horas e é recusado no instante delas; o solicitante é a pessoa do
+  token; uma rota inexistente continua devolvendo 404.
+- **Ajustar:** `ApiDeTeste` põe o token da Ana em todo cliente pelo `ConfigureClient`, sem mudar as chamadas a
+  `CreateClient` (D46). Os testes de listar, detalhar, assumir e comentar que avançam o relógio 2 horas ou mais precisam
+  entrar de novo. Os dois testes do erro 500 usam o `RelogioQuebrado`, que passaria a dar 401, porque a validade lê o
+  relógio: a falha precisa ser provocada em outro ponto.
+- **Não faz parte:** o perfil, do passo 4.8, e a visibilidade, do 4.9.
+- **Pronto quando:** `UsuarioFixo` não existe mais, e pelo Scalar dá para entrar, informar o token e abrir um chamado em nome
+  de quem entrou.
+- **Commit:** `feat(acesso): exige login nas rotas de chamado e no painel`
+
+### 4.8 Restringir as ações de atendente
+
+- **Fazer:** o `IUsuarioAtual` ganha o perfil, lido do token (D8). Assumir (RN-04), mudar o status (RF-07) e o painel (RF-09)
+  ganham a policy no controller e a verificação no caso de uso, com a `AcessoNegadoException`, que vira 403. No painel, quem
+  verifica é o `PainelService` (D47). A definição de atendente, Agente ou Admin, fica num lugar só.
+- **Testar:** o cliente recebe 403 em `ProblemDetails` nas três rotas. Em assumir e mudar o status, a resposta é igual para o
+  chamado dele, o de outra pessoa e um número inexistente, e o chamado não muda. Agente e Admin conseguem. A verificação do
+  caso de uso é testada direto nele, porque pela rota a policy responde antes.
+- **Não faz parte:** rota só de Admin, da Entrega 10.
+- **Pronto quando:** tirar a policy de uma rota, só para conferir, ainda deixa o 403.
+- **Commit:** `feat(acesso): restringe assumir, status e painel aos atendentes`
+
+### 4.9 Mostrar só os próprios chamados
+
+- **Fazer:** um filtro único de visibilidade (RN-07), por onde passam a lista, o detalhe e a busca usada por assumir, mudar o
+  status e comentar. Ele fica na `Application`, porque o `Ticket` guarda só as RN-01 a RN-06 (seção 5 dos requisitos).
+- **Testar o chamado alheio:** o cliente B recebe 404 ao ver ou comentar o chamado de A, com o mesmo texto do inexistente,
+  mesmo se ele estiver Fechado: um 422 revelaria que ele existe. A continua vendo e comentando o seu, e Agente e Admin veem
+  todos.
+- **Testar a lista:** para B, itens, `total`, `totalPaginas`, filtros e busca só consideram os chamados dele.
+- **Pronto quando:** no `TicketService`, `contexto.Tickets` só aparece no filtro e no `Add` de abrir.
+- **Commit:** `feat(acesso): mostra ao cliente só os próprios chamados`
+
+### 4.10 Liberar o front por CORS
+
+- **Fazer:** as origens permitidas vêm da configuração (RNF-16). Em desenvolvimento, é `http://localhost:5173`, o padrão do
+  Vite. Sem nenhuma configurada, nenhuma é liberada. O CORS vem antes da autenticação: sem o cabeçalho no 401, o navegador
+  esconde a resposta, e a tela não saberia voltar ao login (RF-02).
+- **Testar:** a requisição prévia (*preflight*) da origem configurada passa sem token e aceita `PATCH` e o cabeçalho
+  `Authorization`; a de outra origem não recebe o cabeçalho de liberação; o 401 e o 500 também o levam.
+- **Não faz parte:** o front, da Entrega 6, e credenciais por cookie, porque o token vai no cabeçalho.
+- **Pronto quando:** trocar a origem permitida só exige mudar a configuração.
+- **Commit:** `feat(acesso): libera só as origens configuradas no CORS`
+
+### 4.11 Fechar a entrega
+
+- Conferir as camadas (RNF-01, RNF-02), que não há segredo no repositório (RNF-15) nem `DateTime.Now` (RNF-03), e que só o
+  login e o cadastro são públicos.
+- Conferir, rota por rota da seção 4 dos requisitos, o teste de quem **não** pode usá-la, inclusive das rotas das Entregas 2
+  e 3.
+- Percorrer pelo Scalar, num banco recriado, o cadastro e os três perfis, com o 403 do painel e o 404 do chamado alheio.
+- Marcar em `requisitos.md` só o critério atendido por inteiro. O que depende de tela ou do `Email` da Entrega 5 continua
+  aberto.
+- Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
+- **Commit:** `docs: fecha a entrega do acesso`
 
 ## Como usar
 

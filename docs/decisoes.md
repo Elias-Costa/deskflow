@@ -55,6 +55,16 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D37 | A chave do comentário existe só no mapeamento | Decidida |
 | D38 | A busca ignora os espaços das pontas | Decidida |
 | D39 | A busca aceita até 120 caracteres | Decidida |
+| D40 | O hash da senha usa o `PasswordHasher` da Microsoft, com 220 mil iterações | Decidida |
+| D41 | O token é criado com o `JsonWebTokens` e validado pelo `JwtBearer` | Decidida |
+| D42 | O token leva o Id, o nome e o perfil | Decidida |
+| D43 | O cadastro confere o e-mail de novo quando o banco recusa a gravação | Decidida |
+| D44 | Até a Entrega 5, o formato do e-mail é conferido com `[EmailAddress]` | Decidida |
+| D45 | A senha dos usuários de exemplo é uma constante pública | Decidida |
+| D46 | Os testes se autenticam com um token do gerador da própria API | Decidida |
+| D47 | O painel ganha um `PainelService`, que confere o perfil | Decidida |
+| D48 | A senha vale como foi digitada, com os espaços das pontas | Decidida |
+| D49 | O login não iguala o tempo de resposta | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -467,3 +477,107 @@ página. O motivo da D24, que é o mínimo do título, não existe aqui.
 **Custo aceito:** um trecho da descrição maior que isso precisa ser encurtado antes de buscar. **Descartadas:** 1.000
 caracteres, que também caberia no `LIKE`, mas seria um número novo, sem origem nos requisitos; e não ter limite, que deixaria
 o 500.
+
+## D40: o hash da senha usa o `PasswordHasher` da Microsoft, com 220 mil iterações
+
+**20/12/2026, decidida.** O RNF-13 pede hash com salt, sem dizer qual. A `Infrastructure` usa o `PasswordHasher`, do pacote
+`Microsoft.Extensions.Identity.Core`: PBKDF2 com SHA-512 e um salt por senha. As iterações sobem do padrão de 100 mil para
+220 mil, o número que a OWASP indica para esse algoritmo.
+
+**Por quê:** é mantido pela Microsoft, gera o salt e compara o hash sozinho, e o resultado tem 84 caracteres, que cabem na
+coluna. O número de iterações vai dentro do hash, então dá para aumentá-lo depois sem perder as senhas já guardadas.
+
+**Custo aceito:** um pacote a mais e cerca de 80 ms de processador em cada login e cadastro. **Descartadas:** BCrypt, que só
+usa os primeiros 72 bytes, enquanto o RF-01 aceita senha de até 100 caracteres; e Argon2, a primeira escolha da OWASP, mas que
+depende de um pacote de terceiros e de ajustar memória e tempo.
+
+## D41: o token é criado com o `JsonWebTokens` e validado pelo `JwtBearer`
+
+**20/12/2026, decidida.** Quem cria o token do RNF-14 é o pacote `Microsoft.IdentityModel.JsonWebTokens`, na `Infrastructure`.
+Quem o valida nas requisições é o `Microsoft.AspNetCore.Authentication.JwtBearer`, na `Api`.
+
+**Por quê:** o `JwtBearer` é o do próprio ASP.NET Core e já traz o outro pacote, então os dois lados usam a mesma biblioteca.
+
+**Custo aceito:** há menos exemplos dela na internet. **Descartada:** `System.IdentityModel.Tokens.Jwt`, mais comum em
+tutoriais, que seria mais um pacote, com a API antiga da mesma família.
+
+## D42: o token leva o Id, o nome e o perfil
+
+**20/12/2026, decidida.** Completa a D8, que já põe o perfil no token. O e-mail fica de fora.
+
+**Por quê:** o Id diz quem é a pessoa, e o nome evita uma consulta ao abrir um chamado e ao comentar, em que a resposta mostra
+quem fez.
+
+**Custo aceito:** o conteúdo do token é assinado, e não cifrado: quem tiver um consegue ler o nome. **Descartada:** só Id e
+perfil, que pediria ler o nome no banco nessas duas rotas.
+
+## D43: o cadastro confere o e-mail de novo quando o banco recusa a gravação
+
+**20/12/2026, decidida.** O caso de uso pergunta se o e-mail existe antes de gravar. Se mesmo assim o banco recusar, ele
+pergunta outra vez: se o e-mail agora existe, é `ConflitoException`, que vira 409 (RF-01). Se não, o erro segue como veio.
+
+**Por quê:** quem decide é o índice único (RN-08), porque dois cadastros simultâneos passam juntos pela primeira pergunta. A
+segunda só descobre se foi ele que recusou, sem que a `Application` conheça os números de erro do SQL Server.
+
+**Custo aceito:** uma consulta a mais, só nessa falha rara. **Descartada:** o `AppDbContext` traduzir o erro 2601, que o
+obrigaria a descobrir qual índice falhou para dar a mensagem certa.
+
+## D44: até a Entrega 5, o formato do e-mail é conferido com `[EmailAddress]`
+
+**20/12/2026, decidida.** O cadastro usa o atributo do .NET no DTO. O formato completo da RN-08 chega com o `Email` como objeto
+de valor, na Entrega 5.
+
+**Por quê:** uma linha já barra o erro comum, como `ana`, e a regra é escrita uma vez só, no domínio.
+
+**Custo aceito:** o atributo aceita `Ana <ana@empresa.com>`, que a RN-08 proíbe. O critério do RF-01 sobre esses campos fica
+aberto até a Entrega 5. **Descartadas:** a regra completa já no DTO, que a Entrega 5 reescreveria no `Email`; e não conferir
+nada, que gravaria qualquer texto, e o `Email` poderia recusá-lo depois, ao ler do banco.
+
+## D45: a senha dos usuários de exemplo é uma constante pública
+
+**20/12/2026, decidida.** Os três usuários do RNF-12 têm a mesma senha, escrita no código da carga de desenvolvimento.
+
+**Por quê:** quem clona o projeto entra sem configurar nada. Ela não protege dado nenhum, então não é um segredo do RNF-15.
+
+**Custo aceito:** qualquer pessoa conhece a senha, e a API em `Development` não pode ficar aberta para a internet.
+**Descartada:** user-secrets, com mais um passo para quem clona e mais uma configuração nos testes.
+
+## D46: os testes se autenticam com um token do gerador da própria API
+
+**20/12/2026, decidida.** O teste grava a pessoa no banco e pede o token dela ao mesmo gerador que o login usa.
+
+**Por quê:** a validação do token é a de verdade, e só os testes de login e de cadastro pagam o cálculo do hash.
+
+**Custo aceito:** esses testes não passam pela rota de login, que tem os seus. **Descartadas:** login de verdade em cada teste,
+com dois cálculos de hash em cada um; e um esquema falso de autenticação, com o qual os testes passariam mesmo com o JWT mal
+configurado.
+
+## D47: o painel ganha um `PainelService`, que confere o perfil
+
+**20/12/2026, decidida.** Rota de atendente tem a policy no controller e a verificação no caso de uso, e o painel não tinha caso
+de uso: o controller chamava `IPainelConsulta` direto. O `PainelService`, na `Application`, confere o perfil e chama a consulta.
+
+**Por quê:** a permissão (RF-09) fica fora da consulta, e a troca pelo Dapper, na Entrega 8, não mexe nela.
+
+**Custo aceito:** uma classe pequena a mais. **Descartadas:** conferir na `PainelConsulta`, que a Entrega 8 precisaria lembrar
+de repetir; e só a policy, que abriria uma exceção na regra.
+
+## D48: a senha vale como foi digitada, com os espaços das pontas
+
+**20/12/2026, decidida.** Nome e e-mail perdem os espaços das pontas antes de o tamanho ser contado (D17, RN-08). A senha não
+perde, e o limite de 8 a 100 do RF-01 conta todos os caracteres.
+
+**Por quê:** na senha, um espaço pode ser intencional, e tirá-lo mudaria em silêncio o que a pessoa escolheu.
+
+**Custo aceito:** quem colar a senha com um espaço a mais não entra. **Descartada:** tratar a senha como os outros textos.
+
+## D49: o login não iguala o tempo de resposta
+
+**20/12/2026, decidida.** E-mail inexistente e senha errada devolvem a mesma resposta (RF-02), mas a primeira sai mais rápido,
+porque não há hash para conferir.
+
+**Por quê:** o 409 do cadastro (RF-01) já revela se um e-mail existe, então esconder isso só no tempo do login não protegeria
+nada.
+
+**Custo aceito:** medindo o tempo, dá para descobrir se um e-mail está cadastrado. **Descartada:** conferir um hash falso quando
+o e-mail não existe, um trecho a mais sem ganho enquanto o cadastro responder 409.
