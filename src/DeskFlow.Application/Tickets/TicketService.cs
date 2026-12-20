@@ -1,6 +1,7 @@
 using DeskFlow.Application.Common;
 using DeskFlow.Application.Usuarios;
 using DeskFlow.Domain.Tickets;
+using DeskFlow.Domain.Usuarios;
 using Microsoft.EntityFrameworkCore;
 
 namespace DeskFlow.Application.Tickets;
@@ -53,7 +54,7 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
         // Lido uma vez só, para que o filtro e o atraso de todos os itens falem do mesmo instante.
         var agora = relogio.GetUtcNow();
 
-        var filtrados = contexto.Tickets.AsNoTracking();
+        var filtrados = TicketsVisiveis().AsNoTracking();
 
         if (status is not null)
         {
@@ -129,7 +130,7 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
         // A chave desempata comentários do mesmo instante. É citada em texto porque só existe no banco: a classe Comentario
         // não a tem.
         var consulta =
-            from ticket in contexto.Tickets.AsNoTracking()
+            from ticket in TicketsVisiveis().AsNoTracking()
             where ticket.Id == id
             join solicitante in contexto.Usuarios on ticket.SolicitanteId equals solicitante.Id
             join atendente in contexto.Usuarios on ticket.ResponsavelId equals (Guid?)atendente.Id into atendentes
@@ -160,7 +161,8 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
 
     public async Task AlterarStatusAsync(int id, AlterarStatusRequest request, CancellationToken cancellationToken)
     {
-        // Antes da busca: depois dela, só o número inexistente devolveria 404, e o cliente saberia quais existem (RN-07).
+        // Antes da busca porque a recusa é do perfil, e não do chamado: depois dela, o cliente receberia 404 ou 403 conforme
+        // o número.
         usuarioAtual.ExigirAtendente();
 
         var ticket = await BuscarAsync(id, cancellationToken);
@@ -195,9 +197,16 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
         return new ComentarioResponse(CriarPessoaAtual(), comentario.Texto, comentario.ComentadoEm);
     }
 
+    // Todo chamado lido sai daqui (RN-07). O alheio fica fora da própria consulta, e por isso recebe a mesma resposta do
+    // inexistente, sem que cada caso de uso precise se lembrar de conferir.
+    private IQueryable<Ticket> TicketsVisiveis() =>
+        usuarioAtual.Perfil.EhAtendente()
+            ? contexto.Tickets
+            : contexto.Tickets.Where(ticket => ticket.SolicitanteId == usuarioAtual.Id);
+
     // Para quem vai alterar: o chamado vem rastreado pelo EF Core, que por isso sabe o que gravar.
     private async Task<Ticket> BuscarAsync(int id, CancellationToken cancellationToken) =>
-        await contexto.Tickets.SingleOrDefaultAsync(ticket => ticket.Id == id, cancellationToken)
+        await TicketsVisiveis().SingleOrDefaultAsync(ticket => ticket.Id == id, cancellationToken)
             ?? throw ChamadoNaoEncontrado();
 
     private static NaoEncontradoException ChamadoNaoEncontrado() => new("Chamado não encontrado.");

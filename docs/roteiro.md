@@ -26,18 +26,19 @@ ar. Sem a chave, ela não inicia em nenhum ambiente. A documentação fica em `/
 Server próprio e exigem o Docker aberto. Eles e os unitários rodam no GitHub Actions a cada push. O `dotnet-ef` do projeto se
 instala com `dotnet tool restore`.
 
-Ainda não há tela nem filtro de visibilidade: quem entra vê e comenta os chamados de todos. Da Entrega 4, dividida em onze
-passos, os oito primeiros estão prontos. Os testes provam no banco os índices dos filtros, as chaves que apontam para o
-usuário e o tamanho máximo de cada texto que a pessoa digita. O `IHashDeSenha` gera e confere o hash da senha, e os três
-usuários de exemplo guardam o da senha pública `CargaDeDesenvolvimento.SenhaDeExemplo`. Um banco de desenvolvimento criado
-antes disso precisa ser recriado com `docker compose down -v`. O `POST /api/auth/registrar` cria sempre um Cliente e recusa o
-e-mail repetido com 409, inclusive em cadastros simultâneos. Ele e o `POST /api/auth/login` devolvem o nome, o perfil e o token
-de 2 horas, que todas as outras rotas exigem. O `UsuarioDoToken` lê dele quem é a pessoa e o perfil dela, e o Scalar e o
-`.http` o enviam. Assumir, mudar o status e ver o painel são só do atendente, definido em `Perfil.EhAtendente()`: a policy
-`Politicas.Atendente` confere na rota, e `ExigirAtendente()`, de novo no caso de uso. O cliente recebe 403 nas três. Requisitos
-na versão 1.4 e quarenta e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+Ainda não há tela. Da Entrega 4, dividida em onze passos, os nove primeiros estão prontos. Os testes provam no banco os
+índices dos filtros, as chaves que apontam para o usuário e o tamanho máximo de cada texto que a pessoa digita. O
+`IHashDeSenha` gera e confere o hash da senha, e os três usuários de exemplo guardam o da senha pública
+`CargaDeDesenvolvimento.SenhaDeExemplo`. Um banco de desenvolvimento criado antes disso precisa ser recriado com
+`docker compose down -v`. O `POST /api/auth/registrar` cria sempre um Cliente e recusa o e-mail repetido com 409, inclusive em
+cadastros simultâneos. Ele e o `POST /api/auth/login` devolvem o nome, o perfil e o token de 2 horas, que todas as outras rotas
+exigem. O `UsuarioDoToken` lê dele quem é a pessoa e o perfil dela, e o Scalar e o `.http` o enviam. Assumir, mudar o status e
+ver o painel são só do atendente, definido em `Perfil.EhAtendente()`: a policy `Politicas.Atendente` confere na rota, e
+`ExigirAtendente()`, de novo no caso de uso. O cliente recebe 403 nas três. Ele só lista, vê e comenta os chamados que abriu:
+no `TicketService`, todo chamado lido sai de `TicketsVisiveis()`, e o de outra pessoa recebe o mesmo 404 do inexistente.
+Requisitos na versão 1.4 e quarenta e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** o 4.9, mostrar só os próprios chamados.
+**Próximo passo:** o 4.10, liberar o front por CORS.
 
 ## Entregas
 
@@ -513,7 +514,7 @@ Rota nova ganha um exemplo no arquivo `.http`. Até o 4.9, quem entra ainda vê 
 | 4.6 | Tirar o usuário fixo dos testes | `PRONTO` |
 | 4.7 | Exigir login | `PRONTO` |
 | 4.8 | Restringir as ações de atendente | `PRONTO` |
-| 4.9 | Mostrar só os próprios chamados | `PENDENTE` |
+| 4.9 | Mostrar só os próprios chamados | `PRONTO` |
 | 4.10 | Liberar o front por CORS | `PENDENTE` |
 | 4.11 | Fechar a entrega | `PENDENTE` |
 
