@@ -55,6 +55,18 @@ public class GuardarUsuarioTests
         Assert.Equal(TextoMaiorQueAColuna, NumeroDoErro(erro));
     }
 
+    [Fact]
+    public async Task O_banco_recusa_email_com_mais_de_200_caracteres()
+    {
+        var conexao = await SqlServerDeTeste.CriarBancoComTabelasAsync();
+        var email = "@empresa.com".PadLeft(201, 'a');
+
+        var erro = await Assert.ThrowsAsync<DbUpdateException>(
+            () => GravarAsync(conexao, Usuario.Criar("Ana Souza", email, SenhaHash, Perfil.Cliente)));
+
+        Assert.Equal(TextoMaiorQueAColuna, NumeroDoErro(erro));
+    }
+
     private static async Task GravarAsync(string conexao, Usuario usuario)
     {
         await using var contexto = SqlServerDeTeste.CriarContexto(conexao);

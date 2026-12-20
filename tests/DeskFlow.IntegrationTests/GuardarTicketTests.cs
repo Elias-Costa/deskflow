@@ -101,12 +101,70 @@ public class GuardarTicketTests
         Assert.Equal(TextoMaiorQueAColuna, NumeroDoErro(erro));
     }
 
+    [Fact]
+    public async Task O_banco_recusa_descricao_com_mais_de_4000_caracteres()
+    {
+        var conexao = await SqlServerDeTeste.CriarBancoComTabelasAsync();
+        var solicitante = CriarUsuario("bruno@empresa.com", Perfil.Cliente);
+        await GravarAsync(conexao, solicitante);
+        var descricao = new string('a', 4001);
+
+        var erro = await Assert.ThrowsAsync<DbUpdateException>(
+            () => GravarAsync(conexao, AbrirTicket(solicitante.Id, descricao: descricao)));
+
+        Assert.Equal(TextoMaiorQueAColuna, NumeroDoErro(erro));
+    }
+
+    [Fact]
+    public async Task O_banco_recusa_responsavel_que_nao_existe()
+    {
+        var conexao = await SqlServerDeTeste.CriarBancoComTabelasAsync();
+        var solicitante = CriarUsuario("bruno@empresa.com", Perfil.Cliente);
+        await GravarAsync(conexao, solicitante);
+        var ticket = AbrirTicket(solicitante.Id);
+        ticket.Assumir(atendenteId: Guid.NewGuid());
+
+        var erro = await Assert.ThrowsAsync<DbUpdateException>(() => GravarAsync(conexao, ticket));
+
+        Assert.Equal(ChaveEstrangeiraInexistente, NumeroDoErro(erro));
+    }
+
+    [Fact]
+    public async Task O_banco_recusa_autor_de_comentario_que_nao_existe()
+    {
+        var conexao = await SqlServerDeTeste.CriarBancoComTabelasAsync();
+        var solicitante = CriarUsuario("bruno@empresa.com", Perfil.Cliente);
+        await GravarAsync(conexao, solicitante);
+        var ticket = AbrirTicket(solicitante.Id);
+        ticket.Comentar(autorId: Guid.NewGuid(), "O erro continua.", Agora);
+
+        var erro = await Assert.ThrowsAsync<DbUpdateException>(() => GravarAsync(conexao, ticket));
+
+        Assert.Equal(ChaveEstrangeiraInexistente, NumeroDoErro(erro));
+    }
+
+    [Fact]
+    public async Task O_banco_recusa_comentario_com_mais_de_2000_caracteres()
+    {
+        var conexao = await SqlServerDeTeste.CriarBancoComTabelasAsync();
+        var solicitante = CriarUsuario("bruno@empresa.com", Perfil.Cliente);
+        await GravarAsync(conexao, solicitante);
+        var ticket = AbrirTicket(solicitante.Id);
+        ticket.Comentar(solicitante.Id, new string('a', 2001), Agora);
+
+        var erro = await Assert.ThrowsAsync<DbUpdateException>(() => GravarAsync(conexao, ticket));
+
+        Assert.Equal(TextoMaiorQueAColuna, NumeroDoErro(erro));
+    }
+
     private static Usuario CriarUsuario(string email, Perfil perfil) =>
         Usuario.Criar("Nome de exemplo", email, "hash-de-exemplo", perfil);
 
-    private static Ticket AbrirTicket(Guid solicitanteId, string titulo = "Nota fiscal rejeitada") =>
-        Ticket.Abrir(
-            titulo, "A venda de sementes não gera a nota.", Prioridade.Alta, Modulo.Fiscal, solicitanteId, Agora);
+    private static Ticket AbrirTicket(
+        Guid solicitanteId,
+        string titulo = "Nota fiscal rejeitada",
+        string descricao = "A venda de sementes não gera a nota.") =>
+        Ticket.Abrir(titulo, descricao, Prioridade.Alta, Modulo.Fiscal, solicitanteId, Agora);
 
     private static async Task GravarAsync(string conexao, params object[] entidades)
     {

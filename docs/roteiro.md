@@ -25,11 +25,12 @@ vazio, cria um usuário de cada perfil e 14 chamados de exemplo: por isso, rodá
 `/scalar/v1`. Os testes de integração sobem um SQL Server próprio e exigem o Docker aberto. Eles e os unitários rodam no
 GitHub Actions a cada push. O `dotnet-ef` do projeto se instala com `dotnet tool restore`.
 
-Ainda não há login nem tela, e nenhuma rota confere perfil nem visibilidade. A Entrega 4 está dividida em onze passos, nenhum
-começado. Requisitos na versão 1.4 e quarenta e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o
-próximo passo.
+Ainda não há login nem tela, e nenhuma rota confere perfil nem visibilidade. Da Entrega 4, dividida em onze passos, o primeiro
+está pronto: os testes provam no banco os índices dos filtros, as chaves que apontam para o usuário e o tamanho máximo de cada
+texto que a pessoa digita. Requisitos na versão 1.4 e quarenta e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada
+bloqueia o próximo passo.
 
-**Próximo passo:** o 4.1, provar os limites do banco.
+**Próximo passo:** o 4.2, guardar a senha como hash.
 
 ## Entregas
 
@@ -40,7 +41,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 1. Domínio | `PRONTO` em 18/12/2026 | Banco, HTTP, `Email` como objeto de valor, eventos |
 | 2. API em memória | `PRONTO` em 19/12/2026 | Banco, login (usuário fixo provisório), painel |
 | 3. Banco | `PRONTO` em 20/12/2026 | Dapper, login, `rowversion` |
-| 4. Acesso | `PENDENTE` | Gestão de perfis, refresh token |
+| 4. Acesso | `EM ANDAMENTO` | Gestão de perfis, refresh token |
 | 5. Domínio rico | `PENDENTE` | E-mail de verdade, outbox |
 | 6. Front: acesso | `PENDENTE` | Telas de chamado |
 | 7. Front: telas | `PENDENTE` | Gestão de perfis |
@@ -497,7 +498,7 @@ Rota nova ganha um exemplo no arquivo `.http`. Até o 4.9, quem entra ainda vê 
 
 | # | Passo | Status |
 |---|---|---|
-| 4.1 | Provar os limites do banco | `PENDENTE` |
+| 4.1 | Provar os limites do banco | `PRONTO` |
 | 4.2 | Guardar a senha como hash | `PENDENTE` |
 | 4.3 | Gerar o token | `PENDENTE` |
 | 4.4 | Entrar | `PENDENTE` |
