@@ -23,4 +23,39 @@ public sealed class AuthService(IAppDbContext contexto, IHashDeSenha hashDeSenha
 
         return new AcessoResponse(geradorDeToken.Gerar(usuario), usuario.Nome, usuario.Perfil);
     }
+
+    public async Task<AcessoResponse> CadastrarAsync(CadastrarRequest request, CancellationToken cancellationToken)
+    {
+        var email = Usuario.NormalizarEmail(request.Email!);
+
+        await RecusarEmailRepetidoAsync(email, cancellationToken);
+
+        // Sempre Cliente: quem se cadastra sozinho não escolhe o próprio perfil (RN-09).
+        var usuario = Usuario.Criar(request.Nome!, email, hashDeSenha.Gerar(request.Senha!), Perfil.Cliente);
+
+        contexto.Usuarios.Add(usuario);
+
+        try
+        {
+            await contexto.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Dois cadastros simultâneos passam juntos pela primeira conferência, e é o índice único que recusa o segundo
+            // (RN-08). Se o e-mail agora existe, o motivo foi esse. Se não existe, a falha é outra e segue como veio.
+            await RecusarEmailRepetidoAsync(email, cancellationToken);
+
+            throw;
+        }
+
+        return new AcessoResponse(geradorDeToken.Gerar(usuario), usuario.Nome, usuario.Perfil);
+    }
+
+    private async Task RecusarEmailRepetidoAsync(string email, CancellationToken cancellationToken)
+    {
+        if (await contexto.Usuarios.AnyAsync(pessoa => pessoa.Email == email, cancellationToken))
+        {
+            throw new ConflitoException("Este e-mail já está cadastrado.");
+        }
+    }
 }

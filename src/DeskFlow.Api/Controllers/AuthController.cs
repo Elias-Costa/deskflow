@@ -7,6 +7,13 @@ namespace DeskFlow.Api.Controllers;
 [Route("api/auth")]
 public sealed class AuthController(AuthService auth) : ControllerBase
 {
+    [HttpPost("registrar")]
+    public async Task<ActionResult<AcessoResponse>> Cadastrar(
+        CadastrarRequest request, CancellationToken cancellationToken)
+    {
+        return Ok(await auth.CadastrarAsync(request, cancellationToken));
+    }
+
     [HttpPost("login")]
     public async Task<ActionResult<AcessoResponse>> Entrar(EntrarRequest request, CancellationToken cancellationToken)
     {

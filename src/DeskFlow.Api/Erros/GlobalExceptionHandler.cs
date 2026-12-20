@@ -18,6 +18,7 @@ public sealed class GlobalExceptionHandler(
         {
             LoginIncorretoException => (StatusCodes.Status401Unauthorized, exception.Message),
             NaoEncontradoException => (StatusCodes.Status404NotFound, exception.Message),
+            ConflitoException => (StatusCodes.Status409Conflict, exception.Message),
             DomainException => (StatusCodes.Status422UnprocessableEntity, exception.Message),
             // O erro é de quem enviou. Sem este caso, ele sairia como defeito do sistema e encheria o log de alarme falso.
             BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } =>

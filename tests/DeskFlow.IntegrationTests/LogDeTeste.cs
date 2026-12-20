@@ -3,10 +3,12 @@ using Microsoft.Extensions.Logging;
 
 namespace DeskFlow.IntegrationTests;
 
-// Guarda só as exceções registradas como erro, que é o que os testes conferem.
+// Guarda o que a API registra, para que os testes confiram o que aparece no log e o que nunca pode aparecer.
 public sealed class LogDeTeste : ILoggerProvider, ILogger
 {
     public ConcurrentQueue<Exception> Erros { get; } = new();
+
+    public ConcurrentQueue<string> Mensagens { get; } = new();
 
     public ILogger CreateLogger(string categoryName) => this;
 
@@ -22,6 +24,9 @@ public sealed class LogDeTeste : ILoggerProvider, ILogger
         Exception? exception,
         Func<TState, Exception?, string> formatter)
     {
+        // A exceção entra à parte porque o formatter não a inclui, e o texto dela também vai para o log.
+        Mensagens.Enqueue($"{formatter(state, exception)} {exception}");
+
         if (logLevel == LogLevel.Error && exception is not null)
         {
             Erros.Enqueue(exception);
