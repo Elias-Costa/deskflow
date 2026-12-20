@@ -44,3 +44,6 @@ Content-Type: application/json
 {
   "status": "Resolvido"
 }
+
+### Ver o painel
+GET {{api}}/api/painel

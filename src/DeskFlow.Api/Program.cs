@@ -3,6 +3,7 @@ using DeskFlow.Api.Erros;
 using DeskFlow.Api.Json;
 using DeskFlow.Api.Usuarios;
 using DeskFlow.Application.Common;
+using DeskFlow.Application.Painel;
 using DeskFlow.Application.Tickets;
 using DeskFlow.Application.Usuarios;
 using DeskFlow.Domain.Tickets;
@@ -67,6 +68,7 @@ builder.Services.AddScoped<IAppDbContext>(servicos => servicos.GetRequiredServic
 
 builder.Services.AddScoped<IUsuarioAtual, UsuarioFixo>();
 builder.Services.AddScoped<TicketService>();
+builder.Services.AddScoped<IPainelConsulta, PainelConsulta>();
 
 var app = builder.Build();
 
