@@ -31,10 +31,15 @@ public sealed class ApiDeTeste(string conexao, Usuario ana) : WebApplicationFact
     public static async Task<ApiDeTeste> CriarAsync()
     {
         var conexao = await SqlServerDeTeste.CriarBancoComTabelasAsync();
-        var ana = await GravarAnaAsync(conexao);
+
+        // Os chamados abertos pela API apontam para a Ana, e a chave estrangeira exige que ela exista.
+        var ana = await GravarUsuarioAsync(conexao, "Ana Souza", "ana@empresa.com", Perfil.Agente);
 
         return new ApiDeTeste(conexao, ana);
     }
+
+    public Task<Usuario> GravarUsuarioAsync(string nome, string email, Perfil perfil) =>
+        GravarUsuarioAsync(Conexao, nome, email, perfil);
 
     // Troca a pessoa do cliente. Serve também para a mesma pessoa entrar de novo, quando o teste muda a hora e o token dela
     // deixa de valer.
@@ -70,16 +75,16 @@ public sealed class ApiDeTeste(string conexao, Usuario ana) : WebApplicationFact
             services.AddSingleton<TimeProvider>(Relogio));
     }
 
-    // Os chamados abertos pela API apontam para a Ana, e a chave estrangeira exige que ela exista.
-    private static async Task<Usuario> GravarAnaAsync(string conexao)
+    // Recebe a conexão porque a Ana é gravada antes de existir uma ApiDeTeste.
+    private static async Task<Usuario> GravarUsuarioAsync(string conexao, string nome, string email, Perfil perfil)
     {
-        var ana = Usuario.Criar("Ana Souza", "ana@empresa.com", "hash-de-exemplo", Perfil.Agente);
+        var usuario = Usuario.Criar(nome, email, "hash-de-exemplo", perfil);
 
         await using var contexto = SqlServerDeTeste.CriarContexto(conexao);
 
-        contexto.Usuarios.Add(ana);
+        contexto.Usuarios.Add(usuario);
         await contexto.SaveChangesAsync();
 
-        return ana;
+        return usuario;
     }
 }

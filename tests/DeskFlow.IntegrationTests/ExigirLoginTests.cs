@@ -102,7 +102,7 @@ public class ExigirLoginTests
     {
         await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
-        var bruno = await GravarBrunoAsync(api.Conexao);
+        var bruno = await api.GravarUsuarioAsync("Bruno Lima", "bruno@empresa.com", Perfil.Cliente);
         api.Entrar(cliente, bruno);
 
         var aberto = await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
@@ -119,18 +119,6 @@ public class ExigirLoginTests
         cliente.DefaultRequestHeaders.Authorization = null;
 
         return cliente;
-    }
-
-    private static async Task<Usuario> GravarBrunoAsync(string conexao)
-    {
-        var bruno = Usuario.Criar("Bruno Lima", "bruno@empresa.com", "hash-de-exemplo", Perfil.Cliente);
-
-        await using var contexto = SqlServerDeTeste.CriarContexto(conexao);
-
-        contexto.Usuarios.Add(bruno);
-        await contexto.SaveChangesAsync();
-
-        return bruno;
     }
 
     private static async Task AssertLoginExigidoAsync(HttpResponseMessage resposta)

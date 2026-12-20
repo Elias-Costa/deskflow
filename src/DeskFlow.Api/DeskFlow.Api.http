@@ -11,6 +11,7 @@ Content-Type: application/json
 }
 
 ### Entrar. Execute primeiro: as requisições de chamado e de painel usam o token desta resposta.
+# A Ana é atendente. Com bruno@empresa.com, que é cliente, assumir, mudar o status e ver o painel devolvem 403.
 # @name entrar
 POST {{api}}/api/auth/login
 Content-Type: application/json

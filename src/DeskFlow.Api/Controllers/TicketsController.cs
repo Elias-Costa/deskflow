@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using DeskFlow.Api.ModelBinding;
+using DeskFlow.Api.Usuarios;
 using DeskFlow.Application.Tickets;
 using DeskFlow.Domain.Tickets;
 using Microsoft.AspNetCore.Authorization;
@@ -45,6 +46,7 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
     }
 
     [HttpPatch("{id:int}/status")]
+    [Authorize(Policy = Politicas.Atendente)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> AlterarStatus(
         int id, AlterarStatusRequest request, CancellationToken cancellationToken)
@@ -55,6 +57,7 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
     }
 
     [HttpPost("{id:int}/assumir")]
+    [Authorize(Policy = Politicas.Atendente)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Assumir(int id, CancellationToken cancellationToken)
     {

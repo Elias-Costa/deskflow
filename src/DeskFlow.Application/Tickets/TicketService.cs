@@ -160,6 +160,9 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
 
     public async Task AlterarStatusAsync(int id, AlterarStatusRequest request, CancellationToken cancellationToken)
     {
+        // Antes da busca: depois dela, só o número inexistente devolveria 404, e o cliente saberia quais existem (RN-07).
+        usuarioAtual.ExigirAtendente();
+
         var ticket = await BuscarAsync(id, cancellationToken);
 
         ticket.AlterarStatus(request.Status!.Value, relogio.GetUtcNow());
@@ -169,6 +172,9 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
 
     public async Task AssumirAsync(int id, CancellationToken cancellationToken)
     {
+        // Antes da busca pelo mesmo motivo de AlterarStatusAsync.
+        usuarioAtual.ExigirAtendente();
+
         var ticket = await BuscarAsync(id, cancellationToken);
 
         ticket.Assumir(usuarioAtual.Id);

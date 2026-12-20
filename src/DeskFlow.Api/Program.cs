@@ -68,6 +68,12 @@ builder.Services.AddProblemDetails(options =>
         {
             contexto.ProblemDetails.Detail ??= "É preciso entrar no sistema para continuar.";
         }
+
+        // O 403 da policy também nasce sem mensagem. O do caso de uso já traz esta mesma.
+        if (contexto.ProblemDetails.Status == StatusCodes.Status403Forbidden)
+        {
+            contexto.ProblemDetails.Detail ??= AcessoNegadoException.Mensagem;
+        }
     });
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddOpenApi(options =>
@@ -97,6 +103,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
     .Configure<IOptions<JwtOptions>, TimeProvider>(ConfigurarValidacaoDoToken);
 
+// Os perfis saem do domínio, e não de uma lista escrita aqui, para que exista uma definição só de atendente.
+var perfisDeAtendente = Enum.GetValues<Perfil>()
+    .Where(perfil => perfil.EhAtendente())
+    .Select(perfil => perfil.ToString());
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(Politicas.Atendente, policy => policy.RequireClaim(UsuarioDoToken.CampoDoPerfil, perfisDeAtendente));
+
 // Um só de cada para a API inteira porque não guardam nada da requisição.
 builder.Services.AddSingleton<IHashDeSenha, HashDeSenha>();
 builder.Services.AddSingleton<IGeradorDeToken, GeradorDeToken>();
@@ -106,6 +120,7 @@ builder.Services.AddScoped<IUsuarioAtual, UsuarioDoToken>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<TicketService>();
 builder.Services.AddScoped<IPainelConsulta, PainelConsulta>();
+builder.Services.AddScoped<PainelService>();
 
 var app = builder.Build();
 
