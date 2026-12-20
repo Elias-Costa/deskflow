@@ -18,7 +18,7 @@ resolução, reabertura e comentários) e o usuário com perfil. A API abre, lis
 nas rotas da seção 4 dos requisitos, sempre em nome de um usuário fixo. Os erros saem em `ProblemDetails`: 400 com a lista
 por campo, em português, 404, 413, 422 com a mensagem do domínio e 500, que vai para o log. Em desenvolvimento, a
 documentação fica em `/scalar/v1`. Os testes unitários e os de integração, que fazem a requisição de verdade, rodam no
-GitHub Actions a cada push. Da Entrega 3, dividida em treze passos, os onze primeiros estão prontos. O SQL Server 2022 sobe
+GitHub Actions a cada push. Da Entrega 3, dividida em treze passos, os doze primeiros estão prontos. O SQL Server 2022 sobe
 com `docker compose up -d db`, com a senha no `.env`. A `Infrastructure` tem o `AppDbContext`, registrado na API com a
 connection string `Default`, que vem dos user-secrets, e cinco migrations: `CriaUsuarios`, cuja tabela garante o e-mail
 único, `CriaChamados`, com o chamado, que recebe do banco o seu número, e os comentários, `AdicionaIndicesDosFiltros`,
@@ -26,13 +26,13 @@ connection string `Default`, que vem dos user-secrets, e cinco migrations: `Cria
 lista é filtrada por status, prioridade, módulo e atraso, com busca no título e na descrição, e ordenada e paginada no SQL.
 Lista e detalhe leem do banco o nome de cada pessoa, com projeções que trazem só as colunas usadas. O painel conta os
 chamados de cada status e os atrasados numa consulta agregada só, com EF Core, atrás de `IPainelConsulta`. Ao iniciar em
-`Development`, a API aplica as migrations e, num banco sem usuários, cria um de cada perfil: por isso, rodá-la exige o banco
-no ar. Os testes de integração sobem um SQL Server próprio, em que cada teste tem o seu banco, exigem o Docker aberto e não
-tocam no banco de desenvolvimento. O `dotnet-ef` do projeto se instala com `dotnet tool restore`. Também não há login nem
-tela. Requisitos na versão 1.4 e trinta e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo
-passo.
+`Development`, a API aplica as migrations, cria um usuário de cada perfil, se não houver nenhum usuário, e 14 chamados de
+exemplo, se não houver nenhum chamado: por isso, rodá-la exige o banco no ar. Os testes de integração sobem um SQL Server
+próprio, em que cada teste tem o seu banco, exigem o Docker aberto e não tocam no banco de desenvolvimento. O `dotnet-ef` do
+projeto se instala com `dotnet tool restore`. Também não há login nem tela. Requisitos na versão 1.4 e trinta e nove decisões
+confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** o 3.12, os chamados de exemplo.
+**Próximo passo:** o 3.13, fechar a entrega.
 
 ## Entregas
 
@@ -331,7 +331,7 @@ commitada não muda mais: cada passo que mexe no esquema cria a sua. Rota ou par
 | 3.9 | Filtrar os atrasados | `PRONTO` |
 | 3.10 | Buscar | `PRONTO` |
 | 3.11 | Painel inicial | `PRONTO` |
-| 3.12 | Chamados de exemplo | `PENDENTE` |
+| 3.12 | Chamados de exemplo | `PRONTO` |
 | 3.13 | Fechar a entrega | `PENDENTE` |
 
 ### 3.1 Subir o SQL Server

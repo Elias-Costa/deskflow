@@ -87,8 +87,9 @@ if (app.Environment.IsDevelopment())
     // O contexto é criado por requisição, e aqui ainda não há nenhuma: o escopo faz o papel dela.
     await using var escopo = app.Services.CreateAsyncScope();
     var contexto = escopo.ServiceProvider.GetRequiredService<AppDbContext>();
+    var relogio = escopo.ServiceProvider.GetRequiredService<TimeProvider>();
 
-    await CargaDeDesenvolvimento.PrepararAsync(contexto, new UsuarioFixo().Id);
+    await CargaDeDesenvolvimento.PrepararAsync(contexto, new UsuarioFixo().Id, relogio);
 }
 
 await app.RunAsync();
