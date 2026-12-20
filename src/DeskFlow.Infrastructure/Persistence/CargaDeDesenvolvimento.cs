@@ -58,7 +58,16 @@ public static class CargaDeDesenvolvimento
         var idDaAgente = await BuscarIdAsync(contexto, EmailDaAgente, cancellationToken);
         var idDoAdmin = await BuscarIdAsync(contexto, EmailDoAdmin, cancellationToken);
 
-        contexto.Tickets.AddRange(ChamadosDeExemplo.Criar(idDoCliente, idDaAgente, idDoAdmin, agora));
+        var chamados = ChamadosDeExemplo.Criar(idDoCliente, idDaAgente, idDoAdmin, agora);
+
+        // Alguns exemplos chegam resolvidos, mas ninguém resolveu nada agora. E, como o número só existe depois de salvar, o log
+        // mostraria convites para o chamado 0.
+        foreach (var chamado in chamados)
+        {
+            chamado.LimparEventos();
+        }
+
+        contexto.Tickets.AddRange(chamados);
         await contexto.SaveChangesAsync(cancellationToken);
     }
 

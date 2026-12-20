@@ -34,16 +34,20 @@ desenvolvimento criado antes do passo 4.2 precisa ser recriado com `docker compo
 `/scalar/v1`. Os testes de integração sobem um SQL Server próprio e exigem o Docker aberto. Eles e os unitários rodam no GitHub
 Actions a cada push. O `dotnet-ef` do projeto se instala com `dotnet tool restore`.
 
-Ainda não há tela. Da Entrega 5, dividida em sete passos, os quatro primeiros estão prontos. O `Email` existe no `Domain`, só
+Ainda não há tela. Da Entrega 5, dividida em sete passos, os cinco primeiros estão prontos. O `Email` existe no `Domain`, só
 nasce por `Email.Criar`, que normaliza e recusa o texto inválido com `DomainException`, e responde por `Email.EhValido` sem
 exceção. O cadastro pergunta a ele pelo `[EmailValido]` e recusa `Ana <ana@empresa.com>` com 400 no campo `email` (D51), com uma
 mensagem por erro. O `Usuario` guarda o e-mail como `Email`, que `Usuario.Criar` recebe já criado (D54), e a conversão do
 mapeamento passa pelo `Email.Criar` também na leitura (D53). No login, um texto de formato inválido recebe o mesmo 401 de um
 e-mail que não existe. Resolver um chamado acrescenta ao `Ticket` um `TicketResolvido`, com o número e o momento da resolução,
-numa lista somente leitura que `LimparEventos` esvazia. Ninguém publica o evento ainda, e o mapeamento ignora a lista. Requisitos
-na versão 1.4 e cinquenta e sete decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+numa lista somente leitura que `LimparEventos` esvazia, e o mapeamento ignora a lista. Depois que o banco confirma a gravação, o
+`PublicarEventosInterceptor`, um `SaveChangesInterceptor` registrado no `AddDbContext` do `Program.cs` (D55), limpa a lista e
+entrega cada evento ao `ITratadorDeTicketResolvido` (D56). O único tratador, `ConviteParaPesquisaNoLog`, registra no log o
+convite para a pesquisa de satisfação, com o número do chamado e a data da resolução. A carga de desenvolvimento descarta os
+eventos dos exemplos (D57). Uma falha do tratador ainda sai do interceptor e vira 500, com o chamado já resolvido no banco.
+Requisitos na versão 1.4 e cinquenta e sete decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** o 5.5, tratar o evento depois de salvar.
+**Próximo passo:** o 5.6, manter a resolução quando o tratador falha.
 
 ## Entregas
 
@@ -673,7 +677,7 @@ entrega não cria rota nem migration: o e-mail continua a mesma coluna, e o even
 | 5.2 | Recusar o e-mail inválido no cadastro | `PRONTO` |
 | 5.3 | Guardar o `Email` no `Usuario` | `PRONTO` |
 | 5.4 | Registrar o evento da resolução | `PRONTO` |
-| 5.5 | Tratar o evento depois de salvar | `PENDENTE` |
+| 5.5 | Tratar o evento depois de salvar | `PRONTO` |
 | 5.6 | Manter a resolução quando o tratador falha | `PENDENTE` |
 | 5.7 | Fechar a entrega | `PENDENTE` |
 

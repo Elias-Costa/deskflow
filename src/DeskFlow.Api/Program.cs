@@ -84,8 +84,14 @@ builder.Services.AddOpenApi(options =>
 
 builder.Services.AddSingleton(TimeProvider.System);
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
+// Um só de cada para a API inteira porque não guardam nada da requisição.
+builder.Services.AddSingleton<ITratadorDeTicketResolvido, ConviteParaPesquisaNoLog>();
+builder.Services.AddSingleton<PublicarEventosInterceptor>();
+
+// O interceptor vem dos serviços, e não de um new, porque o tratador precisa do log e os testes trocam o tratador por outro.
+builder.Services.AddDbContext<AppDbContext>((servicos, options) => options
+    .UseSqlServer(builder.Configuration.GetConnectionString("Default"))
+    .AddInterceptors(servicos.GetRequiredService<PublicarEventosInterceptor>()));
 
 // Devolve o contexto já registrado acima. Com AddScoped<IAppDbContext, AppDbContext>(), a mesma requisição poderia ter dois
 // contextos, e o que um alterasse não seria gravado pelo outro.
