@@ -13,26 +13,22 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 19/12/2026:** as Entregas 1 e 2 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status,
-resolução, reabertura e comentários) e o usuário com perfil. A API abre, lista, detalha, assume, muda o status e comenta
-nas rotas da seção 4 dos requisitos, sempre em nome de um usuário fixo. Os erros saem em `ProblemDetails`: 400 com a lista
-por campo, em português, 404, 413, 422 com a mensagem do domínio e 500, que vai para o log. Em desenvolvimento, a
-documentação fica em `/scalar/v1`. Os testes unitários e os de integração, que fazem a requisição de verdade, rodam no
-GitHub Actions a cada push. Da Entrega 3, dividida em treze passos, os doze primeiros estão prontos. O SQL Server 2022 sobe
-com `docker compose up -d db`, com a senha no `.env`. A `Infrastructure` tem o `AppDbContext`, registrado na API com a
-connection string `Default`, que vem dos user-secrets, e cinco migrations: `CriaUsuarios`, cuja tabela garante o e-mail
-único, `CriaChamados`, com o chamado, que recebe do banco o seu número, e os comentários, `AdicionaIndicesDosFiltros`,
-`AdicionaIndiceDoPrazo` e `DeclaraCollationDaBusca`. Os seis casos de uso leem e gravam no banco pelo `IAppDbContext`, e a
-lista é filtrada por status, prioridade, módulo e atraso, com busca no título e na descrição, e ordenada e paginada no SQL.
-Lista e detalhe leem do banco o nome de cada pessoa, com projeções que trazem só as colunas usadas. O painel conta os
-chamados de cada status e os atrasados numa consulta agregada só, com EF Core, atrás de `IPainelConsulta`. Ao iniciar em
-`Development`, a API aplica as migrations, cria um usuário de cada perfil, se não houver nenhum usuário, e 14 chamados de
-exemplo, se não houver nenhum chamado: por isso, rodá-la exige o banco no ar. Os testes de integração sobem um SQL Server
-próprio, em que cada teste tem o seu banco, exigem o Docker aberto e não tocam no banco de desenvolvimento. O `dotnet-ef` do
-projeto se instala com `dotnet tool restore`. Também não há login nem tela. Requisitos na versão 1.4 e trinta e nove decisões
+**Em 20/12/2026:** as Entregas 1, 2 e 3 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status,
+resolução, reabertura e comentários) e o usuário com perfil. A API abre, lista, detalha, assume, muda o status, comenta e
+mostra o painel, nas rotas da seção 4 dos requisitos e sempre em nome de um usuário fixo. A lista tem filtros por status,
+prioridade, módulo e atraso, busca no título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em
+`ProblemDetails`: 400, 404, 413, 422 e 500.
+
+Os dados ficam no SQL Server 2022, que sobe com `docker compose up -d db` e a senha no `.env`. A connection string `Default`
+vem dos user-secrets, e o esquema, de cinco migrations. Ao iniciar em `Development`, a API aplica as migrations e, num banco
+vazio, cria um usuário de cada perfil e 14 chamados de exemplo: por isso, rodá-la exige o banco no ar. A documentação fica em
+`/scalar/v1`. Os testes de integração sobem um SQL Server próprio e exigem o Docker aberto. Eles e os unitários rodam no
+GitHub Actions a cada push. O `dotnet-ef` do projeto se instala com `dotnet tool restore`.
+
+Ainda não há login nem tela, e nenhuma rota confere perfil nem visibilidade. Requisitos na versão 1.4 e trinta e nove decisões
 confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** o 3.13, fechar a entrega.
+**Próximo passo:** quebrar a Entrega 4, acesso, em passos que caibam num commit cada.
 
 ## Entregas
 
@@ -42,7 +38,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 |---|---|---|
 | 1. Domínio | `PRONTO` em 18/12/2026 | Banco, HTTP, `Email` como objeto de valor, eventos |
 | 2. API em memória | `PRONTO` em 19/12/2026 | Banco, login (usuário fixo provisório), painel |
-| 3. Banco | `EM ANDAMENTO` | Dapper, login, `rowversion` |
+| 3. Banco | `PRONTO` em 20/12/2026 | Dapper, login, `rowversion` |
 | 4. Acesso | `PENDENTE` | Gestão de perfis, refresh token |
 | 5. Domínio rico | `PENDENTE` | E-mail de verdade, outbox |
 | 6. Front: acesso | `PENDENTE` | Telas de chamado |
@@ -332,7 +328,7 @@ commitada não muda mais: cada passo que mexe no esquema cria a sua. Rota ou par
 | 3.10 | Buscar | `PRONTO` |
 | 3.11 | Painel inicial | `PRONTO` |
 | 3.12 | Chamados de exemplo | `PRONTO` |
-| 3.13 | Fechar a entrega | `PENDENTE` |
+| 3.13 | Fechar a entrega | `PRONTO` |
 
 ### 3.1 Subir o SQL Server
 

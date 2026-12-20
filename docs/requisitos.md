@@ -149,10 +149,10 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 ### RF-04: listar, filtrar e buscar · Essencial
 
 - [ ] A lista respeita a visibilidade (RN-07).
-- [ ] Filtros por status, prioridade, módulo e "somente atrasados", que podem ser combinados.
-- [ ] A busca procura o texto no título e na descrição, sem diferenciar maiúsculas.
+- [x] Filtros por status, prioridade, módulo e "somente atrasados", que podem ser combinados.
+- [x] A busca procura o texto no título e na descrição, sem diferenciar maiúsculas.
 - [x] Ordem: maior prioridade, depois prazo mais próximo, depois menor número. O último critério evita item repetido ou sumido entre páginas.
-- [ ] Paginação feita no banco, de 1 a 100 itens por página (padrão 20), com o total de itens e de páginas.
+- [x] Paginação feita no banco, de 1 a 100 itens por página (padrão 20), com o total de itens e de páginas.
 - [ ] Mudar um filtro volta para a página 1.
 - [ ] Cada linha mostra número, título, status, prioridade, responsável e prazo. O atendente vê também o solicitante.
 - [ ] Chamado atrasado é destacado com cor **e** texto.
