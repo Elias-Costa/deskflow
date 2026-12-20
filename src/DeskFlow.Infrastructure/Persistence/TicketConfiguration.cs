@@ -7,10 +7,14 @@ namespace DeskFlow.Infrastructure.Persistence;
 
 public sealed class TicketConfiguration : IEntityTypeConfiguration<Ticket>
 {
+    // A busca não diferencia maiúsculas (RF-04), mas diferencia acento. Declarada aqui para que o resultado não dependa de como
+    // cada servidor foi configurado.
+    private const string CollationDaBusca = "Latin1_General_100_CI_AS";
+
     public void Configure(EntityTypeBuilder<Ticket> builder)
     {
-        builder.Property(ticket => ticket.Titulo).HasMaxLength(120);
-        builder.Property(ticket => ticket.Descricao).HasMaxLength(4000);
+        builder.Property(ticket => ticket.Titulo).HasMaxLength(120).UseCollation(CollationDaBusca);
+        builder.Property(ticket => ticket.Descricao).HasMaxLength(4000).UseCollation(CollationDaBusca);
 
         // Como texto, quem consulta o banco lê "Aberto", e reordenar o enum não muda chamado nenhum. A prioridade continua
         // como número, que é o padrão, porque a lista ordena por ela (RF-04).

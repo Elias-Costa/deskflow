@@ -18,19 +18,20 @@ resolução, reabertura e comentários) e o usuário com perfil. A API abre, lis
 nas rotas da seção 4 dos requisitos, sempre em nome de um usuário fixo. Os erros saem em `ProblemDetails`: 400 com a lista
 por campo, em português, 404, 413, 422 com a mensagem do domínio e 500, que vai para o log. Em desenvolvimento, a
 documentação fica em `/scalar/v1`. Os testes unitários e os de integração, que fazem a requisição de verdade, rodam no
-GitHub Actions a cada push. Da Entrega 3, dividida em treze passos, os nove primeiros estão prontos. O SQL Server 2022 sobe
+GitHub Actions a cada push. Da Entrega 3, dividida em treze passos, os dez primeiros estão prontos. O SQL Server 2022 sobe
 com `docker compose up -d db`, com a senha no `.env`. A `Infrastructure` tem o `AppDbContext`, registrado na API com a
-connection string `Default`, que vem dos user-secrets, e quatro migrations: `CriaUsuarios`, cuja tabela garante o e-mail
-único, `CriaChamados`, com o chamado, que recebe do banco o seu número, e os comentários, `AdicionaIndicesDosFiltros` e
-`AdicionaIndiceDoPrazo`. Os seis casos de uso leem e gravam no banco pelo `IAppDbContext`, e a lista é filtrada por status,
-prioridade, módulo e atraso, ordenada e paginada no SQL. Lista e detalhe leem do banco o nome de cada pessoa, com projeções
-que trazem só as colunas usadas. Ao iniciar em `Development`, a API aplica as migrations e, num banco sem usuários, cria um
-de cada perfil: por isso, rodá-la exige o banco no ar. Os testes de integração sobem um SQL Server próprio, em que cada teste
-tem o seu banco, exigem o Docker aberto e não tocam no banco de desenvolvimento. O `dotnet-ef` do projeto se instala com
-`dotnet tool restore`. Também não há login nem tela. Requisitos na versão 1.3 e trinta e oito decisões confirmadas em
-[decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+connection string `Default`, que vem dos user-secrets, e cinco migrations: `CriaUsuarios`, cuja tabela garante o e-mail
+único, `CriaChamados`, com o chamado, que recebe do banco o seu número, e os comentários, `AdicionaIndicesDosFiltros`,
+`AdicionaIndiceDoPrazo` e `DeclaraCollationDaBusca`. Os seis casos de uso leem e gravam no banco pelo `IAppDbContext`, e a
+lista é filtrada por status, prioridade, módulo e atraso, com busca no título e na descrição, e ordenada e paginada no SQL.
+Lista e detalhe leem do banco o nome de cada pessoa, com projeções que trazem só as colunas usadas. Ao iniciar em
+`Development`, a API aplica as migrations e, num banco sem usuários, cria um de cada perfil: por isso, rodá-la exige o banco
+no ar. Os testes de integração sobem um SQL Server próprio, em que cada teste tem o seu banco, exigem o Docker aberto e não
+tocam no banco de desenvolvimento. O `dotnet-ef` do projeto se instala com `dotnet tool restore`. Também não há login nem
+tela. Requisitos na versão 1.4 e trinta e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo
+passo.
 
-**Próximo passo:** o 3.10, buscar no título e na descrição.
+**Próximo passo:** o 3.11, o painel inicial.
 
 ## Entregas
 
@@ -327,7 +328,7 @@ commitada não muda mais: cada passo que mexe no esquema cria a sua. Rota ou par
 | 3.7 | Mostrar o nome de cada pessoa | `PRONTO` |
 | 3.8 | Filtrar | `PRONTO` |
 | 3.9 | Filtrar os atrasados | `PRONTO` |
-| 3.10 | Buscar | `PENDENTE` |
+| 3.10 | Buscar | `PRONTO` |
 | 3.11 | Painel inicial | `PENDENTE` |
 | 3.12 | Chamados de exemplo | `PENDENTE` |
 | 3.13 | Fechar a entrega | `PENDENTE` |
@@ -450,10 +451,10 @@ commitada não muda mais: cada passo que mexe no esquema cria a sua. Rota ou par
 
 - **Fazer:** o parâmetro `busca`, que procura no título e na descrição (RF-04) sem os espaços das pontas (D38), e a
   migration que declara a collation das duas colunas (D32). O texto vai sempre como parâmetro (RNF-07). O `Contains` do
-  LINQ já faz isso e trata `%` e `_` como texto comum.
+  LINQ já faz isso e trata `%` e `_` como texto comum. Mais de 120 caracteres devolvem 400 (D39).
 - **Testar:** acha no título e na descrição, com as maiúsculas trocadas; `nao` não acha `não`; `%`, `_` e `' OR 1=1 --`
   são só texto, e não trazem a lista inteira; com espaços em volta, acha igual, e só com espaços, não filtra; junto com
-  um filtro, valem os dois.
+  um filtro, valem os dois; com 120 caracteres, o texto não é cortado, e com 121, a resposta é 400.
 - **Não faz parte:** um índice para a busca, que procura no meio do texto e não o aproveitaria.
 - **Commit:** `feat(tickets): busca no título e na descrição`
 

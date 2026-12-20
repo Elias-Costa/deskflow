@@ -67,7 +67,8 @@ namespace DeskFlow.Infrastructure.Persistence.Migrations
                     b.Property<string>("Descricao")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
+                        .HasColumnType("nvarchar(4000)")
+                        .UseCollation("Latin1_General_100_CI_AS");
 
                     b.Property<string>("Modulo")
                         .IsRequired()
@@ -97,7 +98,8 @@ namespace DeskFlow.Infrastructure.Persistence.Migrations
                     b.Property<string>("Titulo")
                         .IsRequired()
                         .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
+                        .HasColumnType("nvarchar(120)")
+                        .UseCollation("Latin1_General_100_CI_AS");
 
                     b.HasKey("Id");
 

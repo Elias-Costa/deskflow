@@ -25,6 +25,7 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
         [ModelBinder<EnumPeloNomeModelBinder<StatusTicket>>] StatusTicket? status = null,
         [ModelBinder<EnumPeloNomeModelBinder<Prioridade>>] Prioridade? prioridade = null,
         [ModelBinder<EnumPeloNomeModelBinder<Modulo>>] Modulo? modulo = null,
+        [StringLength(120, ErrorMessage = "A busca deve ter até 120 caracteres.")] string? busca = null,
         bool? somenteAtrasados = null,
         [Range(1, int.MaxValue, ErrorMessage = "A página deve ser maior que zero.")] int pagina = 1,
         [Range(1, 100, ErrorMessage = "O tamanho da página deve ser de 1 a 100.")] int tamanhoPagina = 20,
@@ -32,7 +33,7 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
     {
         // Anulável só para que "?somenteAtrasados=", sem valor, não filtre, como os outros filtros. Com bool, seria 400.
         return Ok(await tickets.ListarAsync(
-            status, prioridade, modulo, somenteAtrasados ?? false, pagina, tamanhoPagina, cancellationToken));
+            status, prioridade, modulo, busca, somenteAtrasados ?? false, pagina, tamanhoPagina, cancellationToken));
     }
 
     [HttpGet("{id:int}")]

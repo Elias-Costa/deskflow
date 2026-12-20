@@ -239,6 +239,68 @@ public class ListarTicketsTests
     }
 
     [Theory]
+    [InlineData("REJEITADA", new[] { 1 })]
+    [InlineData("SEMENTES", new[] { 1 })]
+    [InlineData("nota", new[] { 1, 2 })]
+    [InlineData("  nota  ", new[] { 1, 2 })]
+    [InlineData("não", new[] { 1 })]
+    [InlineData("nao", new int[0])]
+    [InlineData("%", new[] { 3 })]
+    [InlineData("_", new[] { 3 })]
+    [InlineData("' OR 1=1 --", new int[0])]
+    [InlineData("", new[] { 1, 2, 3 })]
+    [InlineData("   ", new[] { 1, 2, 3 })]
+    public async Task A_busca_procura_o_texto_no_titulo_e_na_descricao(string busca, int[] numeros)
+    {
+        await using var api = await ApiDeTeste.CriarAsync();
+        using var cliente = api.CreateClient();
+        await AbrirChamadosComTextosDiferentesAsync(cliente);
+
+        var lista = await ListarAsync(cliente, $"?busca={Uri.EscapeDataString(busca)}");
+
+        Assert.Equal(numeros, LerNumeros(lista));
+        Assert.Equal(numeros.Length, lista.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task A_busca_vale_junto_com_os_filtros()
+    {
+        await using var api = await ApiDeTeste.CriarAsync();
+        using var cliente = api.CreateClient();
+        await AbrirChamadosComTextosDiferentesAsync(cliente);
+
+        var lista = await ListarAsync(cliente, "?busca=nota&modulo=Estoque");
+
+        Assert.Equal([2], LerNumeros(lista));
+    }
+
+    [Fact]
+    public async Task A_busca_no_limite_de_120_caracteres_nao_e_cortada()
+    {
+        await using var api = await ApiDeTeste.CriarAsync();
+        using var cliente = api.CreateClient();
+
+        // O % é o pior caso: cada um vira dois caracteres no SQL, para valer como texto. O chamado 2 tem um a menos, e só uma
+        // busca cortada o acharia.
+        await AbrirAsync(cliente, "Nota fiscal rejeitada", new string('%', 120), "Fiscal");
+        await AbrirAsync(cliente, "Nota fiscal rejeitada", new string('%', 119), "Fiscal");
+
+        var lista = await ListarAsync(cliente, $"?busca={Uri.EscapeDataString(new string('%', 120))}");
+
+        Assert.Equal([1], LerNumeros(lista));
+    }
+
+    [Fact]
+    public async Task Busca_com_mais_de_120_caracteres_devolve_400()
+    {
+        await using var api = await ApiDeTeste.CriarAsync();
+        using var cliente = api.CreateClient();
+
+        await AssertParametroInvalidoAsync(
+            cliente, $"?busca={new string('a', 121)}", "busca", "A busca deve ter até 120 caracteres.");
+    }
+
+    [Theory]
     [InlineData("?pagina=0", "pagina", PaginaInvalida)]
     [InlineData("?tamanhoPagina=0", "tamanhoPagina", TamanhoInvalido)]
     [InlineData("?tamanhoPagina=101", "tamanhoPagina", TamanhoInvalido)]
@@ -257,15 +319,7 @@ public class ListarTicketsTests
         await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
 
-        var resposta = await cliente.GetAsync($"/api/tickets{parametros}");
-
-        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
-        Assert.Equal("application/problem+json", resposta.Content.Headers.ContentType?.MediaType);
-
-        var problema = await resposta.Content.ReadFromJsonAsync<JsonElement>();
-        var erro = Assert.Single(problema.GetProperty("errors").Deserialize<Dictionary<string, string[]>>()!);
-        Assert.Equal(campo, erro.Key);
-        Assert.Equal([mensagem], erro.Value);
+        await AssertParametroInvalidoAsync(cliente, parametros, campo, mensagem);
     }
 
     // O chamado 1 passa pelos três filtros, e cada um dos outros falha em um só: ignorar qualquer filtro mudaria a resposta.
@@ -305,6 +359,15 @@ public class ListarTicketsTests
         api.Relogio.Avancar(TimeSpan.FromHours(4));
     }
 
+    // "Nota" está no título do 1 e só na descrição do 2. O % e o _ estão só no 3: se valessem como curinga, trariam todos.
+    // O módulo do 3 é o do 2 para que nem a busca nem o filtro, sozinhos, cheguem só ao 2.
+    private static async Task AbrirChamadosComTextosDiferentesAsync(HttpClient cliente)
+    {
+        await AbrirAsync(cliente, "Nota fiscal rejeitada", "A venda de sementes não passa.", "Fiscal");
+        await AbrirAsync(cliente, "Saldo errado", "A nota de entrada contou duas vezes.", "Estoque");
+        await AbrirAsync(cliente, "Desconto de 10% recusado", "O campo valor_final fica vazio.", "Estoque");
+    }
+
     private static Task AbrirAsync(HttpClient cliente, string prioridade, string modulo = "Fiscal") =>
         ChamadoDeTeste.AbrirAsync(cliente, new
         {
@@ -313,6 +376,9 @@ public class ListarTicketsTests
             prioridade,
             modulo,
         });
+
+    private static Task AbrirAsync(HttpClient cliente, string titulo, string descricao, string modulo) =>
+        ChamadoDeTeste.AbrirAsync(cliente, new { titulo, descricao, prioridade = "Alta", modulo });
 
     private static async Task AbrirVariosAsync(HttpClient cliente, int quantidade)
     {
@@ -333,6 +399,20 @@ public class ListarTicketsTests
 
     private static IEnumerable<int> LerNumeros(JsonElement lista) =>
         lista.GetProperty("itens").EnumerateArray().Select(item => item.GetProperty("id").GetInt32());
+
+    private static async Task AssertParametroInvalidoAsync(
+        HttpClient cliente, string parametros, string campo, string mensagem)
+    {
+        var resposta = await cliente.GetAsync($"/api/tickets{parametros}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        Assert.Equal("application/problem+json", resposta.Content.Headers.ContentType?.MediaType);
+
+        var problema = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        var erro = Assert.Single(problema.GetProperty("errors").Deserialize<Dictionary<string, string[]>>()!);
+        Assert.Equal(campo, erro.Key);
+        Assert.Equal([mensagem], erro.Value);
+    }
 
     private static void AssertPaginacao(JsonElement lista, int total, int pagina, int tamanhoPagina, int totalPaginas)
     {

@@ -54,6 +54,7 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D36 | Cada teste de integração tem o seu banco | Decidida |
 | D37 | A chave do comentário existe só no mapeamento | Decidida |
 | D38 | A busca ignora os espaços das pontas | Decidida |
+| D39 | A busca aceita até 120 caracteres | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -453,3 +454,16 @@ do EF Core (*shadow property*). A classe `Comentario` não muda.
 
 **Custo aceito:** não dá para procurar uma palavra isolada pondo espaços em volta dela. **Descartada:** buscar o texto como
 veio.
+
+## D39: a busca aceita até 120 caracteres
+
+**20/12/2026, decidida.** Completa a D11. `busca` com mais de 120 caracteres, o mesmo máximo do título, devolve 400. O limite
+conta o texto como chegou, com os espaços das pontas.
+
+**Por quê:** o padrão do `LIKE` no SQL Server vai até 4000 caracteres. Acima disso ele recusa a consulta com o erro 8152, e a
+API responderia 500 a um pedido que só é longo demais. Contar os espaços deixa a regra num atributo do parâmetro, como a da
+página. O motivo da D24, que é o mínimo do título, não existe aqui.
+
+**Custo aceito:** um trecho da descrição maior que isso precisa ser encurtado antes de buscar. **Descartadas:** 1.000
+caracteres, que também caberia no `LIKE`, mas seria um número novo, sem origem nos requisitos; e não ter limite, que deixaria
+o 500.

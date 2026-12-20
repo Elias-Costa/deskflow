@@ -44,6 +44,7 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
         StatusTicket? status,
         Prioridade? prioridade,
         Modulo? modulo,
+        string? busca,
         bool somenteAtrasados,
         int pagina,
         int tamanhoPagina,
@@ -67,6 +68,14 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
         if (modulo is not null)
         {
             filtrados = filtrados.Where(ticket => ticket.Modulo == modulo);
+        }
+
+        if (!string.IsNullOrWhiteSpace(busca))
+        {
+            // Um espaço que veio junto ao colar o texto esconderia resultados sem explicação.
+            var texto = busca.Trim();
+
+            filtrados = filtrados.Where(ticket => ticket.Titulo.Contains(texto) || ticket.Descricao.Contains(texto));
         }
 
         if (somenteAtrasados)

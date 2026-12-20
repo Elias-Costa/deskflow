@@ -20,6 +20,9 @@ GET {{api}}/api/tickets?status=Aberto&prioridade=Alta&modulo=Fiscal
 ### Filtrar os atrasados
 GET {{api}}/api/tickets?somenteAtrasados=true
 
+### Buscar no título e na descrição
+GET {{api}}/api/tickets?busca=nota
+
 ### Ver o detalhe
 GET {{api}}/api/tickets/1
 
