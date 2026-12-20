@@ -111,6 +111,16 @@ var perfisDeAtendente = Enum.GetValues<Perfil>()
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Politicas.Atendente, policy => policy.RequireClaim(UsuarioDoToken.CampoDoPerfil, perfisDeAtendente));
 
+// Sem nenhuma origem na configuração, a lista fica vazia e nenhuma é liberada (RNF-16).
+var origensPermitidas = builder.Configuration.GetSection("Cors:Origens").Get<string[]>() ?? [];
+
+// Só a origem é restrita. Uma lista de métodos e de cabeçalhos repetiria a dos controllers, e quem decide o que cada pessoa
+// pode fazer é o token.
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .WithOrigins(origensPermitidas)
+    .AllowAnyMethod()
+    .AllowAnyHeader()));
+
 // Um só de cada para a API inteira porque não guardam nada da requisição.
 builder.Services.AddSingleton<IHashDeSenha, HashDeSenha>();
 builder.Services.AddSingleton<IGeradorDeToken, GeradorDeToken>();
@@ -132,6 +142,10 @@ app.Services.GetRequiredService<IStartupValidator>().Validate();
 // são estes dois.
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+
+// Antes da autenticação, para que o 401 também leve o cabeçalho de liberação. Sem ele, o navegador esconde a resposta, e a
+// tela não saberia que precisa voltar ao login (RF-02).
+app.UseCors();
 
 // Sem estas duas linhas, o ASP.NET Core faria a mesma coisa antes do UseStatusCodePages, e o 401 sairia sem corpo.
 app.UseAuthentication();
