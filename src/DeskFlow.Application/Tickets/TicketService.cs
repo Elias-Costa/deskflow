@@ -24,7 +24,20 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
         contexto.Tickets.Add(ticket);
         await contexto.SaveChangesAsync(cancellationToken);
 
-        return CriarResposta(ticket, agora);
+        return new TicketResponse(
+            ticket.Id,
+            ticket.Titulo,
+            ticket.Descricao,
+            ticket.Prioridade,
+            ticket.Modulo,
+            ticket.Status,
+            Solicitante: CriarPessoaAtual(),
+            Responsavel: null,
+            ticket.AbertoEm,
+            ticket.Prazo,
+            ticket.ResolvidoEm,
+            ticket.EstaAtrasado(agora),
+            Comentarios: []);
     }
 
     public async Task<ListaDeTicketsResponse> ListarAsync(
@@ -43,40 +56,73 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
             return new ListaDeTicketsResponse([], total, pagina, tamanhoPagina, totalPaginas);
         }
 
+        // O DefaultIfEmpty mantém na lista o chamado que ninguém assumiu: só com o join, ele sumiria.
         // O número desempata: sem ele, chamados com a mesma prioridade e o mesmo prazo poderiam trocar de lugar entre
         // uma página e outra, e um item apareceria duas vezes ou nenhuma (RF-04).
-        var tickets = await contexto.Tickets
-            .AsNoTracking()
-            .OrderByDescending(ticket => ticket.Prioridade)
-            .ThenBy(ticket => ticket.Prazo)
-            .ThenBy(ticket => ticket.Id)
+        var consulta =
+            from ticket in contexto.Tickets.AsNoTracking()
+            join solicitante in contexto.Usuarios on ticket.SolicitanteId equals solicitante.Id
+            join atendente in contexto.Usuarios on ticket.ResponsavelId equals (Guid?)atendente.Id into atendentes
+            from responsavel in atendentes.DefaultIfEmpty()
+            orderby ticket.Prioridade descending, ticket.Prazo, ticket.Id
+            select new TicketResumoResponse(
+                ticket.Id,
+                ticket.Titulo,
+                ticket.Status,
+                ticket.Prioridade,
+                new PessoaResponse(solicitante.Id, solicitante.Nome),
+                responsavel == null ? null : new PessoaResponse(responsavel.Id, responsavel.Nome),
+                ticket.Prazo,
+                Ticket.EstaAtrasado(ticket.Status, ticket.Prazo, agora));
+
+        var itens = await consulta
             .Skip((pagina - 1) * tamanhoPagina)
             .Take(tamanhoPagina)
             .ToListAsync(cancellationToken);
-
-        var itens = tickets.Select(ticket => CriarResumo(ticket, agora)).ToList();
 
         return new ListaDeTicketsResponse(itens, total, pagina, tamanhoPagina, totalPaginas);
     }
 
     public async Task<TicketResponse> DetalharAsync(int id, CancellationToken cancellationToken)
     {
+        var agora = relogio.GetUtcNow();
+
+        // O DefaultIfEmpty mantém o chamado que ninguém assumiu: só com o join, ele pareceria não existir.
         // A chave desempata comentários do mesmo instante. É citada em texto porque só existe no banco: a classe Comentario
         // não a tem.
-        var consulta = contexto.Tickets
-            .AsNoTracking()
-            .Include(ticket => ticket.Comentarios
-                .OrderBy(comentario => comentario.ComentadoEm)
-                .ThenBy(comentario => EF.Property<int>(comentario, "Id")));
+        var consulta =
+            from ticket in contexto.Tickets.AsNoTracking()
+            where ticket.Id == id
+            join solicitante in contexto.Usuarios on ticket.SolicitanteId equals solicitante.Id
+            join atendente in contexto.Usuarios on ticket.ResponsavelId equals (Guid?)atendente.Id into atendentes
+            from responsavel in atendentes.DefaultIfEmpty()
+            select new TicketResponse(
+                ticket.Id,
+                ticket.Titulo,
+                ticket.Descricao,
+                ticket.Prioridade,
+                ticket.Modulo,
+                ticket.Status,
+                new PessoaResponse(solicitante.Id, solicitante.Nome),
+                responsavel == null ? null : new PessoaResponse(responsavel.Id, responsavel.Nome),
+                ticket.AbertoEm,
+                ticket.Prazo,
+                ticket.ResolvidoEm,
+                Ticket.EstaAtrasado(ticket.Status, ticket.Prazo, agora),
+                (from comentario in ticket.Comentarios
+                 join autor in contexto.Usuarios on comentario.AutorId equals autor.Id
+                 orderby comentario.ComentadoEm, EF.Property<int>(comentario, "Id")
+                 select new ComentarioResponse(
+                     new PessoaResponse(autor.Id, autor.Nome),
+                     comentario.Texto,
+                     comentario.ComentadoEm)).ToList());
 
-        var ticket = await BuscarAsync(consulta, id, cancellationToken);
-
-        return CriarResposta(ticket, relogio.GetUtcNow());
+        return await consulta.SingleOrDefaultAsync(cancellationToken) ?? throw ChamadoNaoEncontrado();
     }
 
     public async Task AlterarStatusAsync(int id, AlterarStatusRequest request, CancellationToken cancellationToken)
     {
-        var ticket = await BuscarAsync(contexto.Tickets, id, cancellationToken);
+        var ticket = await BuscarAsync(id, cancellationToken);
 
         ticket.AlterarStatus(request.Status!.Value, relogio.GetUtcNow());
 
@@ -85,7 +131,7 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
 
     public async Task AssumirAsync(int id, CancellationToken cancellationToken)
     {
-        var ticket = await BuscarAsync(contexto.Tickets, id, cancellationToken);
+        var ticket = await BuscarAsync(id, cancellationToken);
 
         ticket.Assumir(usuarioAtual.Id);
 
@@ -96,58 +142,22 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
         int id, ComentarRequest request, CancellationToken cancellationToken)
     {
         // Os comentários que já existem não são carregados porque nenhuma regra depende deles.
-        var ticket = await BuscarAsync(contexto.Tickets, id, cancellationToken);
+        var ticket = await BuscarAsync(id, cancellationToken);
 
         var comentario = ticket.Comentar(usuarioAtual.Id, request.Texto!, relogio.GetUtcNow());
 
         await contexto.SaveChangesAsync(cancellationToken);
 
-        return CriarComentario(comentario);
+        return new ComentarioResponse(CriarPessoaAtual(), comentario.Texto, comentario.ComentadoEm);
     }
 
-    // Recebe a consulta porque quem vai alterar precisa do chamado rastreado pelo EF Core, e quem só lê, não.
-    private static async Task<Ticket> BuscarAsync(
-        IQueryable<Ticket> consulta, int id, CancellationToken cancellationToken) =>
-        await consulta.SingleOrDefaultAsync(ticket => ticket.Id == id, cancellationToken)
-            ?? throw new NaoEncontradoException("Chamado não encontrado.");
+    // Para quem vai alterar: o chamado vem rastreado pelo EF Core, que por isso sabe o que gravar.
+    private async Task<Ticket> BuscarAsync(int id, CancellationToken cancellationToken) =>
+        await contexto.Tickets.SingleOrDefaultAsync(ticket => ticket.Id == id, cancellationToken)
+            ?? throw ChamadoNaoEncontrado();
 
-    // Os comentários saem na ordem em que chegam: quem os busca já os traz ordenados.
-    private TicketResponse CriarResposta(Ticket ticket, DateTimeOffset agora)
-    {
-        var comentarios = ticket.Comentarios.Select(CriarComentario).ToList();
+    private static NaoEncontradoException ChamadoNaoEncontrado() => new("Chamado não encontrado.");
 
-        return new TicketResponse(
-            ticket.Id,
-            ticket.Titulo,
-            ticket.Descricao,
-            ticket.Prioridade,
-            ticket.Modulo,
-            ticket.Status,
-            Solicitante: CriarPessoa(ticket.SolicitanteId),
-            Responsavel: CriarResponsavel(ticket),
-            ticket.AbertoEm,
-            ticket.Prazo,
-            ticket.ResolvidoEm,
-            ticket.EstaAtrasado(agora),
-            comentarios);
-    }
-
-    private TicketResumoResponse CriarResumo(Ticket ticket, DateTimeOffset agora) => new(
-        ticket.Id,
-        ticket.Titulo,
-        ticket.Status,
-        ticket.Prioridade,
-        Solicitante: CriarPessoa(ticket.SolicitanteId),
-        Responsavel: CriarResponsavel(ticket),
-        ticket.Prazo,
-        ticket.EstaAtrasado(agora));
-
-    private ComentarioResponse CriarComentario(Comentario comentario) =>
-        new(CriarPessoa(comentario.AutorId), comentario.Texto, comentario.ComentadoEm);
-
-    private PessoaResponse? CriarResponsavel(Ticket ticket) =>
-        ticket.ResponsavelId is null ? null : CriarPessoa(ticket.ResponsavelId.Value);
-
-    // Provisório: enquanto não há cadastro, o único nome conhecido é o do usuário atual.
-    private PessoaResponse CriarPessoa(Guid id) => new(id, usuarioAtual.Nome);
+    // Só para quem acabou de abrir ou comentar, que é sempre o usuário atual: ler o nome do banco seria uma consulta à toa.
+    private PessoaResponse CriarPessoaAtual() => new(usuarioAtual.Id, usuarioAtual.Nome);
 }

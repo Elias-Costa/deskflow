@@ -166,6 +166,12 @@ public sealed class Ticket
     // No instante exato do prazo ainda não há atraso, por isso a comparação é estrita (RN-02).
     public bool EstaAtrasado(DateTimeOffset agora)
     {
-        return agora > Prazo && Status is not (StatusTicket.Resolvido or StatusTicket.Fechado);
+        return EstaAtrasado(Status, Prazo, agora);
+    }
+
+    // Recebe só o que a regra usa, para que uma consulta calcule o atraso sem carregar o chamado inteiro (RNF-08).
+    public static bool EstaAtrasado(StatusTicket status, DateTimeOffset prazo, DateTimeOffset agora)
+    {
+        return agora > prazo && status is not (StatusTicket.Resolvido or StatusTicket.Fechado);
     }
 }

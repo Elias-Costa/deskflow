@@ -1,4 +1,5 @@
 using DeskFlow.Domain.Tickets;
+using DeskFlow.Domain.Usuarios;
 using Microsoft.EntityFrameworkCore;
 
 namespace DeskFlow.Application.Common;
@@ -8,6 +9,8 @@ public interface IAppDbContext
 {
     // O comentário não aparece de propósito: por ele, daria para comentar sem passar pelas regras do chamado (RN-06).
     DbSet<Ticket> Tickets { get; }
+
+    DbSet<Usuario> Usuarios { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 }
