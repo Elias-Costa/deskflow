@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using DeskFlow.Application.Tickets;
 using DeskFlow.Domain.Tickets;
 using DeskFlow.Infrastructure.Persistence;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DeskFlow.IntegrationTests;
 
@@ -69,6 +71,35 @@ public class ConviteParaPesquisaTests
     }
 
     [Fact]
+    public async Task Falha_do_tratador_vai_para_o_log_e_o_chamado_continua_resolvido()
+    {
+        var log = new LogDeTeste();
+        var tratador = new TratadorQueFalha();
+        await using var api = await ApiDeTeste.CriarAsync();
+        await using var apiComFalha = api.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<ILoggerProvider>(log);
+                services.AddSingleton<ITratadorDeTicketResolvido>(tratador);
+            }));
+        using var cliente = apiComFalha.CreateClient();
+        await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
+        await AssumirAsync(cliente, 1);
+
+        var resposta = await AlterarStatusAsync(cliente, 1, "Resolvido");
+
+        Assert.Equal(HttpStatusCode.NoContent, resposta.StatusCode);
+
+        var chamado = await cliente.GetFromJsonAsync<JsonElement>("/api/tickets/1");
+        Assert.Equal("Resolvido", chamado.GetProperty("status").GetString());
+
+        // Uma vez só, como erro: se a exceção também saísse do interceptor, o tratamento de erros da API a registraria de novo.
+        Assert.Same(tratador.Excecao, Assert.Single(log.Erros));
+        var registro = Assert.Single(log.Mensagens, mensagem => mensagem.Contains(tratador.Excecao.Message));
+        Assert.Contains("chamado 1 ", registro);
+    }
+
+    [Fact]
     public async Task Fechar_um_chamado_resolvido_nao_registra_outro_convite()
     {
         var log = new LogDeTeste();
@@ -111,7 +142,7 @@ public class ConviteParaPesquisaTests
         var tratador = new TratadorQueLeOChamado(api.Conexao);
         var opcoes = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlServer(api.Conexao)
-            .AddInterceptors(new PublicarEventosInterceptor(tratador))
+            .AddInterceptors(new PublicarEventosInterceptor(tratador, NullLogger<PublicarEventosInterceptor>.Instance))
             .Options;
         await using var contexto = new AppDbContext(opcoes);
         var chamado = await contexto.Tickets.SingleAsync();
