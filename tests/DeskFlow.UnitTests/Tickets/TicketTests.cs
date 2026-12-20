@@ -366,6 +366,36 @@ public class TicketTests
         Assert.True(ticket.EstaAtrasado(reabertoEm));
     }
 
+    // A resposta esperada vai escrita em cada caso porque comparar só as formas entre si deixaria passar um erro comum a todas.
+    [Theory]
+    [InlineData(StatusTicket.Aberto, -1, false)]
+    [InlineData(StatusTicket.Aberto, 0, false)]
+    [InlineData(StatusTicket.Aberto, 1, true)]
+    [InlineData(StatusTicket.EmAtendimento, -1, false)]
+    [InlineData(StatusTicket.EmAtendimento, 0, false)]
+    [InlineData(StatusTicket.EmAtendimento, 1, true)]
+    [InlineData(StatusTicket.AguardandoCliente, -1, false)]
+    [InlineData(StatusTicket.AguardandoCliente, 0, false)]
+    [InlineData(StatusTicket.AguardandoCliente, 1, true)]
+    [InlineData(StatusTicket.Resolvido, -1, false)]
+    [InlineData(StatusTicket.Resolvido, 0, false)]
+    [InlineData(StatusTicket.Resolvido, 1, false)]
+    [InlineData(StatusTicket.Fechado, -1, false)]
+    [InlineData(StatusTicket.Fechado, 0, false)]
+    [InlineData(StatusTicket.Fechado, 1, false)]
+    public void As_formas_da_regra_do_atraso_dao_a_mesma_resposta(
+        StatusTicket status, int segundosDepoisDoPrazo, bool atrasado)
+    {
+        var ticket = ChamadoEm(status);
+        var agora = ticket.Prazo.AddSeconds(segundosDepoisDoPrazo);
+
+        var passaNoFiltro = Ticket.AtrasadosEm(agora).Compile();
+
+        Assert.Equal(atrasado, ticket.EstaAtrasado(agora));
+        Assert.Equal(atrasado, Ticket.EstaAtrasado(ticket.Status, ticket.Prazo, agora));
+        Assert.Equal(atrasado, passaNoFiltro(ticket));
+    }
+
     [Fact]
     public void Comentario_guarda_o_autor_o_texto_e_a_data()
     {

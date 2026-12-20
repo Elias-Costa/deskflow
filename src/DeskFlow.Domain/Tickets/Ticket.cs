@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using DeskFlow.Domain.Common;
 
 namespace DeskFlow.Domain.Tickets;
@@ -173,5 +174,14 @@ public sealed class Ticket
     public static bool EstaAtrasado(StatusTicket status, DateTimeOffset prazo, DateTimeOffset agora)
     {
         return agora > prazo && status is not (StatusTicket.Resolvido or StatusTicket.Fechado);
+    }
+
+    // A mesma regra de EstaAtrasado, e as duas precisam mudar juntas (RN-02). Existe porque um filtro roda no banco, e o
+    // EF Core só traduz para SQL uma Expression, e não um método. O "is not" de cima não é aceito dentro de uma.
+    public static Expression<Func<Ticket, bool>> AtrasadosEm(DateTimeOffset agora)
+    {
+        return ticket => agora > ticket.Prazo
+            && ticket.Status != StatusTicket.Resolvido
+            && ticket.Status != StatusTicket.Fechado;
     }
 }

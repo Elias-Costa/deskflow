@@ -44,11 +44,12 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
         StatusTicket? status,
         Prioridade? prioridade,
         Modulo? modulo,
+        bool somenteAtrasados,
         int pagina,
         int tamanhoPagina,
         CancellationToken cancellationToken)
     {
-        // Lido uma vez só, para que o atraso de todos os itens fale do mesmo instante.
+        // Lido uma vez só, para que o filtro e o atraso de todos os itens falem do mesmo instante.
         var agora = relogio.GetUtcNow();
 
         var filtrados = contexto.Tickets.AsNoTracking();
@@ -66,6 +67,11 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
         if (modulo is not null)
         {
             filtrados = filtrados.Where(ticket => ticket.Modulo == modulo);
+        }
+
+        if (somenteAtrasados)
+        {
+            filtrados = filtrados.Where(Ticket.AtrasadosEm(agora));
         }
 
         // Conta a mesma consulta que traz os itens: com outra, o total falaria de chamados que a lista não mostra.

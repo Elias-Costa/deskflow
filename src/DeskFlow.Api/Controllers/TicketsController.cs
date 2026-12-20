@@ -25,12 +25,14 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
         [ModelBinder<EnumPeloNomeModelBinder<StatusTicket>>] StatusTicket? status = null,
         [ModelBinder<EnumPeloNomeModelBinder<Prioridade>>] Prioridade? prioridade = null,
         [ModelBinder<EnumPeloNomeModelBinder<Modulo>>] Modulo? modulo = null,
+        bool? somenteAtrasados = null,
         [Range(1, int.MaxValue, ErrorMessage = "A página deve ser maior que zero.")] int pagina = 1,
         [Range(1, 100, ErrorMessage = "O tamanho da página deve ser de 1 a 100.")] int tamanhoPagina = 20,
         CancellationToken cancellationToken = default)
     {
+        // Anulável só para que "?somenteAtrasados=", sem valor, não filtre, como os outros filtros. Com bool, seria 400.
         return Ok(await tickets.ListarAsync(
-            status, prioridade, modulo, pagina, tamanhoPagina, cancellationToken));
+            status, prioridade, modulo, somenteAtrasados ?? false, pagina, tamanhoPagina, cancellationToken));
     }
 
     [HttpGet("{id:int}")]

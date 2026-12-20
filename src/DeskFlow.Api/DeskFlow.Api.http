@@ -17,6 +17,9 @@ GET {{api}}/api/tickets?pagina=1&tamanhoPagina=20
 ### Filtrar
 GET {{api}}/api/tickets?status=Aberto&prioridade=Alta&modulo=Fiscal
 
+### Filtrar os atrasados
+GET {{api}}/api/tickets?somenteAtrasados=true
+
 ### Ver o detalhe
 GET {{api}}/api/tickets/1
 

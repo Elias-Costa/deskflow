@@ -103,6 +103,8 @@ namespace DeskFlow.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Modulo");
 
+                    b.HasIndex("Prazo");
+
                     b.HasIndex("ResponsavelId");
 
                     b.HasIndex("SolicitanteId");

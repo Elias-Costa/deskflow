@@ -221,6 +221,24 @@ public class ListarTicketsTests
     }
 
     [Theory]
+    [InlineData("?somenteAtrasados=true", new[] { 1, 2 })]
+    [InlineData("?somenteAtrasados=true&modulo=Fiscal", new[] { 1 })]
+    [InlineData("?somenteAtrasados=true&status=Resolvido", new int[0])]
+    [InlineData("?somenteAtrasados=false", new[] { 5, 1, 2, 3, 4 })]
+    [InlineData("?somenteAtrasados=", new[] { 5, 1, 2, 3, 4 })]
+    public async Task Somente_atrasados_traz_so_quem_passou_do_prazo_sem_resolucao(string parametros, int[] numeros)
+    {
+        await using var api = await ApiDeTeste.CriarAsync();
+        using var cliente = api.CreateClient();
+        await AbrirChamadosComESemAtrasoAsync(api, cliente);
+
+        var lista = await ListarAsync(cliente, parametros);
+
+        Assert.Equal(numeros, LerNumeros(lista));
+        Assert.Equal(numeros.Length, lista.GetProperty("total").GetInt32());
+    }
+
+    [Theory]
     [InlineData("?pagina=0", "pagina", PaginaInvalida)]
     [InlineData("?tamanhoPagina=0", "tamanhoPagina", TamanhoInvalido)]
     [InlineData("?tamanhoPagina=101", "tamanhoPagina", TamanhoInvalido)]
@@ -233,6 +251,7 @@ public class ListarTicketsTests
     [InlineData("?prioridade=Alta&prioridade=Baixa", "prioridade", ValorInvalido)]
     [InlineData("?status=Aberto,EmAtendimento", "status", ValorInvalido)]
     [InlineData("?modulo=Compras", "modulo", ValorInvalido)]
+    [InlineData("?somenteAtrasados=abc", "somenteAtrasados", ValorInvalido)]
     public async Task Parametro_invalido_devolve_400_com_o_nome_do_campo(string parametros, string campo, string mensagem)
     {
         await using var api = await ApiDeTeste.CriarAsync();
@@ -263,6 +282,27 @@ public class ListarTicketsTests
 
             Assert.Equal(HttpStatusCode.NoContent, resposta.StatusCode);
         }
+    }
+
+    // No fim, 1 e 2 estão atrasados. Os outros escapam cada um por um motivo: 3 foi resolvido, 4 ainda tem prazo e 5 está no
+    // instante exato do prazo.
+    private static async Task AbrirChamadosComESemAtrasoAsync(ApiDeTeste api, HttpClient cliente)
+    {
+        await AbrirAsync(cliente, "Alta", "Fiscal");
+        await AbrirAsync(cliente, "Alta", "Estoque");
+        await AbrirAsync(cliente, "Alta", "Fiscal");
+        await AbrirAsync(cliente, "Baixa", "Fiscal");
+
+        var assumir = await cliente.PostAsync("/api/tickets/3/assumir", content: null);
+        var resolver = await cliente.PatchAsJsonAsync("/api/tickets/3/status", new { status = "Resolvido" });
+
+        Assert.Equal(HttpStatusCode.NoContent, assumir.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, resolver.StatusCode);
+
+        // A prioridade Alta vence em 8 horas, e a Crítica, em 4: aberto 4 horas antes do fim, o chamado 5 vence justo nele.
+        api.Relogio.Avancar(TimeSpan.FromHours(4) + TimeSpan.FromSeconds(1));
+        await AbrirAsync(cliente, "Critica", "Fiscal");
+        api.Relogio.Avancar(TimeSpan.FromHours(4));
     }
 
     private static Task AbrirAsync(HttpClient cliente, string prioridade, string modulo = "Fiscal") =>
