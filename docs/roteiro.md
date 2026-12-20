@@ -34,11 +34,13 @@ desenvolvimento criado antes do passo 4.2 precisa ser recriado com `docker compo
 `/scalar/v1`. Os testes de integração sobem um SQL Server próprio e exigem o Docker aberto. Eles e os unitários rodam no GitHub
 Actions a cada push. O `dotnet-ef` do projeto se instala com `dotnet tool restore`.
 
-Ainda não há tela, e o cadastro aceita `Ana <ana@empresa.com>`, que a RN-08 proíbe (D44). A Entrega 5 está dividida em sete
-passos, nenhum começado. Requisitos na versão 1.4 e cinquenta e sete decisões confirmadas em [decisoes.md](decisoes.md). Nada
-bloqueia o próximo passo.
+Ainda não há tela, e o cadastro aceita `Ana <ana@empresa.com>`, que a RN-08 proíbe (D44). Da Entrega 5, dividida em sete
+passos, o primeiro está pronto: o `Email` existe no `Domain`, só nasce por `Email.Criar`, que normaliza e recusa o texto
+inválido com `DomainException`, e responde por `Email.EhValido` sem exceção. Ninguém o usa ainda, e a normalização existe nele e
+em `Usuario.NormalizarEmail`. Requisitos na versão 1.4 e cinquenta e sete decisões confirmadas em [decisoes.md](decisoes.md).
+Nada bloqueia o próximo passo.
 
-**Próximo passo:** o 5.1, criar o `Email`.
+**Próximo passo:** o 5.2, recusar o e-mail inválido no cadastro.
 
 ## Entregas
 
@@ -664,7 +666,7 @@ entrega não cria rota nem migration: o e-mail continua a mesma coluna, e o even
 
 | # | Passo | Status |
 |---|---|---|
-| 5.1 | Criar o `Email` | `PENDENTE` |
+| 5.1 | Criar o `Email` | `PRONTO` |
 | 5.2 | Recusar o e-mail inválido no cadastro | `PENDENTE` |
 | 5.3 | Guardar o `Email` no `Usuario` | `PENDENTE` |
 | 5.4 | Registrar o evento da resolução | `PENDENTE` |
