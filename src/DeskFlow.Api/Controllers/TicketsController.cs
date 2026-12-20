@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using DeskFlow.Api.ModelBinding;
 using DeskFlow.Application.Tickets;
+using DeskFlow.Domain.Tickets;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeskFlow.Api.Controllers;
@@ -20,11 +22,15 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<ListaDeTicketsResponse>> Listar(
+        [ModelBinder<EnumPeloNomeModelBinder<StatusTicket>>] StatusTicket? status = null,
+        [ModelBinder<EnumPeloNomeModelBinder<Prioridade>>] Prioridade? prioridade = null,
+        [ModelBinder<EnumPeloNomeModelBinder<Modulo>>] Modulo? modulo = null,
         [Range(1, int.MaxValue, ErrorMessage = "A página deve ser maior que zero.")] int pagina = 1,
         [Range(1, 100, ErrorMessage = "O tamanho da página deve ser de 1 a 100.")] int tamanhoPagina = 20,
         CancellationToken cancellationToken = default)
     {
-        return Ok(await tickets.ListarAsync(pagina, tamanhoPagina, cancellationToken));
+        return Ok(await tickets.ListarAsync(
+            status, prioridade, modulo, pagina, tamanhoPagina, cancellationToken));
     }
 
     [HttpGet("{id:int}")]

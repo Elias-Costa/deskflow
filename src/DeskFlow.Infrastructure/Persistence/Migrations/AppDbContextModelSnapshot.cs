@@ -101,9 +101,16 @@ namespace DeskFlow.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Modulo");
+
                     b.HasIndex("ResponsavelId");
 
                     b.HasIndex("SolicitanteId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("Prioridade", "Prazo")
+                        .IsDescending(true, false);
 
                     b.ToTable("Tickets");
                 });

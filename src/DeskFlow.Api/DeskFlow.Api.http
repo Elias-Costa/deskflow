@@ -14,6 +14,9 @@ Content-Type: application/json
 ### Listar
 GET {{api}}/api/tickets?pagina=1&tamanhoPagina=20
 
+### Filtrar
+GET {{api}}/api/tickets?status=Aberto&prioridade=Alta&modulo=Fiscal
+
 ### Ver o detalhe
 GET {{api}}/api/tickets/1
 

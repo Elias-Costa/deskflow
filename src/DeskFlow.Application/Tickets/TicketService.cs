@@ -41,12 +41,35 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
     }
 
     public async Task<ListaDeTicketsResponse> ListarAsync(
-        int pagina, int tamanhoPagina, CancellationToken cancellationToken)
+        StatusTicket? status,
+        Prioridade? prioridade,
+        Modulo? modulo,
+        int pagina,
+        int tamanhoPagina,
+        CancellationToken cancellationToken)
     {
         // Lido uma vez só, para que o atraso de todos os itens fale do mesmo instante.
         var agora = relogio.GetUtcNow();
 
-        var total = await contexto.Tickets.CountAsync(cancellationToken);
+        var filtrados = contexto.Tickets.AsNoTracking();
+
+        if (status is not null)
+        {
+            filtrados = filtrados.Where(ticket => ticket.Status == status);
+        }
+
+        if (prioridade is not null)
+        {
+            filtrados = filtrados.Where(ticket => ticket.Prioridade == prioridade);
+        }
+
+        if (modulo is not null)
+        {
+            filtrados = filtrados.Where(ticket => ticket.Modulo == modulo);
+        }
+
+        // Conta a mesma consulta que traz os itens: com outra, o total falaria de chamados que a lista não mostra.
+        var total = await filtrados.CountAsync(cancellationToken);
         var totalPaginas = (int)Math.Ceiling(total / (double)tamanhoPagina);
 
         // Depois da última página, a conta do Skip nem é feita: com um número enorme ela estouraria o int, ficaria
@@ -60,7 +83,7 @@ public sealed class TicketService(IAppDbContext contexto, IUsuarioAtual usuarioA
         // O número desempata: sem ele, chamados com a mesma prioridade e o mesmo prazo poderiam trocar de lugar entre
         // uma página e outra, e um item apareceria duas vezes ou nenhuma (RF-04).
         var consulta =
-            from ticket in contexto.Tickets.AsNoTracking()
+            from ticket in filtrados
             join solicitante in contexto.Usuarios on ticket.SolicitanteId equals solicitante.Id
             join atendente in contexto.Usuarios on ticket.ResponsavelId equals (Guid?)atendente.Id into atendentes
             from responsavel in atendentes.DefaultIfEmpty()

@@ -63,7 +63,7 @@ public class ListarTicketsTests
         // Com três dias entre as aberturas, o prazo mais próximo é o da prioridade menor: a ordem por prazo daria o contrário.
         foreach (var prioridade in new[] { "Baixa", "Media", "Alta", "Critica" })
         {
-            await AbrirComPrioridadeAsync(cliente, prioridade);
+            await AbrirAsync(cliente, prioridade);
             api.Relogio.Avancar(TimeSpan.FromDays(3));
         }
 
@@ -177,11 +177,62 @@ public class ListarTicketsTests
     }
 
     [Theory]
+    [InlineData("?status=EmAtendimento", new[] { 1, 3, 4 })]
+    [InlineData("?prioridade=Alta", new[] { 1, 2, 3 })]
+    [InlineData("?modulo=Fiscal", new[] { 1, 2, 4 })]
+    [InlineData("?status=EmAtendimento&prioridade=Alta&modulo=Fiscal", new[] { 1 })]
+    public async Task Cada_filtro_vale_sozinho_e_junto_com_os_outros(string parametros, int[] numeros)
+    {
+        await using var api = await ApiDeTeste.CriarAsync();
+        using var cliente = api.CreateClient();
+        await AbrirChamadosVariadosAsync(cliente);
+
+        var lista = await ListarAsync(cliente, parametros);
+
+        Assert.Equal(numeros, LerNumeros(lista));
+    }
+
+    [Fact]
+    public async Task Os_totais_contam_so_o_que_passou_pelo_filtro()
+    {
+        await using var api = await ApiDeTeste.CriarAsync();
+        using var cliente = api.CreateClient();
+        await AbrirChamadosVariadosAsync(cliente);
+
+        var lista = await ListarAsync(cliente, "?prioridade=Alta&modulo=Fiscal&pagina=2&tamanhoPagina=1");
+
+        Assert.Equal([2], LerNumeros(lista));
+        AssertPaginacao(lista, total: 2, pagina: 2, tamanhoPagina: 1, totalPaginas: 2);
+    }
+
+    [Theory]
+    [InlineData("?status=")]
+    [InlineData("?prioridade=")]
+    [InlineData("?modulo=")]
+    public async Task Filtro_vazio_nao_filtra(string parametros)
+    {
+        await using var api = await ApiDeTeste.CriarAsync();
+        using var cliente = api.CreateClient();
+        await AbrirChamadosVariadosAsync(cliente);
+
+        var lista = await ListarAsync(cliente, parametros);
+
+        Assert.Equal([1, 2, 3, 4], LerNumeros(lista));
+    }
+
+    [Theory]
     [InlineData("?pagina=0", "pagina", PaginaInvalida)]
     [InlineData("?tamanhoPagina=0", "tamanhoPagina", TamanhoInvalido)]
     [InlineData("?tamanhoPagina=101", "tamanhoPagina", TamanhoInvalido)]
     [InlineData("?pagina=abc", "pagina", ValorInvalido)]
     [InlineData("?pagina=", "pagina", ValorInvalido)]
+    [InlineData("?prioridade=alta", "prioridade", ValorInvalido)]
+    [InlineData("?prioridade=2", "prioridade", ValorInvalido)]
+    [InlineData("?prioridade=99", "prioridade", ValorInvalido)]
+    [InlineData("?prioridade=Baixa,Media", "prioridade", ValorInvalido)]
+    [InlineData("?prioridade=Alta&prioridade=Baixa", "prioridade", ValorInvalido)]
+    [InlineData("?status=Aberto,EmAtendimento", "status", ValorInvalido)]
+    [InlineData("?modulo=Compras", "modulo", ValorInvalido)]
     public async Task Parametro_invalido_devolve_400_com_o_nome_do_campo(string parametros, string campo, string mensagem)
     {
         await using var api = await ApiDeTeste.CriarAsync();
@@ -198,13 +249,29 @@ public class ListarTicketsTests
         Assert.Equal([mensagem], erro.Value);
     }
 
-    private static Task AbrirComPrioridadeAsync(HttpClient cliente, string prioridade) =>
+    // O chamado 1 passa pelos três filtros, e cada um dos outros falha em um só: ignorar qualquer filtro mudaria a resposta.
+    private static async Task AbrirChamadosVariadosAsync(HttpClient cliente)
+    {
+        await AbrirAsync(cliente, "Alta", "Fiscal");
+        await AbrirAsync(cliente, "Alta", "Fiscal");
+        await AbrirAsync(cliente, "Alta", "Estoque");
+        await AbrirAsync(cliente, "Baixa", "Fiscal");
+
+        foreach (var numero in new[] { 1, 3, 4 })
+        {
+            var resposta = await cliente.PostAsync($"/api/tickets/{numero}/assumir", content: null);
+
+            Assert.Equal(HttpStatusCode.NoContent, resposta.StatusCode);
+        }
+    }
+
+    private static Task AbrirAsync(HttpClient cliente, string prioridade, string modulo = "Fiscal") =>
         ChamadoDeTeste.AbrirAsync(cliente, new
         {
             titulo = "Nota fiscal rejeitada",
             descricao = "A venda de sementes não gera a nota.",
             prioridade,
-            modulo = "Fiscal",
+            modulo,
         });
 
     private static async Task AbrirVariosAsync(HttpClient cliente, int quantidade)

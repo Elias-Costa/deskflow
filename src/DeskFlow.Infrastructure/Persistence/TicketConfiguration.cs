@@ -17,6 +17,12 @@ public sealed class TicketConfiguration : IEntityTypeConfiguration<Ticket>
         builder.Property(ticket => ticket.Status).HasConversion<string>().HasMaxLength(30);
         builder.Property(ticket => ticket.Modulo).HasConversion<string>().HasMaxLength(30);
 
+        // Um por filtro da lista (RNF-11). O da prioridade inclui o prazo, na ordem da lista: quem filtra por prioridade já
+        // recebe os chamados ordenados, e o banco não precisa ordená-los de novo (RF-04).
+        builder.HasIndex(ticket => ticket.Status);
+        builder.HasIndex(ticket => ticket.Modulo);
+        builder.HasIndex(ticket => new { ticket.Prioridade, ticket.Prazo }).IsDescending(true, false);
+
         // O padrão das chaves obrigatórias é a exclusão em cascata. Ela abriria dois caminhos do usuário até o comentário,
         // direto e pelo chamado, e o SQL Server recusa criar tabelas assim. Como nada é excluído, Restrict não atrapalha.
         builder.HasOne<Usuario>()
