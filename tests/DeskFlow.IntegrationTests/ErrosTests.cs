@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using DeskFlow.Application.Painel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -31,7 +32,7 @@ public class ErrosTests
         await using var api = await CriarApiQueFalhaAsync(new LogDeTeste());
         using var cliente = api.CreateClient();
 
-        var resposta = await cliente.PostAsJsonAsync("/api/tickets", ChamadoDeTeste.Pedido);
+        var resposta = await cliente.GetAsync("/api/painel");
 
         Assert.Equal(HttpStatusCode.InternalServerError, resposta.StatusCode);
         Assert.Equal("application/problem+json", resposta.Content.Headers.ContentType?.MediaType);
@@ -41,7 +42,7 @@ public class ErrosTests
         Assert.Equal("Ocorreu um erro inesperado. Tente novamente mais tarde.", problema?.Detail);
 
         var corpo = await resposta.Content.ReadAsStringAsync();
-        Assert.DoesNotContain(RelogioQuebrado.Mensagem, corpo);
+        Assert.DoesNotContain(PainelQuebrado.Mensagem, corpo);
         Assert.DoesNotContain(nameof(InvalidOperationException), corpo);
     }
 
@@ -52,10 +53,10 @@ public class ErrosTests
         await using var api = await CriarApiQueFalhaAsync(log);
         using var cliente = api.CreateClient();
 
-        await cliente.PostAsJsonAsync("/api/tickets", ChamadoDeTeste.Pedido);
+        await cliente.GetAsync("/api/painel");
 
         var erro = Assert.Single(log.Erros);
-        Assert.Equal(RelogioQuebrado.Mensagem, erro.Message);
+        Assert.Equal(PainelQuebrado.Mensagem, erro.Message);
     }
 
     [Fact]
@@ -90,7 +91,7 @@ public class ErrosTests
         (await ApiDeTeste.CriarAsync()).WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
-                services.AddSingleton<TimeProvider>(new RelogioQuebrado());
+                services.AddScoped<IPainelConsulta, PainelQuebrado>();
                 services.AddSingleton<ILoggerProvider>(log);
             }));
 }

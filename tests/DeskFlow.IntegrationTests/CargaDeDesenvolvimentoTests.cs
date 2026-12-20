@@ -1,4 +1,3 @@
-using DeskFlow.Api.Usuarios;
 using DeskFlow.Domain.Tickets;
 using DeskFlow.Domain.Usuarios;
 using DeskFlow.Infrastructure.Persistence;
@@ -23,12 +22,6 @@ public class CargaDeDesenvolvimentoTests
         Assert.Equal(
             [Perfil.Cliente, Perfil.Agente, Perfil.Admin],
             usuarios.Select(usuario => usuario.Perfil).Order());
-
-        // Os chamados abertos pela API apontam para o usuário fixo, então ele precisa existir no banco com o mesmo Id.
-        var usuarioFixo = new UsuarioFixo();
-        var agente = usuarios.Single(usuario => usuario.Perfil == Perfil.Agente);
-        Assert.Equal(usuarioFixo.Id, agente.Id);
-        Assert.Equal(usuarioFixo.Nome, agente.Nome);
     }
 
     [Fact]

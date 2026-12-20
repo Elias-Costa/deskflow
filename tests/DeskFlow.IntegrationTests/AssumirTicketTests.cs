@@ -71,6 +71,7 @@ public class AssumirTicketTests
 
         // O relógio anda para que a data da resolução não se confunda com a da abertura.
         api.Relogio.Avancar(TimeSpan.FromHours(2));
+        api.Entrar(cliente, api.Ana);
         await MudarStatusAsync(cliente, "Resolvido");
         var resolvido = await cliente.GetFromJsonAsync<JsonElement>("/api/tickets/1");
 

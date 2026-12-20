@@ -1,4 +1,6 @@
+using System.Text;
 using System.Text.Json;
+using DeskFlow.Api.Documentacao;
 using DeskFlow.Api.Erros;
 using DeskFlow.Api.Json;
 using DeskFlow.Api.Usuarios;
@@ -10,10 +12,12 @@ using DeskFlow.Domain.Tickets;
 using DeskFlow.Domain.Usuarios;
 using DeskFlow.Infrastructure.Persistence;
 using DeskFlow.Infrastructure.Seguranca;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 
 const string ValorInvalido = "O valor informado não é válido.";
@@ -56,9 +60,21 @@ builder.Services
 builder.Services.ConfigureHttpJsonOptions(options =>
     AdicionarEnumsPeloNome(options.SerializerOptions));
 
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options =>
+    options.CustomizeProblemDetails = contexto =>
+    {
+        // O 401 de quem não enviou um token válido nasce na autenticação, sem mensagem. O do login incorreto já traz a sua.
+        if (contexto.ProblemDetails.Status == StatusCodes.Status401Unauthorized)
+        {
+            contexto.ProblemDetails.Detail ??= "É preciso entrar no sistema para continuar.";
+        }
+    });
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<TokenNaDocumentacao>();
+    options.AddOperationTransformer<TokenNaDocumentacao>();
+});
 
 builder.Services.AddSingleton(TimeProvider.System);
 
@@ -75,11 +91,18 @@ builder.Services.AddOptions<JwtOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+
+// Fora do AddJwtBearer porque a chave e o relógio são serviços, e ele não os recebe.
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>, TimeProvider>(ConfigurarValidacaoDoToken);
+
 // Um só de cada para a API inteira porque não guardam nada da requisição.
 builder.Services.AddSingleton<IHashDeSenha, HashDeSenha>();
 builder.Services.AddSingleton<IGeradorDeToken, GeradorDeToken>();
 
-builder.Services.AddScoped<IUsuarioAtual, UsuarioFixo>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IUsuarioAtual, UsuarioDoToken>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<TicketService>();
 builder.Services.AddScoped<IPainelConsulta, PainelConsulta>();
@@ -95,6 +118,10 @@ app.Services.GetRequiredService<IStartupValidator>().Validate();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
+// Sem estas duas linhas, o ASP.NET Core faria a mesma coisa antes do UseStatusCodePages, e o 401 sairia sem corpo.
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapControllers();
 
 if (app.Environment.IsDevelopment())
@@ -108,7 +135,7 @@ if (app.Environment.IsDevelopment())
     var hashDeSenha = escopo.ServiceProvider.GetRequiredService<IHashDeSenha>();
     var relogio = escopo.ServiceProvider.GetRequiredService<TimeProvider>();
 
-    await CargaDeDesenvolvimento.PrepararAsync(contexto, new UsuarioFixo().Id, hashDeSenha, relogio);
+    await CargaDeDesenvolvimento.PrepararAsync(contexto, hashDeSenha, relogio);
 }
 
 await app.RunAsync();
@@ -119,6 +146,32 @@ static void AdicionarEnumsPeloNome(JsonSerializerOptions opcoes)
     opcoes.Converters.Add(new EnumPeloNomeConverter<Modulo>());
     opcoes.Converters.Add(new EnumPeloNomeConverter<StatusTicket>());
     opcoes.Converters.Add(new EnumPeloNomeConverter<Perfil>());
+}
+
+static void ConfigurarValidacaoDoToken(
+    JwtBearerOptions options, IOptions<JwtOptions> opcoesDoToken, TimeProvider relogio)
+{
+    var jwt = opcoesDoToken.Value;
+
+    // Mantém os nomes que o token traz, como "sub". O padrão é trocá-los por outros, mais antigos.
+    options.MapInboundClaims = false;
+
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidIssuer = jwt.Emissor,
+        ValidAudience = jwt.Audiencia,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Chave)),
+
+        // A conferência da biblioteca usa o relógio da máquina (RNF-03) e tolera 5 minutos além das 2 horas (RNF-14). Esta a
+        // substitui por inteiro, e por isso olha também o início. Faltando uma das datas, a comparação é falsa e o token
+        // é recusado.
+        LifetimeValidator = (inicio, fim, _, _) =>
+        {
+            var agora = relogio.GetUtcNow().UtcDateTime;
+
+            return inicio <= agora && agora < fim;
+        },
+    };
 }
 
 // O texto do .NET para o JSON que não pode ser lido está em inglês e mostra o nome da classe que receberia os dados.

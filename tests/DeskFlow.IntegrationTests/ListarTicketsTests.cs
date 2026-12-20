@@ -43,6 +43,7 @@ public class ListarTicketsTests
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
         api.Relogio.Avancar(TimeSpan.FromHours(8));
+        api.Entrar(cliente, api.Ana);
         var noPrazo = await ListarAsync(cliente);
 
         api.Relogio.Avancar(TimeSpan.FromSeconds(1));
@@ -63,6 +64,7 @@ public class ListarTicketsTests
         {
             await AbrirAsync(cliente, prioridade);
             api.Relogio.Avancar(TimeSpan.FromDays(3));
+            api.Entrar(cliente, api.Ana);
         }
 
         var lista = await ListarAsync(cliente);
@@ -83,6 +85,7 @@ public class ListarTicketsTests
         {
             await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
             api.Relogio.Avancar(TimeSpan.FromHours(-1));
+            api.Entrar(cliente, api.Ana);
         }
 
         var lista = await ListarAsync(cliente);
@@ -353,8 +356,10 @@ public class ListarTicketsTests
 
         // A prioridade Alta vence em 8 horas, e a Crítica, em 4: aberto 4 horas antes do fim, o chamado 5 vence justo nele.
         api.Relogio.Avancar(TimeSpan.FromHours(4) + TimeSpan.FromSeconds(1));
+        api.Entrar(cliente, api.Ana);
         await AbrirAsync(cliente, "Critica", "Fiscal");
         api.Relogio.Avancar(TimeSpan.FromHours(4));
+        api.Entrar(cliente, api.Ana);
     }
 
     // "Nota" está no título do 1 e só na descrição do 2. O % e o _ estão só no 3: se valessem como curinga, trariam todos.

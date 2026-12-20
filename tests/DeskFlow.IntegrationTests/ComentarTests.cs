@@ -60,6 +60,7 @@ public class ComentarTests
         api.Relogio.Avancar(TimeSpan.FromHours(1));
         await ComentarAsync(cliente, "Qual é o número da nota?");
         api.Relogio.Avancar(TimeSpan.FromHours(1));
+        api.Entrar(cliente, api.Ana);
         await ComentarAsync(cliente, "É a nota 1234.");
 
         var chamado = await cliente.GetFromJsonAsync<JsonElement>("/api/tickets/1");

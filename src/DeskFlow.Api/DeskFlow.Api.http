@@ -10,7 +10,8 @@ Content-Type: application/json
   "senha": "Exemplo@123"
 }
 
-### Entrar
+### Entrar. Execute primeiro: as requisições de chamado e de painel usam o token desta resposta.
+# @name entrar
 POST {{api}}/api/auth/login
 Content-Type: application/json
 
@@ -21,6 +22,7 @@ Content-Type: application/json
 
 ### Abrir chamado
 POST {{api}}/api/tickets
+Authorization: Bearer {{entrar.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -32,24 +34,31 @@ Content-Type: application/json
 
 ### Listar
 GET {{api}}/api/tickets?pagina=1&tamanhoPagina=20
+Authorization: Bearer {{entrar.response.body.$.token}}
 
 ### Filtrar
 GET {{api}}/api/tickets?status=Aberto&prioridade=Alta&modulo=Fiscal
+Authorization: Bearer {{entrar.response.body.$.token}}
 
 ### Filtrar os atrasados
 GET {{api}}/api/tickets?somenteAtrasados=true
+Authorization: Bearer {{entrar.response.body.$.token}}
 
 ### Buscar no título e na descrição
 GET {{api}}/api/tickets?busca=nota
+Authorization: Bearer {{entrar.response.body.$.token}}
 
 ### Ver o detalhe
 GET {{api}}/api/tickets/1
+Authorization: Bearer {{entrar.response.body.$.token}}
 
 ### Assumir
 POST {{api}}/api/tickets/1/assumir
+Authorization: Bearer {{entrar.response.body.$.token}}
 
 ### Comentar
 POST {{api}}/api/tickets/1/comentarios
+Authorization: Bearer {{entrar.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -58,6 +67,7 @@ Content-Type: application/json
 
 ### Mudar o status
 PATCH {{api}}/api/tickets/1/status
+Authorization: Bearer {{entrar.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -66,3 +76,4 @@ Content-Type: application/json
 
 ### Ver o painel
 GET {{api}}/api/painel
+Authorization: Bearer {{entrar.response.body.$.token}}

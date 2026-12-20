@@ -43,6 +43,7 @@ public class DetalharTicketTests
         await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
         api.Relogio.Avancar(TimeSpan.FromHours(8));
+        api.Entrar(cliente, api.Ana);
         var noPrazo = await cliente.GetFromJsonAsync<JsonElement>("/api/tickets/1");
 
         api.Relogio.Avancar(TimeSpan.FromSeconds(1));

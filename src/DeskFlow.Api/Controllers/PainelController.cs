@@ -1,9 +1,11 @@
 using DeskFlow.Application.Painel;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeskFlow.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/painel")]
 public sealed class PainelController(IPainelConsulta painel) : ControllerBase
 {

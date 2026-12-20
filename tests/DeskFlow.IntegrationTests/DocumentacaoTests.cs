@@ -60,6 +60,37 @@ public class DocumentacaoTests
         Assert.False(respostas.TryGetProperty("200", out _));
     }
 
+    // É por aqui que o Scalar sabe em quais rotas enviar o token.
+    [Fact]
+    public async Task A_descricao_pede_o_token_nas_rotas_de_chamado_e_no_painel_e_nao_no_acesso()
+    {
+        var descricao = await LerDescricaoAsync();
+
+        var esquema = descricao.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer");
+        Assert.Equal("http", esquema.GetProperty("type").GetString());
+        Assert.Equal("bearer", esquema.GetProperty("scheme").GetString());
+
+        var rotas = descricao.GetProperty("paths").EnumerateObject().ToList();
+        var comToken = rotas.Where(rota => rota.Value.EnumerateObject().All(PedeToken)).Select(rota => rota.Name);
+        var semToken = rotas.Where(rota => !rota.Value.EnumerateObject().Any(PedeToken)).Select(rota => rota.Name);
+
+        Assert.Equal(
+            [
+                "/api/painel",
+                "/api/tickets",
+                "/api/tickets/{id}",
+                "/api/tickets/{id}/assumir",
+                "/api/tickets/{id}/comentarios",
+                "/api/tickets/{id}/status",
+            ],
+            comToken.Order(StringComparer.Ordinal));
+        Assert.Equal(["/api/auth/login", "/api/auth/registrar"], semToken.Order(StringComparer.Ordinal));
+    }
+
+    private static bool PedeToken(JsonProperty operacao) =>
+        operacao.Value.TryGetProperty("security", out var seguranca)
+            && seguranca.EnumerateArray().Any(exigencia => exigencia.TryGetProperty("Bearer", out _));
+
     private static async Task<JsonElement> LerDescricaoAsync()
     {
         await using var api = await CriarApiAsync("Development");

@@ -2,11 +2,13 @@ using System.ComponentModel.DataAnnotations;
 using DeskFlow.Api.ModelBinding;
 using DeskFlow.Application.Tickets;
 using DeskFlow.Domain.Tickets;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeskFlow.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/tickets")]
 public sealed class TicketsController(TicketService tickets) : ControllerBase
 {
