@@ -13,11 +13,11 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 20/12/2026:** as Entregas 1 a 4 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
-reabertura e comentários) e o usuário com perfil. A API cadastra, entra, abre, lista, detalha, assume, muda o status, comenta e
-mostra o painel, nas rotas da seção 4 dos requisitos. A lista tem filtros por status, prioridade, módulo e atraso, busca no
-título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em `ProblemDetails`: 400, 401, 403, 404, 409, 413,
-422 e 500.
+**Em 20/12/2026:** as Entregas 1 a 5 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
+reabertura e comentários), o usuário com perfil e o e-mail como objeto de valor. A API cadastra, entra, abre, lista, detalha,
+assume, muda o status, comenta e mostra o painel, nas rotas da seção 4 dos requisitos. A lista tem filtros por status,
+prioridade, módulo e atraso, busca no título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em
+`ProblemDetails`: 400, 401, 403, 404, 409, 413, 422 e 500.
 
 Só o login e o cadastro são públicos. Os dois devolvem o nome, o perfil e o token de 2 horas, que as outras rotas exigem e de
 onde o `UsuarioDoToken` lê quem é a pessoa. O cadastro cria sempre um Cliente, e a senha é guardada só como hash. Assumir, mudar
@@ -34,21 +34,20 @@ desenvolvimento criado antes do passo 4.2 precisa ser recriado com `docker compo
 `/scalar/v1`. Os testes de integração sobem um SQL Server próprio e exigem o Docker aberto. Eles e os unitários rodam no GitHub
 Actions a cada push. O `dotnet-ef` do projeto se instala com `dotnet tool restore`.
 
-Ainda não há tela. Da Entrega 5, dividida em sete passos, os seis primeiros estão prontos. O `Email` existe no `Domain`, só
-nasce por `Email.Criar`, que normaliza e recusa o texto inválido com `DomainException`, e responde por `Email.EhValido` sem
-exceção. O cadastro pergunta a ele pelo `[EmailValido]` e recusa `Ana <ana@empresa.com>` com 400 no campo `email` (D51), com uma
-mensagem por erro. O `Usuario` guarda o e-mail como `Email`, que `Usuario.Criar` recebe já criado (D54), e a conversão do
-mapeamento passa pelo `Email.Criar` também na leitura (D53). No login, um texto de formato inválido recebe o mesmo 401 de um
-e-mail que não existe. Resolver um chamado acrescenta ao `Ticket` um `TicketResolvido`, com o número e o momento da resolução,
-numa lista somente leitura que `LimparEventos` esvazia, e o mapeamento ignora a lista. Depois que o banco confirma a gravação, o
-`PublicarEventosInterceptor`, um `SaveChangesInterceptor` registrado no `AddDbContext` do `Program.cs` (D55), limpa a lista e
-entrega cada evento ao `ITratadorDeTicketResolvido` (D56). O único tratador, `ConviteParaPesquisaNoLog`, registra no log o
-convite para a pesquisa de satisfação, com o número do chamado e a data da resolução. A carga de desenvolvimento descarta os
-eventos dos exemplos (D57). Uma falha do tratador vai para o log como erro, com o número do chamado, e não sai do interceptor: a
-resolução responde 204, e o convite que falhou se perde, sem nova tentativa.
-Requisitos na versão 1.4 e cinquenta e sete decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+O `Email` só nasce por `Email.Criar`, que tira os espaços das pontas, põe em minúsculas e recusa com `DomainException` o texto
+que não é só o endereço ou passa de 200 caracteres. `Email.EhValido` dá a mesma resposta sem exceção. O cadastro pergunta a ele
+pelo `[EmailValido]` e recusa `Ana <ana@empresa.com>` com 400 no campo `email` (D51). No login, um texto de formato inválido
+recebe o mesmo 401 de um e-mail que não existe. O `Usuario` guarda o `Email`, e a conversão do mapeamento passa pelo
+`Email.Criar` também na leitura (D53). Resolver um chamado registra nele um `TicketResolvido`. Depois que o banco confirma a
+gravação, o `PublicarEventosInterceptor`, registrado no `AddDbContext` do `Program.cs` (D55), limpa a lista e entrega cada evento
+ao `ConviteParaPesquisaNoLog`, que registra no log o convite para a pesquisa de satisfação, com o número do chamado e a data da
+resolução. Se o tratador falha, a falha vai para o log como erro, a resolução responde 204, e o convite se perde, sem nova
+tentativa. A carga de desenvolvimento descarta os eventos dos exemplos (D57).
 
-**Próximo passo:** o 5.7, fechar a entrega.
+Ainda não há tela. Requisitos na versão 1.4 e cinquenta e sete decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia
+o próximo passo.
+
+**Próximo passo:** quebrar a Entrega 6, front: acesso, em passos que caibam num commit cada.
 
 ## Entregas
 
@@ -60,7 +59,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 2. API em memória | `PRONTO` em 19/12/2026 | Banco, login (usuário fixo provisório), painel |
 | 3. Banco | `PRONTO` em 20/12/2026 | Dapper, login, `rowversion` |
 | 4. Acesso | `PRONTO` em 20/12/2026 | Gestão de perfis, refresh token |
-| 5. Domínio rico | `EM ANDAMENTO` | E-mail de verdade, outbox |
+| 5. Domínio rico | `PRONTO` em 20/12/2026 | E-mail de verdade, outbox |
 | 6. Front: acesso | `PENDENTE` | Telas de chamado |
 | 7. Front: telas | `PENDENTE` | Gestão de perfis |
 | 8. Dapper e documentação | `PENDENTE` | Dapper fora do painel |
@@ -680,7 +679,7 @@ entrega não cria rota nem migration: o e-mail continua a mesma coluna, e o even
 | 5.4 | Registrar o evento da resolução | `PRONTO` |
 | 5.5 | Tratar o evento depois de salvar | `PRONTO` |
 | 5.6 | Manter a resolução quando o tratador falha | `PRONTO` |
-| 5.7 | Fechar a entrega | `PENDENTE` |
+| 5.7 | Fechar a entrega | `PRONTO` |
 
 ### 5.1 Criar o `Email`
 

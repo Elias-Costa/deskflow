@@ -126,7 +126,7 @@ Todo chamado começa **Aberto**. Só estas oito mudanças são permitidas:
 
 Uma pessoa cria a própria conta com nome, e-mail e senha.
 
-- [ ] Nome: obrigatório, até 100 caracteres. Senha: de 8 a 100 caracteres. E-mail: RN-08.
+- [x] Nome: obrigatório, até 100 caracteres. Senha: de 8 a 100 caracteres. E-mail: RN-08.
 - [ ] Cadastro válido devolve o token, o nome e o perfil, e a pessoa já entra no sistema.
 - [x] E-mail já usado devolve 409.
 
@@ -195,10 +195,10 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 
 ### RF-10: avisar sobre a resolução · Bônus
 
-- [ ] Resolver um chamado dispara o evento de domínio `TicketResolvido`.
-- [ ] Nesta versão, o tratador só registra no log o convite para a pesquisa de satisfação. Não há envio de e-mail.
-- [ ] O evento só é tratado depois que a resolução foi salva.
-- [ ] Se o tratador falhar, o chamado continua resolvido, a API responde normalmente e a falha vai para o log.
+- [x] Resolver um chamado dispara o evento de domínio `TicketResolvido`.
+- [x] Nesta versão, o tratador só registra no log o convite para a pesquisa de satisfação. Não há envio de e-mail.
+- [x] O evento só é tratado depois que a resolução foi salva.
+- [x] Se o tratador falhar, o chamado continua resolvido, a API responde normalmente e a falha vai para o log.
 
 ### RF-11: gerenciar perfis · Bônus
 
