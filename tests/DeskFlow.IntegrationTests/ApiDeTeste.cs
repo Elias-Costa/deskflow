@@ -12,6 +12,9 @@ public sealed class ApiDeTeste(string conexao) : WebApplicationFactory<Program>
 {
     public static readonly DateTimeOffset Agora = new(2026, 1, 5, 9, 0, 0, TimeSpan.Zero);
 
+    // Não protege nada: só existe para a API iniciar sem os user-secrets, que o CI não tem.
+    public const string ChaveDoToken = "chave-so-de-teste-com-mais-de-32-caracteres";
+
     public string Conexao { get; } = conexao;
 
     public RelogioDeTeste Relogio { get; } = new(Agora);
@@ -31,6 +34,7 @@ public sealed class ApiDeTeste(string conexao) : WebApplicationFactory<Program>
         // entrariam no banco de cada teste.
         builder.UseEnvironment("Testes");
         builder.UseSetting("ConnectionStrings:Default", Conexao);
+        builder.UseSetting("Jwt:Chave", ChaveDoToken);
 
         // Roda depois do Program.cs, e entre dois registros do mesmo tipo vale o último.
         builder.ConfigureTestServices(services =>

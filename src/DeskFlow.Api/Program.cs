@@ -12,6 +12,7 @@ using DeskFlow.Infrastructure.Seguranca;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 
 const string ValorInvalido = "O valor informado não é válido.";
@@ -67,14 +68,25 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // contextos, e o que um alterasse não seria gravado pelo outro.
 builder.Services.AddScoped<IAppDbContext>(servicos => servicos.GetRequiredService<AppDbContext>());
 
-// Um só para a API inteira porque não guarda nada da requisição.
+// Sem o ValidateOnStart, a configuração só seria conferida no primeiro uso, e a API iniciaria sem a chave (RNF-15).
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection("Jwt"))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+// Um só de cada para a API inteira porque não guardam nada da requisição.
 builder.Services.AddSingleton<IHashDeSenha, HashDeSenha>();
+builder.Services.AddSingleton<IGeradorDeToken, GeradorDeToken>();
 
 builder.Services.AddScoped<IUsuarioAtual, UsuarioFixo>();
 builder.Services.AddScoped<TicketService>();
 builder.Services.AddScoped<IPainelConsulta, PainelConsulta>();
 
 var app = builder.Build();
+
+// O RunAsync já confere o que o ValidateOnStart registrou, mas só depois da carga de desenvolvimento. Aqui, quem esqueceu a
+// chave vê esse erro antes de a API mexer no banco.
+app.Services.GetRequiredService<IStartupValidator>().Validate();
 
 // O AddProblemDetails e o AddExceptionHandler só registram o que usar. Quem age, na exceção e na rota inexistente,
 // são estes dois.

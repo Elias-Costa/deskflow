@@ -10,5 +10,6 @@ public static class ApiComBanco
     public static WebApplicationFactory<Program> Criar(string ambiente, string conexao) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
             .UseEnvironment(ambiente)
-            .UseSetting("ConnectionStrings:Default", conexao));
+            .UseSetting("ConnectionStrings:Default", conexao)
+            .UseSetting("Jwt:Chave", ApiDeTeste.ChaveDoToken));
 }

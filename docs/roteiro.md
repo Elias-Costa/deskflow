@@ -19,20 +19,22 @@ mostra o painel, nas rotas da seção 4 dos requisitos e sempre em nome de um us
 prioridade, módulo e atraso, busca no título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em
 `ProblemDetails`: 400, 404, 413, 422 e 500.
 
-Os dados ficam no SQL Server 2022, que sobe com `docker compose up -d db` e a senha no `.env`. A connection string `Default`
-vem dos user-secrets, e o esquema, de cinco migrations. Ao iniciar em `Development`, a API aplica as migrations e, num banco
-vazio, cria um usuário de cada perfil e 14 chamados de exemplo: por isso, rodá-la exige o banco no ar. A documentação fica em
-`/scalar/v1`. Os testes de integração sobem um SQL Server próprio e exigem o Docker aberto. Eles e os unitários rodam no
-GitHub Actions a cada push. O `dotnet-ef` do projeto se instala com `dotnet tool restore`.
+Os dados ficam no SQL Server 2022, que sobe com `docker compose up -d db` e a senha no `.env`. A connection string `Default` e
+a chave do token, `Jwt:Chave`, vêm dos user-secrets, e o esquema, de cinco migrations. Ao iniciar em `Development`, a API aplica
+as migrations e, num banco vazio, cria um usuário de cada perfil e 14 chamados de exemplo: por isso, rodá-la exige o banco no
+ar. Sem a chave, ela não inicia em nenhum ambiente. A documentação fica em `/scalar/v1`. Os testes de integração sobem um SQL
+Server próprio e exigem o Docker aberto. Eles e os unitários rodam no GitHub Actions a cada push. O `dotnet-ef` do projeto se
+instala com `dotnet tool restore`.
 
-Ainda não há login nem tela, e nenhuma rota confere perfil nem visibilidade. Da Entrega 4, dividida em onze passos, os dois
+Ainda não há login nem tela, e nenhuma rota confere perfil nem visibilidade. Da Entrega 4, dividida em onze passos, os três
 primeiros estão prontos. Os testes provam no banco os índices dos filtros, as chaves que apontam para o usuário e o tamanho
 máximo de cada texto que a pessoa digita. O `IHashDeSenha` gera e confere o hash da senha, e os três usuários de exemplo guardam
 o da senha pública `CargaDeDesenvolvimento.SenhaDeExemplo`. Um banco de desenvolvimento criado antes disso precisa ser recriado
-com `docker compose down -v`. Requisitos na versão 1.4 e quarenta e nove decisões confirmadas em [decisoes.md](decisoes.md).
-Nada bloqueia o próximo passo.
+com `docker compose down -v`. O `IGeradorDeToken` gera o token de 2 horas com o Id, o nome e o perfil, mas nenhuma rota o entrega
+nem o exige ainda. Requisitos na versão 1.4 e quarenta e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o
+próximo passo.
 
-**Próximo passo:** o 4.3, gerar o token.
+**Próximo passo:** o 4.4, entrar.
 
 ## Entregas
 
@@ -502,7 +504,7 @@ Rota nova ganha um exemplo no arquivo `.http`. Até o 4.9, quem entra ainda vê 
 |---|---|---|
 | 4.1 | Provar os limites do banco | `PRONTO` |
 | 4.2 | Guardar a senha como hash | `PRONTO` |
-| 4.3 | Gerar o token | `PENDENTE` |
+| 4.3 | Gerar o token | `PRONTO` |
 | 4.4 | Entrar | `PENDENTE` |
 | 4.5 | Cadastrar-se | `PENDENTE` |
 | 4.6 | Tirar o usuário fixo dos testes | `PENDENTE` |

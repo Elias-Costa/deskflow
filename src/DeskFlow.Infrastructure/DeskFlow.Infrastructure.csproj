@@ -11,6 +11,11 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.19.2" />
+
+    <!-- Nenhum código daqui usa este pacote. Ele vem com o de cima na versão 10.0.2, que tem uma vulnerabilidade conhecida, e
+         esta linha troca pela corrigida. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
 </Project>
