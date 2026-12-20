@@ -48,5 +48,9 @@ public sealed class TicketConfiguration : IEntityTypeConfiguration<Ticket>
             .HasForeignKey("TicketId")
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Os eventos só existem na memória, até alguém reagir a eles depois de salvar. Sem isto, o EF Core veria na lista uma
+        // tabela, e o evento não tem chave.
+        builder.Ignore(ticket => ticket.Eventos);
     }
 }

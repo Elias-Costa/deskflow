@@ -27,6 +27,7 @@ public sealed class Ticket
     };
 
     private readonly List<Comentario> _comentarios = [];
+    private readonly List<TicketResolvido> _eventos = [];
 
     private Ticket(
         string titulo,
@@ -62,6 +63,10 @@ public sealed class Ticket
 
     // Sem AsReadOnly, uma conversão para List devolveria a lista original e permitiria apagar comentários (RN-06).
     public IReadOnlyCollection<Comentario> Comentarios => _comentarios.AsReadOnly();
+
+    // O chamado só registra o que aconteceu, e quem reage fica de fora dele (RF-10). Somente leitura pelo mesmo motivo dos
+    // comentários: um evento acrescentado por fora anunciaria uma resolução que não aconteceu.
+    public IReadOnlyCollection<TicketResolvido> Eventos => _eventos.AsReadOnly();
 
     public static Ticket Abrir(
         string titulo,
@@ -134,6 +139,7 @@ public sealed class Ticket
         if (novoStatus == StatusTicket.Resolvido)
         {
             ResolvidoEm = agora;
+            _eventos.Add(new TicketResolvido(Id, agora));
         }
 
         // Fechar não passa por aqui de propósito: só um chamado que volta ao atendimento deixa de ter resolução (RN-05).
@@ -161,6 +167,12 @@ public sealed class Ticket
         _comentarios.Add(comentario);
 
         return comentario;
+    }
+
+    // Quem publica limpa a lista, para que o mesmo evento não seja tratado duas vezes.
+    public void LimparEventos()
+    {
+        _eventos.Clear();
     }
 
     // O atraso é calculado, e não guardado, porque muda com a passagem do tempo, sem ninguém mexer no chamado.

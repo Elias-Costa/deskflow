@@ -307,6 +307,96 @@ public class TicketTests
         Assert.Null(ticket.ResolvidoEm);
     }
 
+    // O número do chamado não é conferido aqui porque quem o gera é o banco, e fora dele o Id vale zero.
+    [Theory]
+    [InlineData(StatusTicket.EmAtendimento)]
+    [InlineData(StatusTicket.AguardandoCliente)]
+    public void Resolver_registra_o_evento_com_o_momento_da_resolucao(StatusTicket origem)
+    {
+        var ticket = ChamadoEm(origem);
+
+        ticket.AlterarStatus(StatusTicket.Resolvido, Agora.AddHours(2));
+
+        var evento = Assert.Single(ticket.Eventos);
+        Assert.Equal(Agora.AddHours(2), evento.ResolvidoEm);
+    }
+
+    [Fact]
+    public void Assumir_nao_registra_evento()
+    {
+        var ticket = ChamadoEm(StatusTicket.Aberto);
+
+        ticket.Assumir(AtendenteId);
+
+        Assert.Empty(ticket.Eventos);
+    }
+
+    // Os chamados que partem de Resolvido já trazem o evento da resolução, por isso a conferência é pela quantidade.
+    [Theory]
+    [InlineData(StatusTicket.Aberto, StatusTicket.Fechado)]
+    [InlineData(StatusTicket.EmAtendimento, StatusTicket.AguardandoCliente)]
+    [InlineData(StatusTicket.AguardandoCliente, StatusTicket.EmAtendimento)]
+    [InlineData(StatusTicket.Resolvido, StatusTicket.EmAtendimento)]
+    [InlineData(StatusTicket.Resolvido, StatusTicket.Fechado)]
+    public void Mudanca_que_nao_resolve_nao_registra_evento(StatusTicket origem, StatusTicket destino)
+    {
+        var ticket = ChamadoEm(origem);
+        var eventosAntes = ticket.Eventos.Count;
+
+        ticket.AlterarStatus(destino, Agora.AddHours(1));
+
+        Assert.Equal(eventosAntes, ticket.Eventos.Count);
+    }
+
+    [Theory]
+    [InlineData(StatusTicket.Aberto)]
+    [InlineData(StatusTicket.Resolvido)]
+    [InlineData(StatusTicket.Fechado)]
+    public void Resolucao_recusada_nao_registra_evento(StatusTicket origem)
+    {
+        var ticket = ChamadoEm(origem);
+        var eventosAntes = ticket.Eventos.Count;
+
+        Assert.Throws<DomainException>(() => ticket.AlterarStatus(StatusTicket.Resolvido, Agora.AddHours(1)));
+
+        Assert.Equal(eventosAntes, ticket.Eventos.Count);
+    }
+
+    [Fact]
+    public void Resolver_de_novo_depois_de_reabrir_registra_outro_evento()
+    {
+        var ticket = ChamadoEm(StatusTicket.EmAtendimento);
+
+        ticket.AlterarStatus(StatusTicket.Resolvido, Agora.AddHours(1));
+        ticket.AlterarStatus(StatusTicket.EmAtendimento, Agora.AddHours(2));
+        ticket.AlterarStatus(StatusTicket.Resolvido, Agora.AddHours(3));
+
+        Assert.Equal([Agora.AddHours(1), Agora.AddHours(3)], ticket.Eventos.Select(evento => evento.ResolvidoEm));
+    }
+
+    [Fact]
+    public void Limpar_os_eventos_esvazia_a_lista()
+    {
+        var ticket = ChamadoEm(StatusTicket.EmAtendimento);
+        ticket.AlterarStatus(StatusTicket.Resolvido, Agora.AddHours(1));
+
+        ticket.LimparEventos();
+
+        Assert.Empty(ticket.Eventos);
+    }
+
+    // A conversão imita quem tenta contornar o tipo somente leitura para registrar uma resolução que não aconteceu.
+    [Fact]
+    public void Nao_permite_acrescentar_evento_pela_lista()
+    {
+        var ticket = ChamadoEm(StatusTicket.EmAtendimento);
+        var lista = Assert.IsAssignableFrom<ICollection<TicketResolvido>>(ticket.Eventos);
+
+        Assert.Throws<NotSupportedException>(() => lista.Add(new TicketResolvido(ticket.Id, Agora)));
+
+        Assert.Empty(ticket.Eventos);
+    }
+
     [Fact]
     public void Chamado_nao_esta_atrasado_antes_do_prazo()
     {
