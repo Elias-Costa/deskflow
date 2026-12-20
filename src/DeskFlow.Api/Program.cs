@@ -8,6 +8,7 @@ using DeskFlow.Application.Tickets;
 using DeskFlow.Application.Usuarios;
 using DeskFlow.Domain.Tickets;
 using DeskFlow.Infrastructure.Persistence;
+using DeskFlow.Infrastructure.Seguranca;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
@@ -66,6 +67,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // contextos, e o que um alterasse não seria gravado pelo outro.
 builder.Services.AddScoped<IAppDbContext>(servicos => servicos.GetRequiredService<AppDbContext>());
 
+// Um só para a API inteira porque não guarda nada da requisição.
+builder.Services.AddSingleton<IHashDeSenha, HashDeSenha>();
+
 builder.Services.AddScoped<IUsuarioAtual, UsuarioFixo>();
 builder.Services.AddScoped<TicketService>();
 builder.Services.AddScoped<IPainelConsulta, PainelConsulta>();
@@ -87,9 +91,10 @@ if (app.Environment.IsDevelopment())
     // O contexto é criado por requisição, e aqui ainda não há nenhuma: o escopo faz o papel dela.
     await using var escopo = app.Services.CreateAsyncScope();
     var contexto = escopo.ServiceProvider.GetRequiredService<AppDbContext>();
+    var hashDeSenha = escopo.ServiceProvider.GetRequiredService<IHashDeSenha>();
     var relogio = escopo.ServiceProvider.GetRequiredService<TimeProvider>();
 
-    await CargaDeDesenvolvimento.PrepararAsync(contexto, new UsuarioFixo().Id, relogio);
+    await CargaDeDesenvolvimento.PrepararAsync(contexto, new UsuarioFixo().Id, hashDeSenha, relogio);
 }
 
 await app.RunAsync();

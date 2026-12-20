@@ -25,12 +25,14 @@ vazio, cria um usuário de cada perfil e 14 chamados de exemplo: por isso, rodá
 `/scalar/v1`. Os testes de integração sobem um SQL Server próprio e exigem o Docker aberto. Eles e os unitários rodam no
 GitHub Actions a cada push. O `dotnet-ef` do projeto se instala com `dotnet tool restore`.
 
-Ainda não há login nem tela, e nenhuma rota confere perfil nem visibilidade. Da Entrega 4, dividida em onze passos, o primeiro
-está pronto: os testes provam no banco os índices dos filtros, as chaves que apontam para o usuário e o tamanho máximo de cada
-texto que a pessoa digita. Requisitos na versão 1.4 e quarenta e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada
-bloqueia o próximo passo.
+Ainda não há login nem tela, e nenhuma rota confere perfil nem visibilidade. Da Entrega 4, dividida em onze passos, os dois
+primeiros estão prontos. Os testes provam no banco os índices dos filtros, as chaves que apontam para o usuário e o tamanho
+máximo de cada texto que a pessoa digita. O `IHashDeSenha` gera e confere o hash da senha, e os três usuários de exemplo guardam
+o da senha pública `CargaDeDesenvolvimento.SenhaDeExemplo`. Um banco de desenvolvimento criado antes disso precisa ser recriado
+com `docker compose down -v`. Requisitos na versão 1.4 e quarenta e nove decisões confirmadas em [decisoes.md](decisoes.md).
+Nada bloqueia o próximo passo.
 
-**Próximo passo:** o 4.2, guardar a senha como hash.
+**Próximo passo:** o 4.3, gerar o token.
 
 ## Entregas
 
@@ -499,7 +501,7 @@ Rota nova ganha um exemplo no arquivo `.http`. Até o 4.9, quem entra ainda vê 
 | # | Passo | Status |
 |---|---|---|
 | 4.1 | Provar os limites do banco | `PRONTO` |
-| 4.2 | Guardar a senha como hash | `PENDENTE` |
+| 4.2 | Guardar a senha como hash | `PRONTO` |
 | 4.3 | Gerar o token | `PENDENTE` |
 | 4.4 | Entrar | `PENDENTE` |
 | 4.5 | Cadastrar-se | `PENDENTE` |

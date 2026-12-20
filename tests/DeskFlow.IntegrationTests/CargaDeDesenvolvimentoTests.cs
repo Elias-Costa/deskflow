@@ -1,6 +1,8 @@
 using DeskFlow.Api.Usuarios;
 using DeskFlow.Domain.Tickets;
 using DeskFlow.Domain.Usuarios;
+using DeskFlow.Infrastructure.Persistence;
+using DeskFlow.Infrastructure.Seguranca;
 using Microsoft.EntityFrameworkCore;
 
 namespace DeskFlow.IntegrationTests;
@@ -27,6 +29,23 @@ public class CargaDeDesenvolvimentoTests
         var agente = usuarios.Single(usuario => usuario.Perfil == Perfil.Agente);
         Assert.Equal(usuarioFixo.Id, agente.Id);
         Assert.Equal(usuarioFixo.Nome, agente.Nome);
+    }
+
+    [Fact]
+    public async Task O_hash_de_cada_usuario_de_exemplo_confere_com_a_senha_de_exemplo()
+    {
+        var conexao = await SqlServerDeTeste.ReservarBancoAsync();
+
+        await SubirApiAsync("Development", conexao);
+
+        await using var contexto = SqlServerDeTeste.CriarContexto(conexao);
+        var hashes = await contexto.Usuarios.Select(usuario => usuario.SenhaHash).ToListAsync();
+        var hashDeSenha = new HashDeSenha();
+
+        Assert.Equal(3, hashes.Count);
+        Assert.All(
+            hashes,
+            hash => Assert.True(hashDeSenha.Conferir(CargaDeDesenvolvimento.SenhaDeExemplo, hash)));
     }
 
     [Fact]
