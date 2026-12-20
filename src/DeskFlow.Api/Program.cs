@@ -78,9 +78,15 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
+
+    // O contexto é criado por requisição, e aqui ainda não há nenhuma: o escopo faz o papel dela.
+    await using var escopo = app.Services.CreateAsyncScope();
+    var contexto = escopo.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    await CargaDeDesenvolvimento.PrepararAsync(contexto, new UsuarioFixo().Id);
 }
 
-app.Run();
+await app.RunAsync();
 
 static void AdicionarEnumsPeloNome(JsonSerializerOptions opcoes)
 {

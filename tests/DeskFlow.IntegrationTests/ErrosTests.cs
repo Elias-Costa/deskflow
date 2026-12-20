@@ -13,7 +13,7 @@ public class ErrosTests
     [Fact]
     public async Task Rota_inexistente_devolve_404_em_problem_details()
     {
-        await using var api = new WebApplicationFactory<Program>();
+        await using var api = new ApiDeTeste();
         using var cliente = api.CreateClient();
 
         var resposta = await cliente.GetAsync("/api/rota-que-nao-existe");
@@ -62,7 +62,7 @@ public class ErrosTests
     public async Task Corpo_acima_do_limite_devolve_413_e_nao_aparece_como_erro_no_log()
     {
         var log = new LogDeTeste();
-        await using var api = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        await using var api = new ApiDeTeste().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services.AddSingleton<ILoggerProvider>(log)));
 
         // Quem aplica o limite é o Kestrel, e o servidor em memória dos testes passaria qualquer tamanho.
@@ -87,7 +87,7 @@ public class ErrosTests
     }
 
     private static WebApplicationFactory<Program> CriarApiQueFalha(LogDeTeste log) =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        new ApiDeTeste().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(new RelogioQuebrado());

@@ -14,6 +14,10 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        // O padrão seria Development, em que a API lê os user-secrets e prepara o banco ao iniciar: os testes mexeriam no
+        // banco de desenvolvimento de quem os roda.
+        builder.UseEnvironment("Testes");
+
         // Roda depois do Program.cs, e entre dois registros do mesmo tipo vale o último.
         builder.ConfigureTestServices(services =>
             services.AddSingleton<TimeProvider>(Relogio));

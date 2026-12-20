@@ -15,14 +15,20 @@ public static class SqlServerDeTeste
     // próprio Testcontainers o remove quando o processo dos testes termina.
     private static readonly Lazy<Task<MsSqlContainer>> Conteiner = new(SubirAsync);
 
-    public static async Task<string> CriarBancoAsync()
+    // Devolve a conexão de um banco que ainda não existe, para o teste em que criá-lo é papel da API.
+    public static async Task<string> ReservarBancoAsync()
     {
         var conteiner = await Conteiner.Value;
 
-        var conexao = new SqlConnectionStringBuilder(conteiner.GetConnectionString())
+        return new SqlConnectionStringBuilder(conteiner.GetConnectionString())
         {
             InitialCatalog = $"DeskFlow_{Guid.NewGuid():N}",
         }.ConnectionString;
+    }
+
+    public static async Task<string> CriarBancoAsync()
+    {
+        var conexao = await ReservarBancoAsync();
 
         await using var contexto = CriarContexto(conexao);
 
@@ -40,6 +46,13 @@ public static class SqlServerDeTeste
         await contexto.Database.MigrateAsync();
 
         return conexao;
+    }
+
+    public static async Task<bool> BancoExisteAsync(string conexao)
+    {
+        await using var contexto = CriarContexto(conexao);
+
+        return await contexto.GetService<IRelationalDatabaseCreator>().ExistsAsync();
     }
 
     public static AppDbContext CriarContexto(string conexao) =>
