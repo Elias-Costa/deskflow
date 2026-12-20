@@ -18,9 +18,9 @@ public class PessoasDoChamadoTests
     {
         await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
-        var solicitante = Usuario.Criar("Bruno Lima", "bruno@empresa.com", "hash-de-exemplo", Perfil.Cliente);
-        var responsavel = Usuario.Criar("Carla Mendes", "carla@empresa.com", "hash-de-exemplo", Perfil.Agente);
-        var autor = Usuario.Criar("Diego Rocha", "diego@empresa.com", "hash-de-exemplo", Perfil.Agente);
+        var solicitante = Usuario.Criar("Bruno Lima", Email.Criar("bruno@empresa.com"), "hash-de-exemplo", Perfil.Cliente);
+        var responsavel = Usuario.Criar("Carla Mendes", Email.Criar("carla@empresa.com"), "hash-de-exemplo", Perfil.Agente);
+        var autor = Usuario.Criar("Diego Rocha", Email.Criar("diego@empresa.com"), "hash-de-exemplo", Perfil.Agente);
         var ticket = AbrirTicket(solicitante.Id);
         ticket.Assumir(responsavel.Id);
         ticket.Comentar(autor.Id, "Qual é o número da nota?", ApiDeTeste.Agora);
@@ -99,7 +99,8 @@ public class PessoasDoChamadoTests
 
     private static List<Usuario> CriarAgentes(int quantidade) =>
         Enumerable.Range(1, quantidade)
-            .Select(i => Usuario.Criar($"Pessoa {i}", $"pessoa{i}@empresa.com", "hash-de-exemplo", Perfil.Agente))
+            .Select(i => Usuario.Criar(
+                $"Pessoa {i}", Email.Criar($"pessoa{i}@empresa.com"), "hash-de-exemplo", Perfil.Agente))
             .ToList();
 
     private static Ticket AbrirEAssumirTicket(Usuario pessoa)

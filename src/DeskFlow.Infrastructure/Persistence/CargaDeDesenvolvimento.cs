@@ -11,10 +11,10 @@ public static class CargaDeDesenvolvimento
     // não protege dado nenhum, então não é um segredo (RNF-15).
     public const string SenhaDeExemplo = "Exemplo@123";
 
-    // Constantes porque é pelo e-mail, que é único, que os chamados acham a pessoa gravada numa subida anterior.
-    private const string EmailDoCliente = "bruno@empresa.com";
-    private const string EmailDaAgente = "ana@empresa.com";
-    private const string EmailDoAdmin = "carla@empresa.com";
+    // Um campo para cada um porque é pelo e-mail, que é único, que os chamados acham a pessoa gravada numa subida anterior.
+    private static readonly Email EmailDoCliente = Email.Criar("bruno@empresa.com");
+    private static readonly Email EmailDaAgente = Email.Criar("ana@empresa.com");
+    private static readonly Email EmailDoAdmin = Email.Criar("carla@empresa.com");
 
     public static async Task PrepararAsync(
         AppDbContext contexto,
@@ -63,7 +63,7 @@ public static class CargaDeDesenvolvimento
     }
 
     private static Task<Guid> BuscarIdAsync(
-        AppDbContext contexto, string email, CancellationToken cancellationToken) =>
+        AppDbContext contexto, Email email, CancellationToken cancellationToken) =>
         contexto.Usuarios
             .Where(usuario => usuario.Email == email)
             .Select(usuario => usuario.Id)

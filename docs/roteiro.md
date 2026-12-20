@@ -34,14 +34,15 @@ desenvolvimento criado antes do passo 4.2 precisa ser recriado com `docker compo
 `/scalar/v1`. Os testes de integração sobem um SQL Server próprio e exigem o Docker aberto. Eles e os unitários rodam no GitHub
 Actions a cada push. O `dotnet-ef` do projeto se instala com `dotnet tool restore`.
 
-Ainda não há tela. Da Entrega 5, dividida em sete passos, os dois primeiros estão prontos. O `Email` existe no `Domain`, só
+Ainda não há tela. Da Entrega 5, dividida em sete passos, os três primeiros estão prontos. O `Email` existe no `Domain`, só
 nasce por `Email.Criar`, que normaliza e recusa o texto inválido com `DomainException`, e responde por `Email.EhValido` sem
 exceção. O cadastro pergunta a ele pelo `[EmailValido]` e recusa `Ana <ana@empresa.com>` com 400 no campo `email` (D51), com uma
-mensagem por erro. O `Usuario` ainda guarda o e-mail como texto, e a normalização existe no `Email` e em
-`Usuario.NormalizarEmail`. Requisitos na versão 1.4 e cinquenta e sete decisões confirmadas em [decisoes.md](decisoes.md). Nada
+mensagem por erro. O `Usuario` guarda o e-mail como `Email`, que `Usuario.Criar` recebe já criado (D54), e a conversão do
+mapeamento passa pelo `Email.Criar` também na leitura (D53). No login, um texto de formato inválido recebe o mesmo 401 de um
+e-mail que não existe. Requisitos na versão 1.4 e cinquenta e sete decisões confirmadas em [decisoes.md](decisoes.md). Nada
 bloqueia o próximo passo.
 
-**Próximo passo:** o 5.3, guardar o `Email` no `Usuario`.
+**Próximo passo:** o 5.4, registrar o evento da resolução.
 
 ## Entregas
 
@@ -669,7 +670,7 @@ entrega não cria rota nem migration: o e-mail continua a mesma coluna, e o even
 |---|---|---|
 | 5.1 | Criar o `Email` | `PRONTO` |
 | 5.2 | Recusar o e-mail inválido no cadastro | `PRONTO` |
-| 5.3 | Guardar o `Email` no `Usuario` | `PENDENTE` |
+| 5.3 | Guardar o `Email` no `Usuario` | `PRONTO` |
 | 5.4 | Registrar o evento da resolução | `PENDENTE` |
 | 5.5 | Tratar o evento depois de salvar | `PENDENTE` |
 | 5.6 | Manter a resolução quando o tratador falha | `PENDENTE` |

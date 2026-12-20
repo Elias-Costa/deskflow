@@ -78,7 +78,7 @@ public sealed class ApiDeTeste(string conexao, Usuario ana) : WebApplicationFact
     // Recebe a conexão porque a Ana é gravada antes de existir uma ApiDeTeste.
     private static async Task<Usuario> GravarUsuarioAsync(string conexao, string nome, string email, Perfil perfil)
     {
-        var usuario = Usuario.Criar(nome, email, "hash-de-exemplo", perfil);
+        var usuario = Usuario.Criar(nome, Email.Criar(email), "hash-de-exemplo", perfil);
 
         await using var contexto = SqlServerDeTeste.CriarContexto(conexao);
 

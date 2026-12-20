@@ -9,7 +9,13 @@ public sealed class AuthService(IAppDbContext contexto, IHashDeSenha hashDeSenha
     public async Task<AcessoResponse> EntrarAsync(EntrarRequest request, CancellationToken cancellationToken)
     {
         // Os campos são anuláveis só para a validação da entrada notar a falta. Aqui, ela já recusou o que veio sem eles.
-        var email = Usuario.NormalizarEmail(request.Email!);
+        // Um texto fora do formato não é o e-mail de ninguém, e recebe a mesma resposta de um e-mail que não existe (RF-02).
+        if (!Email.EhValido(request.Email!))
+        {
+            throw new LoginIncorretoException();
+        }
+
+        var email = Email.Criar(request.Email!);
 
         // O usuário inteiro, com o hash, porque é aqui que a senha é conferida. Nenhuma outra consulta pode lê-lo (RNF-08).
         var usuario = await contexto.Usuarios
@@ -26,7 +32,8 @@ public sealed class AuthService(IAppDbContext contexto, IHashDeSenha hashDeSenha
 
     public async Task<AcessoResponse> CadastrarAsync(CadastrarRequest request, CancellationToken cancellationToken)
     {
-        var email = Usuario.NormalizarEmail(request.Email!);
+        // A validação da entrada já perguntou ao Email se o texto vale, então aqui ele não recusa.
+        var email = Email.Criar(request.Email!);
 
         await RecusarEmailRepetidoAsync(email, cancellationToken);
 
@@ -51,7 +58,7 @@ public sealed class AuthService(IAppDbContext contexto, IHashDeSenha hashDeSenha
         return new AcessoResponse(geradorDeToken.Gerar(usuario), usuario.Nome, usuario.Perfil);
     }
 
-    private async Task RecusarEmailRepetidoAsync(string email, CancellationToken cancellationToken)
+    private async Task RecusarEmailRepetidoAsync(Email email, CancellationToken cancellationToken)
     {
         if (await contexto.Usuarios.AnyAsync(pessoa => pessoa.Email == email, cancellationToken))
         {

@@ -158,7 +158,7 @@ public class GuardarTicketTests
     }
 
     private static Usuario CriarUsuario(string email, Perfil perfil) =>
-        Usuario.Criar("Nome de exemplo", email, "hash-de-exemplo", perfil);
+        Usuario.Criar("Nome de exemplo", Email.Criar(email), "hash-de-exemplo", perfil);
 
     private static Ticket AbrirTicket(
         Guid solicitanteId,

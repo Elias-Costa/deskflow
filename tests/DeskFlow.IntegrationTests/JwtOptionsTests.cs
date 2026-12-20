@@ -44,7 +44,7 @@ public class JwtOptionsTests
 
         var gerador = api.Services.GetRequiredService<IGeradorDeToken>();
         var token = new JsonWebTokenHandler().ReadJsonWebToken(
-            gerador.Gerar(Usuario.Criar("Ana Souza", "ana@empresa.com", "hash-de-exemplo", Perfil.Agente)));
+            gerador.Gerar(Usuario.Criar("Ana Souza", Email.Criar("ana@empresa.com"), "hash-de-exemplo", Perfil.Agente)));
 
         Assert.Equal("deskflow-api", token.Issuer);
         Assert.Equal(["deskflow-web"], token.Audiences);

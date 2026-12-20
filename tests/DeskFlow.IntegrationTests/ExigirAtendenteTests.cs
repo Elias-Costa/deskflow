@@ -148,7 +148,7 @@ public class ExigirAtendenteTests
     [Fact]
     public async Task O_painel_recusa_o_cliente_antes_de_consultar()
     {
-        var bruno = Usuario.Criar("Bruno Lima", "bruno@empresa.com", "hash-de-exemplo", Perfil.Cliente);
+        var bruno = Usuario.Criar("Bruno Lima", Email.Criar("bruno@empresa.com"), "hash-de-exemplo", Perfil.Cliente);
         var painel = new PainelService(new PainelQuebrado(), new UsuarioAtualDeTeste(bruno));
 
         await Assert.ThrowsAsync<AcessoNegadoException>(() => painel.ConsultarAsync(CancellationToken.None));

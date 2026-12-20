@@ -19,7 +19,7 @@ public class GeradorDeTokenTests
     };
 
     private readonly Usuario usuario =
-        Usuario.Criar("Ana Souza", "ana@empresa.com", "hash-de-exemplo", Perfil.Agente);
+        Usuario.Criar("Ana Souza", Email.Criar("ana@empresa.com"), "hash-de-exemplo", Perfil.Agente);
 
     private readonly GeradorDeToken gerador = new(Options.Create(Opcoes), new RelogioDeTeste(Agora));
 
@@ -53,7 +53,7 @@ public class GeradorDeTokenTests
         var token = Ler(gerador.Gerar(usuario));
 
         var valores = token.Claims.Select(claim => claim.Value).ToList();
-        Assert.DoesNotContain(usuario.Email, valores);
+        Assert.DoesNotContain(usuario.Email.Valor, valores);
         Assert.DoesNotContain(usuario.SenhaHash, valores);
     }
 

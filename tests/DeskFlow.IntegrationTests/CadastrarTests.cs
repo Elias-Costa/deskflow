@@ -17,7 +17,7 @@ namespace DeskFlow.IntegrationTests;
 public class CadastrarTests
 {
     private const string Nome = "Diego Rocha";
-    private const string Email = "diego@empresa.com";
+    private const string EmailDoDiego = "diego@empresa.com";
     private const string Senha = "Exemplo@123";
 
     private const string TamanhoDoNome = "O nome deve ter até 100 caracteres.";
@@ -39,7 +39,7 @@ public class CadastrarTests
         // A lista inteira de campos, para que o hash da senha não passe a sair sem ninguém notar (RNF-13).
         Assert.Equal(["nome", "perfil", "token"], acesso.EnumerateObject().Select(campo => campo.Name).Order());
 
-        var usuario = await LerUsuarioAsync(api.Conexao, Email);
+        var usuario = await LerUsuarioAsync(api.Conexao, EmailDoDiego);
         var token = new JsonWebTokenHandler().ReadJsonWebToken(acesso.GetProperty("token").GetString());
         Assert.Equal(usuario.Id.ToString(), token.Subject);
     }
@@ -51,7 +51,7 @@ public class CadastrarTests
         using var cliente = api.CreateClient();
         await CadastrarComSucessoAsync(cliente, CriarPedido());
 
-        var resposta = await EntrarAsync(cliente, Email, Senha);
+        var resposta = await EntrarAsync(cliente, EmailDoDiego, Senha);
 
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
     }
@@ -64,7 +64,7 @@ public class CadastrarTests
 
         await CadastrarComSucessoAsync(cliente, CriarPedido());
 
-        var usuario = await LerUsuarioAsync(api.Conexao, Email);
+        var usuario = await LerUsuarioAsync(api.Conexao, EmailDoDiego);
         Assert.DoesNotContain(Senha, usuario.SenhaHash);
         Assert.True(new HashDeSenha().Conferir(Senha, usuario.SenhaHash));
     }
@@ -82,7 +82,7 @@ public class CadastrarTests
         // Nos três lugares, porque quem decide o que a pessoa pode fazer é o token, e o próximo sai do que está no banco.
         var token = new JsonWebTokenHandler().ReadJsonWebToken(acesso.GetProperty("token").GetString());
         Assert.Equal("Cliente", token.GetClaim("role").Value);
-        Assert.Equal(Perfil.Cliente, (await LerUsuarioAsync(api.Conexao, Email)).Perfil);
+        Assert.Equal(Perfil.Cliente, (await LerUsuarioAsync(api.Conexao, EmailDoDiego)).Perfil);
     }
 
     [Fact]
@@ -95,9 +95,9 @@ public class CadastrarTests
 
         await CadastrarComSucessoAsync(cliente, pedido);
 
-        var usuario = await LerUsuarioAsync(api.Conexao, Email);
+        var usuario = await LerUsuarioAsync(api.Conexao, EmailDoDiego);
         Assert.Equal(Nome, usuario.Nome);
-        Assert.Equal(Email, usuario.Email);
+        Assert.Equal(EmailDoDiego, usuario.Email.Valor);
     }
 
     // Os espaços das pontas não contam para o limite do nome e do e-mail, porque não são guardados.
@@ -185,8 +185,8 @@ public class CadastrarTests
         using var cliente = api.CreateClient();
         await CadastrarComSucessoAsync(cliente, CriarPedido("senha", senha));
 
-        var comEspacos = await EntrarAsync(cliente, Email, senha);
-        var semEspacos = await EntrarAsync(cliente, Email, senha.Trim());
+        var comEspacos = await EntrarAsync(cliente, EmailDoDiego, senha);
+        var semEspacos = await EntrarAsync(cliente, EmailDoDiego, senha.Trim());
 
         Assert.Equal(HttpStatusCode.OK, comEspacos.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, semEspacos.StatusCode);
@@ -224,7 +224,7 @@ public class CadastrarTests
     }
 
     [Theory]
-    [InlineData(Email)]
+    [InlineData(EmailDoDiego)]
     [InlineData("DIEGO@Empresa.com")]
     public async Task Email_ja_cadastrado_devolve_409(string emailRepetido)
     {
@@ -292,15 +292,15 @@ public class CadastrarTests
         var cadastro = await CadastrarComSucessoAsync(cliente, CriarPedido());
         await CadastrarAsync(cliente, CriarPedido());
         await CadastrarAsync(cliente, CriarPedido("senha", senhaCurta));
-        await EntrarAsync(cliente, Email, senhaErrada);
-        var login = await (await EntrarAsync(cliente, Email, Senha)).Content.ReadFromJsonAsync<JsonElement>();
+        await EntrarAsync(cliente, EmailDoDiego, senhaErrada);
+        var login = await (await EntrarAsync(cliente, EmailDoDiego, Senha)).Content.ReadFromJsonAsync<JsonElement>();
 
         string[] segredos =
         [
             Senha,
             senhaCurta,
             senhaErrada,
-            (await LerUsuarioAsync(api.Conexao, Email)).SenhaHash,
+            (await LerUsuarioAsync(api.Conexao, EmailDoDiego)).SenhaHash,
             cadastro.GetProperty("token").GetString()!,
             login.GetProperty("token").GetString()!,
         ];
@@ -315,7 +315,7 @@ public class CadastrarTests
     private static JsonObject CriarPedido() => new()
     {
         ["nome"] = Nome,
-        ["email"] = Email,
+        ["email"] = EmailDoDiego,
         ["senha"] = Senha,
     };
 
@@ -345,8 +345,10 @@ public class CadastrarTests
     private static Task<HttpResponseMessage> EntrarAsync(HttpClient cliente, string email, string senha) =>
         cliente.PostAsJsonAsync("/api/auth/login", new { email, senha });
 
-    private static async Task<Usuario> LerUsuarioAsync(string conexao, string email)
+    private static async Task<Usuario> LerUsuarioAsync(string conexao, string endereco)
     {
+        var email = Email.Criar(endereco);
+
         await using var contexto = SqlServerDeTeste.CriarContexto(conexao);
 
         return await contexto.Usuarios.SingleAsync(usuario => usuario.Email == email);

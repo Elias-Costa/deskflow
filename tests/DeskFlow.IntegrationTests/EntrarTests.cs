@@ -13,7 +13,7 @@ namespace DeskFlow.IntegrationTests;
 
 public class EntrarTests
 {
-    private const string Email = "bruno@empresa.com";
+    private const string EmailDoBruno = "bruno@empresa.com";
     private const string Senha = "Exemplo@123";
 
     [Fact]
@@ -23,7 +23,7 @@ public class EntrarTests
         using var cliente = api.CreateClient();
         var usuario = await GravarUsuarioAsync(api.Conexao);
 
-        var resposta = await EntrarAsync(cliente, Email, Senha);
+        var resposta = await EntrarAsync(cliente, EmailDoBruno, Senha);
 
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
 
@@ -59,13 +59,31 @@ public class EntrarTests
         await GravarUsuarioAsync(api.Conexao);
 
         var emailInexistente = await EntrarAsync(cliente, "ninguem@empresa.com", Senha);
-        var senhaErrada = await EntrarAsync(cliente, Email, "outra-senha");
+        var senhaErrada = await EntrarAsync(cliente, EmailDoBruno, "outra-senha");
 
         await AssertLoginIncorretoAsync(emailInexistente);
         await AssertLoginIncorretoAsync(senhaErrada);
 
         // O corpo inteiro, e não só a mensagem, porque qualquer diferença revelaria se o e-mail existe (RF-02).
         Assert.Equal(await LerCorpoSemTraceIdAsync(emailInexistente), await LerCorpoSemTraceIdAsync(senhaErrada));
+    }
+
+    // Com a senha certa do Bruno, para provar que o formato é recusado antes de procurar a pessoa. O segundo contém o e-mail
+    // dele, e um login que extraísse o endereço o deixaria entrar.
+    [Theory]
+    [InlineData("ana")]
+    [InlineData("Bruno <bruno@empresa.com>")]
+    public async Task Email_com_formato_invalido_devolve_a_mesma_resposta_da_senha_errada(string email)
+    {
+        await using var api = await ApiDeTeste.CriarAsync();
+        using var cliente = api.CreateClient();
+        await GravarUsuarioAsync(api.Conexao);
+
+        var formatoInvalido = await EntrarAsync(cliente, email, Senha);
+        var senhaErrada = await EntrarAsync(cliente, EmailDoBruno, "outra-senha");
+
+        await AssertLoginIncorretoAsync(formatoInvalido);
+        Assert.Equal(await LerCorpoSemTraceIdAsync(senhaErrada), await LerCorpoSemTraceIdAsync(formatoInvalido));
     }
 
     // O limite de tamanho é do cadastro. Aqui, a senha curta é só uma senha errada, e a certa vale como foi escolhida, com os
@@ -81,7 +99,7 @@ public class EntrarTests
         using var cliente = api.CreateClient();
         await GravarUsuarioAsync(api.Conexao);
 
-        await AssertLoginIncorretoAsync(await EntrarAsync(cliente, Email, senha));
+        await AssertLoginIncorretoAsync(await EntrarAsync(cliente, EmailDoBruno, senha));
     }
 
     [Theory]
@@ -133,7 +151,8 @@ public class EntrarTests
 
     private static async Task<Usuario> GravarUsuarioAsync(string conexao)
     {
-        var usuario = Usuario.Criar("Bruno Lima", Email, new HashDeSenha().Gerar(Senha), Perfil.Cliente);
+        var usuario = Usuario.Criar(
+            "Bruno Lima", Email.Criar(EmailDoBruno), new HashDeSenha().Gerar(Senha), Perfil.Cliente);
 
         await using var contexto = SqlServerDeTeste.CriarContexto(conexao);
 
