@@ -1,4 +1,5 @@
 using DeskFlow.Application.Common;
+using DeskFlow.Application.Usuarios;
 using DeskFlow.Domain.Common;
 using Microsoft.AspNetCore.Diagnostics;
 
@@ -15,6 +16,7 @@ public sealed class GlobalExceptionHandler(
     {
         var (status, mensagem) = exception switch
         {
+            LoginIncorretoException => (StatusCodes.Status401Unauthorized, exception.Message),
             NaoEncontradoException => (StatusCodes.Status404NotFound, exception.Message),
             DomainException => (StatusCodes.Status422UnprocessableEntity, exception.Message),
             // O erro é de quem enviou. Sem este caso, ele sairia como defeito do sistema e encheria o log de alarme falso.

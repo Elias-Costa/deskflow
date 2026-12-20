@@ -7,6 +7,7 @@ using DeskFlow.Application.Painel;
 using DeskFlow.Application.Tickets;
 using DeskFlow.Application.Usuarios;
 using DeskFlow.Domain.Tickets;
+using DeskFlow.Domain.Usuarios;
 using DeskFlow.Infrastructure.Persistence;
 using DeskFlow.Infrastructure.Seguranca;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -79,6 +80,7 @@ builder.Services.AddSingleton<IHashDeSenha, HashDeSenha>();
 builder.Services.AddSingleton<IGeradorDeToken, GeradorDeToken>();
 
 builder.Services.AddScoped<IUsuarioAtual, UsuarioFixo>();
+builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<TicketService>();
 builder.Services.AddScoped<IPainelConsulta, PainelConsulta>();
 
@@ -116,6 +118,7 @@ static void AdicionarEnumsPeloNome(JsonSerializerOptions opcoes)
     opcoes.Converters.Add(new EnumPeloNomeConverter<Prioridade>());
     opcoes.Converters.Add(new EnumPeloNomeConverter<Modulo>());
     opcoes.Converters.Add(new EnumPeloNomeConverter<StatusTicket>());
+    opcoes.Converters.Add(new EnumPeloNomeConverter<Perfil>());
 }
 
 // O texto do .NET para o JSON que não pode ser lido está em inglês e mostra o nome da classe que receberia os dados.

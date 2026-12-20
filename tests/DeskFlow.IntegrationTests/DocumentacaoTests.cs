@@ -37,6 +37,7 @@ public class DocumentacaoTests
     [InlineData("Prioridade")]
     [InlineData("Modulo")]
     [InlineData("StatusTicket")]
+    [InlineData("Perfil")]
     public async Task A_descricao_nao_mostra_enum_como_numero(string nomeDoEnum)
     {
         var descricao = await LerDescricaoAsync();

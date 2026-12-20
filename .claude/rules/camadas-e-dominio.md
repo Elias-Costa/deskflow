@@ -35,6 +35,7 @@ vai para o log e não derruba a operação (RF-10).
 | Exceção | HTTP |
 |---|---|
 | Validação do DTO | 400 |
+| `LoginIncorretoException` | 401 |
 | `DomainException` | 422 |
 | `NaoEncontradoException` | 404 |
 | `AcessoNegadoException` | 403 |

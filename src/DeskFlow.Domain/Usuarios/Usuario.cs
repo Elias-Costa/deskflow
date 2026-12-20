@@ -41,9 +41,10 @@ public sealed class Usuario
             throw new ArgumentOutOfRangeException(nameof(perfil), perfil, "Perfil inexistente.");
         }
 
-        // Invariant porque ToLower segue o idioma da máquina, e o mesmo e-mail poderia ser salvo de duas formas (RN-08).
-        var emailNormalizado = email.Trim().ToLowerInvariant();
-
-        return new Usuario(Guid.NewGuid(), nome.Trim(), emailNormalizado, senhaHash, perfil);
+        return new Usuario(Guid.NewGuid(), nome.Trim(), NormalizarEmail(email), senhaHash, perfil);
     }
+
+    // Pública porque quem procura uma pessoa pelo e-mail precisa chegar ao mesmo texto que foi guardado (RN-08).
+    // Invariant porque ToLower segue o idioma da máquina, e o mesmo e-mail poderia ser salvo de duas formas.
+    public static string NormalizarEmail(string email) => email.Trim().ToLowerInvariant();
 }
