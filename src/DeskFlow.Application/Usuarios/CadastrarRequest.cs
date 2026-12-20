@@ -13,9 +13,10 @@ public sealed class CadastrarRequest
     [StringLength(100, ErrorMessage = "O nome deve ter até 100 caracteres.")]
     public string? Nome { get; init => field = value?.Trim(); }
 
+    // O tipo vai com o nome inteiro porque, dentro desta classe, Email é a propriedade, e não o objeto de valor.
     [Required(ErrorMessage = "O e-mail é obrigatório.")]
-    [StringLength(200, ErrorMessage = "O e-mail deve ter até 200 caracteres.")]
-    [EmailAddress(ErrorMessage = "O e-mail informado não é válido.")]
+    [StringLength(DeskFlow.Domain.Usuarios.Email.TamanhoMaximo, ErrorMessage = "O e-mail deve ter até 200 caracteres.")]
+    [EmailValido(ErrorMessage = "O e-mail informado não é válido.")]
     public string? Email { get; init => field = value?.Trim(); }
 
     // Sem o Trim dos outros dois: um espaço na senha pode ser intencional, e tirá-lo mudaria em silêncio o que a pessoa

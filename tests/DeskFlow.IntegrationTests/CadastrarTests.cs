@@ -134,6 +134,27 @@ public class CadastrarTests
         AssertErroUnico(await LerErrosAsync(CriarPedido("email", "diego.empresa.com")), "email", EmailInvalido);
     }
 
+    [Fact]
+    public async Task Recusa_email_que_nao_e_so_o_endereco()
+    {
+        AssertErroUnico(await LerErrosAsync(CriarPedido("email", "Diego <diego@empresa.com>")), "email", EmailInvalido);
+    }
+
+    [Fact]
+    public async Task Devolve_o_erro_de_cada_campo_na_mesma_resposta()
+    {
+        var pedido = CriarPedido("email", "Diego <diego@empresa.com>");
+        pedido["nome"] = new string('a', 101);
+        pedido["senha"] = new string('a', 7);
+
+        var erros = await LerErrosAsync(pedido);
+
+        Assert.Equal(["email", "nome", "senha"], erros.Keys.Order());
+        Assert.Equal([EmailInvalido], erros["email"]);
+        Assert.Equal([TamanhoDoNome], erros["nome"]);
+        Assert.Equal([TamanhoDaSenha], erros["senha"]);
+    }
+
     [Theory]
     [InlineData(8)]
     [InlineData(100)]
@@ -193,6 +214,13 @@ public class CadastrarTests
 
         Assert.Equal([campo], erros.Keys);
         Assert.Contains(mensagem, erros[campo]);
+    }
+
+    // O e-mail vazio também não tem formato válido, mas o erro é um só, e a pessoa precisa ler só que o campo falta.
+    [Fact]
+    public async Task Email_so_com_espacos_recebe_so_a_mensagem_de_obrigatorio()
+    {
+        AssertErroUnico(await LerErrosAsync(CriarPedido("email", "   ")), "email", "O e-mail é obrigatório.");
     }
 
     [Theory]
