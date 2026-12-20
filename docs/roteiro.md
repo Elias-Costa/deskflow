@@ -34,10 +34,11 @@ desenvolvimento criado antes do passo 4.2 precisa ser recriado com `docker compo
 `/scalar/v1`. Os testes de integração sobem um SQL Server próprio e exigem o Docker aberto. Eles e os unitários rodam no GitHub
 Actions a cada push. O `dotnet-ef` do projeto se instala com `dotnet tool restore`.
 
-Ainda não há tela. O formato completo do e-mail (RN-08) chega na Entrega 5, com o `Email` como objeto de valor (D44). Requisitos
-na versão 1.4 e quarenta e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+Ainda não há tela, e o cadastro aceita `Ana <ana@empresa.com>`, que a RN-08 proíbe (D44). A Entrega 5 está dividida em sete
+passos, nenhum começado. Requisitos na versão 1.4 e cinquenta e sete decisões confirmadas em [decisoes.md](decisoes.md). Nada
+bloqueia o próximo passo.
 
-**Próximo passo:** quebrar a Entrega 5, domínio rico, em passos que caibam num commit cada.
+**Próximo passo:** o 5.1, criar o `Email`.
 
 ## Entregas
 
@@ -49,7 +50,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 2. API em memória | `PRONTO` em 19/12/2026 | Banco, login (usuário fixo provisório), painel |
 | 3. Banco | `PRONTO` em 20/12/2026 | Dapper, login, `rowversion` |
 | 4. Acesso | `PRONTO` em 20/12/2026 | Gestão de perfis, refresh token |
-| 5. Domínio rico | `PENDENTE` | E-mail de verdade, outbox |
+| 5. Domínio rico | `EM ANDAMENTO` | E-mail de verdade, outbox |
 | 6. Front: acesso | `PENDENTE` | Telas de chamado |
 | 7. Front: telas | `PENDENTE` | Gestão de perfis |
 | 8. Dapper e documentação | `PENDENTE` | Dapper fora do painel |
@@ -655,6 +656,122 @@ Rota nova ganha um exemplo no arquivo `.http`. Até o 4.9, quem entra ainda vê 
   aberto.
 - Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
 - **Commit:** `docs: fecha a entrega do acesso`
+
+## Entrega 5, passo a passo
+
+Um commit por passo. Em cada um, o teste vem antes do código, e o passo só termina com `dotnet test` verde e sem avisos. A
+entrega não cria rota nem migration: o e-mail continua a mesma coluna, e o evento não é gravado.
+
+| # | Passo | Status |
+|---|---|---|
+| 5.1 | Criar o `Email` | `PENDENTE` |
+| 5.2 | Recusar o e-mail inválido no cadastro | `PENDENTE` |
+| 5.3 | Guardar o `Email` no `Usuario` | `PENDENTE` |
+| 5.4 | Registrar o evento da resolução | `PENDENTE` |
+| 5.5 | Tratar o evento depois de salvar | `PENDENTE` |
+| 5.6 | Manter a resolução quando o tratador falha | `PENDENTE` |
+| 5.7 | Fechar a entrega | `PENDENTE` |
+
+### 5.1 Criar o `Email`
+
+- **Fazer:** o `Email`, no `Domain`, um `record` imutável que só nasce por um método estático (RN-08, seção 5 dos requisitos).
+  Ele tira os espaços das pontas, põe em minúsculas e confere o tamanho e o formato (D50, D52). Texto inválido lança
+  `DomainException`. Os passos 5.2 e 5.3 precisam também perguntar se um texto vale sem receber uma exceção.
+- **Duas formas de `record` não servem:** o posicional, `record Email(string Valor)`, tem construtor público e deixa trocar o
+  valor com `with`, sem conferir nada; e um `record struct` sempre pode ser criado vazio, com `default`.
+- **Testar:** são recusados o texto vazio, só com espaços, `ana`, `ana@`, `@empresa.com`, `Ana <ana@empresa.com>`,
+  `<ana@empresa.com>`, dois endereços separados por vírgula, um espaço no meio e 201 caracteres. Valem 200 caracteres,
+  `ana+suporte@empresa.com` e `ana@empresa`, que a D50 aceita. O mesmo endereço com maiúsculas e espaços diferentes dá dois
+  `Email` iguais, e as minúsculas não dependem do idioma da máquina.
+- **Não faz parte:** usar o `Email` no cadastro e no `Usuario`. Até o 5.3, a normalização existe nele e em
+  `Usuario.NormalizarEmail`.
+- **Pronto quando:** o projeto de testes não consegue criar um `Email` sem passar pela conferência, e o `Domain` segue sem
+  pacote (RNF-01).
+- **Commit:** `feat(usuarios): cria o e-mail como objeto de valor`
+
+### 5.2 Recusar o e-mail inválido no cadastro
+
+- **Fazer:** no `CadastrarRequest`, um atributo próprio, que pergunta ao `Email` se o texto vale, no lugar do `[EmailAddress]`
+  (D51), e a constante do `Email` no limite de tamanho (D52).
+- **Testar:** `Diego <diego@empresa.com>` devolve 400 no campo `email`, com a mensagem de e-mail inválido. Com nome e senha
+  também errados, os três erros vêm na mesma resposta.
+- **Uma mensagem por erro:** o `Email` também confere o tamanho, e um atributo que só repassa a pergunta daria duas mensagens
+  para 201 caracteres. O campo ausente também continua com uma só, a de obrigatório.
+- **Não faz parte:** o login, do passo 5.3, que não ganha validação de formato.
+- **Pronto quando:** `[EmailAddress]` não existe mais no código, e os testes do cadastro que já existiam passam sem mudar
+  nenhuma conferência.
+- **Commit:** `feat(acesso): recusa no cadastro e-mail que não é só o endereço`
+
+### 5.3 Guardar o `Email` no `Usuario`
+
+- **Fazer:** a propriedade do `Usuario` e o parâmetro de `Usuario.Criar` passam a ser `Email` (D54), com conversão de valor no
+  mapeamento, que confere também na leitura (D53), e a constante no tamanho da coluna (D52). `AuthService` e
+  `CargaDeDesenvolvimento` procuram a pessoa por `Email`. No login, texto de formato inválido é um e-mail que não existe, e dá o
+  mesmo 401 (RF-02). Sai o `Usuario.NormalizarEmail`. É o maior passo da entrega: trocar o tipo quebra de uma vez tudo que usa o
+  e-mail como texto.
+- **Na consulta, compare dois `Email`:** o EF Core traduz essa comparação, mas não a do texto que está dentro dele, que compila
+  e só lança exceção ao rodar.
+- **Testar:** no login, `ana` e `Bruno <bruno@empresa.com>`, com a senha certa do Bruno, dão a mesma resposta da senha errada, e
+  não 422; um e-mail inválido gravado por SQL lança exceção ao ser lido (D53).
+- **Ajustar as chamadas:** as 26 de `Usuario.Criar`, em 9 arquivos de teste. Em `CadastrarTests` e `EntrarTests`, a constante
+  `Email` esconde o tipo de mesmo nome e precisa de outro nome. Os testes de e-mail do `UsuarioTests` saem, porque os do 5.1 já
+  os cobrem.
+- **Ajustar as conferências:** em `GuardarUsuarioTests`, o e-mail de 201 caracteres passa a ser gravado por SQL, e o erro chega
+  como `SqlException`, sem a `DbUpdateException` em volta. Em `GeradorDeTokenTests`, procure o texto do e-mail, e não o
+  `ToString()` do `Email`: o de um `record` inclui o nome da classe, e o teste passaria mesmo com o e-mail no token.
+- **Pronto quando:** `NormalizarEmail` não existe mais, e
+  `dotnet ef migrations has-pending-model-changes -p src/DeskFlow.Infrastructure -s src/DeskFlow.Api` não acusa mudança.
+- **Commit:** `refactor(usuarios): guarda o e-mail como objeto de valor`
+
+### 5.4 Registrar o evento da resolução
+
+- **Fazer:** o evento `TicketResolvido`, com o Id do chamado e o momento da resolução (seção 5 dos requisitos).
+  `Ticket.AlterarStatus` o acrescenta a uma lista, que sai como somente leitura, e um método a limpa, para quem publicar.
+- **O `Ignore` da lista vem neste mesmo commit:** sem ele no mapeamento, o EF Core trata o evento como uma tabela sem chave, e
+  todo teste que usa o banco falha.
+- **Testar:** resolver registra um evento, com o momento da resolução; assumir, aguardar, fechar, reabrir e uma mudança recusada
+  não registram nenhum; resolver, reabrir e resolver de novo registra dois; limpar esvazia a lista. Nos testes unitários o Id é
+  sempre zero, porque quem o gera é o banco (D19): o número certo é conferido no passo 5.5.
+- **Não faz parte:** publicar e tratar o evento.
+- **Pronto quando:** quem está fora do `Ticket` não consegue acrescentar um evento, e o comando do passo 5.3 continua sem acusar
+  mudança no esquema.
+- **Commit:** `feat(tickets): registra o evento da resolução`
+
+### 5.5 Tratar o evento depois de salvar
+
+- **Fazer:** na `Application`, a interface do tratador e a classe que registra no log o convite para a pesquisa de satisfação,
+  com o número do chamado e a data da resolução (RF-10, D56). Na `Infrastructure`, o interceptor que entrega os eventos depois de
+  salvar (D55). Ele limpa a lista antes de tratar, para que salvar de novo na mesma requisição não repita o convite. A carga de
+  desenvolvimento descarta os eventos dos exemplos (D57).
+- **Testar:** resolver pela API registra um convite, com o número certo; quando o tratador roda, outra conexão já lê o chamado
+  como Resolvido; se o banco recusa a gravação, o que uma restrição `CHECK` provoca, como em `CadastrarTests`, o tratador não é
+  chamado; fechar um resolvido não registra convite; subir em `Development` num banco novo também não.
+- **Não faz parte:** e-mail de verdade, outbox e a falha do tratador, do passo 5.6.
+- **Pronto quando:** pelo Scalar, resolver um chamado mostra o convite no terminal da API, o `TicketService` não mudou, e a
+  `Application` não ganhou pacote: o `ILogger` já vem com o do EF Core.
+- **Commit:** `feat(tickets): registra o convite para a pesquisa ao resolver`
+
+### 5.6 Manter a resolução quando o tratador falha
+
+- **Fazer:** a falha do tratador vai para o log como erro, com o número do chamado, e não sai do interceptor (RF-10).
+- **Testar:** com um tratador que lança exceção no lugar do verdadeiro, resolver devolve 204, o detalhe mostra o chamado como
+  Resolvido, e a exceção aparece uma vez no log. Antes do código, esse teste mostra o problema: a API responde 500, e o chamado
+  já está resolvido no banco.
+- **Não faz parte:** tentar de novo. O convite que falhou se perde, porque guardá-lo para depois seria o outbox.
+- **Pronto quando:** cada um dos quatro critérios do RF-10 tem teste.
+- **Commit:** `feat(tickets): mantém a resolução quando o tratador falha`
+
+### 5.7 Fechar a entrega
+
+- Conferir que o `Domain` não tem pacote nem referência, que o único pacote da `Application` é o do EF Core (RNF-01), que não há
+  `DateTime.Now` (RNF-03) e que a entrega não criou migration.
+- Conferir que o objeto de valor e o evento resolvem um problema que se explica em uma frase (RNF-04).
+- Percorrer pelo Scalar, num banco recriado: o cadastro com e-mail inválido e com um válido, o login, e um chamado resolvido,
+  reaberto e resolvido de novo, com um convite no log a cada resolução.
+- Marcar em `requisitos.md` só o critério atendido por inteiro: o dos campos do RF-01 e os quatro do RF-10. O que depende de tela
+  continua aberto.
+- Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
+- **Commit:** `docs: fecha a entrega de domínio rico`
 
 ## Como usar
 

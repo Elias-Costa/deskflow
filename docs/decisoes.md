@@ -65,6 +65,14 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D47 | O painel ganha um `PainelService`, que confere o perfil | Decidida |
 | D48 | A senha vale como foi digitada, com os espaços das pontas | Decidida |
 | D49 | O login não iguala o tempo de resposta | Decidida |
+| D50 | O formato do e-mail é conferido com o `MailAddress` do .NET | Decidida |
+| D51 | O cadastro recusa e-mail inválido com 400, por um atributo que pergunta ao `Email` | Decidida |
+| D52 | O limite de 200 do e-mail fica no `Email`, numa constante só | Decidida |
+| D53 | O e-mail lido do banco também é conferido | Decidida |
+| D54 | `Usuario.Criar` recebe o `Email` já criado | Decidida |
+| D55 | O evento é publicado por um interceptor do EF Core | Decidida |
+| D56 | O tratador tem uma interface só do `TicketResolvido` | Decidida |
+| D57 | Os chamados de exemplo não disparam eventos | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -581,3 +589,92 @@ nada.
 
 **Custo aceito:** medindo o tempo, dá para descobrir se um e-mail está cadastrado. **Descartada:** conferir um hash falso quando
 o e-mail não existe, um trecho a mais sem ganho enquanto o cadastro responder 409.
+
+## D50: o formato do e-mail é conferido com o `MailAddress` do .NET
+
+**20/12/2026, decidida.** A RN-08 pede só o endereço, sem dizer como conferir. O `Email` entrega o texto já normalizado ao
+`MailAddress.TryCreate`, e ele vale quando o endereço lido é igual ao texto inteiro.
+
+**Por quê:** a comparação é a própria regra, porque em `Ana <ana@empresa.com>` o endereço lido é só uma parte do texto. O
+`MailAddress` é do próprio .NET, então o `Domain` segue sem pacote (RNF-01).
+
+**Custo aceito:** passam `ana@empresa`, sem ponto no domínio, e formas raras, como `ana@[127.0.0.1]`. **Descartadas:** exigir
+também o ponto, uma regra que a RN-08 não tem; e uma regra escrita à mão, com mais casos para manter, em que o esquecido
+passaria.
+
+## D51: o cadastro recusa e-mail inválido com 400, por um atributo que pergunta ao `Email`
+
+**20/12/2026, decidida.** Substitui o `[EmailAddress]` da D44. Um atributo de validação próprio, na `Application`, pergunta ao
+`Email` se o texto vale, e o erro sai como 400, no campo `email` (seção 4).
+
+**Por quê:** a regra continua escrita só no domínio, e a pessoa vê o erro ao lado do campo, junto com os dos outros.
+
+**Custo aceito:** uma classe a mais, e o mesmo texto conferido duas vezes, na entrada e ao criar o `Email`. **Descartadas:**
+deixar a `DomainException` virar 422, que não diz qual campo errou; e manter o `[EmailAddress]`, com o 422 só para o que ele
+deixa passar, que daria dois códigos para o mesmo erro.
+
+## D52: o limite de 200 do e-mail fica no `Email`, numa constante só
+
+**20/12/2026, decidida.** Exceção à D11. A RN-08 inclui o limite, e a seção 5 dos requisitos diz que o `Email` se valida ao ser
+criado. Ele recusa mais de 200 caracteres, sem contar os espaços das pontas, e o DTO e a coluna usam a constante dele.
+
+**Por quê:** os requisitos mandam (D1), e com uma constante o número continua num lugar só, que era o motivo da D11.
+
+**Custo aceito:** o e-mail segue uma regra diferente da dos outros textos, e o teste do limite da coluna precisa gravar por SQL,
+porque não dá mais para criar um `Usuario` assim. **Descartada:** manter a D11, com um `Email` que a RN-08 proíbe e que só o
+banco recusaria.
+
+## D53: o e-mail lido do banco também é conferido
+
+**20/12/2026, decidida.** Resolve o risco citado na D44. A conversão do EF Core cria o `Email` pelo mesmo caminho do cadastro, e
+um valor gravado que a regra recusa lança exceção ao ser lido.
+
+**Por quê:** não existe caminho que crie um `Email` inválido, nem a partir do banco. Hoje nenhuma rota chega a essa exceção: só
+o login lê o e-mail, e ele só procura endereço válido. Quem tiver um e-mail desses recebe o 401 de sempre.
+
+**Custo aceito:** um banco de desenvolvimento com um e-mail assim, cadastrado à mão, precisa ser recriado com
+`docker compose down -v`. Uma consulta futura que liste os e-mails, como a do RF-11, falharia inteira por causa de um só.
+**Descartada:** um segundo caminho de criação, sem conferir, que qualquer código poderia usar.
+
+## D54: `Usuario.Criar` recebe o `Email` já criado
+
+**20/12/2026, decidida.** O parâmetro deixa de ser texto.
+
+**Por quê:** o compilador impede criar um `Usuario` com e-mail não conferido, e o cadastro usa o mesmo objeto para procurar o
+repetido e para gravar.
+
+**Custo aceito:** as 26 chamadas dos testes, em 9 arquivos, mudam. **Descartada:** receber o texto e criar o `Email` dentro, sem
+mexer nos testes, mas conferindo mais uma vez o que o cadastro já conferiu.
+
+## D55: o evento é publicado por um interceptor do EF Core
+
+**20/12/2026, decidida.** Completa a D10. Um `SaveChangesInterceptor`, na `Infrastructure`, entrega ao tratador os eventos dos
+chamados logo depois da gravação (RF-10).
+
+**Por quê:** o EF Core já avisa quando terminou de salvar, e nem o `AppDbContext` nem o caso de uso mudam. Um contexto criado à
+mão num teste não publica nada.
+
+**Custo aceito:** quem lê só o `TicketService` ou o `AppDbContext` não vê que algo acontece depois de salvar. **Descartada:**
+publicar no `SaveChangesAsync` do `AppDbContext`, com tudo à vista num método, mas com o tratador no construtor e em todo lugar
+que cria o contexto à mão.
+
+## D56: o tratador tem uma interface só do `TicketResolvido`
+
+**20/12/2026, decidida.** A `Application` define a interface que trata esse evento e a classe que registra o convite no log.
+
+**Por quê:** há um evento e um tratador. A interface existe porque o teste da falha (RF-10) precisa pôr no lugar dele um que
+falha.
+
+**Custo aceito:** um segundo evento pediria outra interface, ou a troca por uma genérica. **Descartada:** uma interface genérica,
+com uma marca comum aos eventos, que precisaria de reflection para achar o tratador pelo tipo, tudo para um evento só.
+
+## D57: os chamados de exemplo não disparam eventos
+
+**20/12/2026, decidida.** Cinco dos chamados do RNF-12 são resolvidos antes de salvar. A carga de desenvolvimento descarta os
+eventos deles antes de gravar.
+
+**Por quê:** ninguém resolveu nada agora. Além disso, o número do chamado vem do banco (D19) e ainda é zero quando o evento
+nasce: o log mostraria cinco convites para o chamado 0.
+
+**Custo aceito:** uma linha a mais na carga. **Descartada:** deixar os convites no log, sem código nenhum, mas com um aviso falso
+na primeira vez que alguém roda o projeto.
