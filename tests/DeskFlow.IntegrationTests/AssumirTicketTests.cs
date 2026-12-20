@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using DeskFlow.Api.Usuarios;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeskFlow.IntegrationTests;
@@ -20,10 +19,9 @@ public class AssumirTicketTests
         Assert.Equal(HttpStatusCode.NoContent, resposta.StatusCode);
 
         var chamado = await cliente.GetFromJsonAsync<JsonElement>("/api/tickets/1");
-        var usuarioFixo = new UsuarioFixo();
         Assert.Equal("EmAtendimento", chamado.GetProperty("status").GetString());
-        Assert.Equal(usuarioFixo.Id, chamado.GetProperty("responsavel").GetProperty("id").GetGuid());
-        Assert.Equal(usuarioFixo.Nome, chamado.GetProperty("responsavel").GetProperty("nome").GetString());
+        Assert.Equal(api.Ana.Id, chamado.GetProperty("responsavel").GetProperty("id").GetGuid());
+        Assert.Equal(api.Ana.Nome, chamado.GetProperty("responsavel").GetProperty("nome").GetString());
     }
 
     [Fact]
@@ -85,7 +83,7 @@ public class AssumirTicketTests
 
         Assert.Equal("EmAtendimento", reaberto.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, reaberto.GetProperty("resolvidoEm").ValueKind);
-        Assert.Equal(new UsuarioFixo().Id, reaberto.GetProperty("responsavel").GetProperty("id").GetGuid());
+        Assert.Equal(api.Ana.Id, reaberto.GetProperty("responsavel").GetProperty("id").GetGuid());
         Assert.Equal(ApiDeTeste.Agora.AddHours(8), reaberto.GetProperty("prazo").GetDateTimeOffset());
     }
 

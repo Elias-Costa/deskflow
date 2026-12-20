@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using DeskFlow.Api.Usuarios;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeskFlow.IntegrationTests;
@@ -24,9 +23,8 @@ public class ComentarTests
         Assert.Null(resposta.Headers.Location);
 
         var comentario = await resposta.Content.ReadFromJsonAsync<JsonElement>();
-        var usuarioFixo = new UsuarioFixo();
-        Assert.Equal(usuarioFixo.Id, comentario.GetProperty("autor").GetProperty("id").GetGuid());
-        Assert.Equal(usuarioFixo.Nome, comentario.GetProperty("autor").GetProperty("nome").GetString());
+        Assert.Equal(api.Ana.Id, comentario.GetProperty("autor").GetProperty("id").GetGuid());
+        Assert.Equal(api.Ana.Nome, comentario.GetProperty("autor").GetProperty("nome").GetString());
         Assert.Equal("Qual é o número da nota?", comentario.GetProperty("texto").GetString());
         Assert.Equal(ApiDeTeste.Agora.AddHours(1), comentario.GetProperty("comentadoEm").GetDateTimeOffset());
     }
@@ -49,7 +47,7 @@ public class ComentarTests
         Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
 
         var comentario = await resposta.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(new UsuarioFixo().Id, comentario.GetProperty("autor").GetProperty("id").GetGuid());
+        Assert.Equal(api.Ana.Id, comentario.GetProperty("autor").GetProperty("id").GetGuid());
     }
 
     [Fact]

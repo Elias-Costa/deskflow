@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using DeskFlow.Api.Usuarios;
 
 namespace DeskFlow.IntegrationTests;
 
@@ -25,13 +24,12 @@ public class ListarTicketsTests
             ["id", "titulo", "status", "prioridade", "solicitante", "responsavel", "prazo", "atrasado"];
         Assert.Equal(campos, item.EnumerateObject().Select(campo => campo.Name).ToHashSet());
 
-        var usuarioFixo = new UsuarioFixo();
         Assert.Equal(1, item.GetProperty("id").GetInt32());
         Assert.Equal("Nota fiscal rejeitada", item.GetProperty("titulo").GetString());
         Assert.Equal("Aberto", item.GetProperty("status").GetString());
         Assert.Equal("Alta", item.GetProperty("prioridade").GetString());
-        Assert.Equal(usuarioFixo.Id, item.GetProperty("solicitante").GetProperty("id").GetGuid());
-        Assert.Equal(usuarioFixo.Nome, item.GetProperty("solicitante").GetProperty("nome").GetString());
+        Assert.Equal(api.Ana.Id, item.GetProperty("solicitante").GetProperty("id").GetGuid());
+        Assert.Equal(api.Ana.Nome, item.GetProperty("solicitante").GetProperty("nome").GetString());
         Assert.Equal(JsonValueKind.Null, item.GetProperty("responsavel").ValueKind);
         Assert.Equal(ApiDeTeste.Agora.AddHours(8), item.GetProperty("prazo").GetDateTimeOffset());
         Assert.False(item.GetProperty("atrasado").GetBoolean());

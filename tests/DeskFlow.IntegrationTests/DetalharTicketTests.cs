@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using DeskFlow.Api.Usuarios;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeskFlow.IntegrationTests;
@@ -20,15 +19,14 @@ public class DetalharTicketTests
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
 
         var chamado = await resposta.Content.ReadFromJsonAsync<JsonElement>();
-        var usuarioFixo = new UsuarioFixo();
         Assert.Equal(1, chamado.GetProperty("id").GetInt32());
         Assert.Equal("Nota fiscal rejeitada", chamado.GetProperty("titulo").GetString());
         Assert.Equal("A venda de sementes não gera a nota.", chamado.GetProperty("descricao").GetString());
         Assert.Equal("Alta", chamado.GetProperty("prioridade").GetString());
         Assert.Equal("Fiscal", chamado.GetProperty("modulo").GetString());
         Assert.Equal("Aberto", chamado.GetProperty("status").GetString());
-        Assert.Equal(usuarioFixo.Id, chamado.GetProperty("solicitante").GetProperty("id").GetGuid());
-        Assert.Equal(usuarioFixo.Nome, chamado.GetProperty("solicitante").GetProperty("nome").GetString());
+        Assert.Equal(api.Ana.Id, chamado.GetProperty("solicitante").GetProperty("id").GetGuid());
+        Assert.Equal(api.Ana.Nome, chamado.GetProperty("solicitante").GetProperty("nome").GetString());
         Assert.Equal(JsonValueKind.Null, chamado.GetProperty("responsavel").ValueKind);
         Assert.Equal(ApiDeTeste.Agora, chamado.GetProperty("abertoEm").GetDateTimeOffset());
         Assert.Equal(ApiDeTeste.Agora.AddHours(8), chamado.GetProperty("prazo").GetDateTimeOffset());

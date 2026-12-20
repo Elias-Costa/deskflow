@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using DeskFlow.Api.Usuarios;
 using DeskFlow.Domain.Tickets;
+using DeskFlow.Domain.Usuarios;
 using DeskFlow.Infrastructure.Persistence;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -42,11 +42,11 @@ public class PainelTests
         await GravarAsync(
             api.Conexao,
             [
-                .. CriarVarios(3, StatusTicket.Aberto),
-                .. CriarVarios(1, StatusTicket.EmAtendimento),
-                .. CriarVarios(5, StatusTicket.AguardandoCliente),
-                .. CriarVarios(2, StatusTicket.Resolvido),
-                .. CriarVarios(4, StatusTicket.Fechado),
+                .. CriarVarios(api.Ana, 3, StatusTicket.Aberto),
+                .. CriarVarios(api.Ana, 1, StatusTicket.EmAtendimento),
+                .. CriarVarios(api.Ana, 5, StatusTicket.AguardandoCliente),
+                .. CriarVarios(api.Ana, 2, StatusTicket.Resolvido),
+                .. CriarVarios(api.Ana, 4, StatusTicket.Fechado),
             ]);
 
         var painel = await ConsultarAsync(cliente);
@@ -65,16 +65,16 @@ public class PainelTests
         await GravarAsync(
             api.Conexao,
             [
-                CriarTicket(StatusTicket.Aberto, AberturaVencida),
-                CriarTicket(StatusTicket.EmAtendimento, AberturaVencida),
-                CriarTicket(StatusTicket.AguardandoCliente, AberturaVencida),
+                CriarTicket(api.Ana, StatusTicket.Aberto, AberturaVencida),
+                CriarTicket(api.Ana, StatusTicket.EmAtendimento, AberturaVencida),
+                CriarTicket(api.Ana, StatusTicket.AguardandoCliente, AberturaVencida),
 
                 // Daqui para baixo, cada um escapa por um motivo: resolvido depois do prazo, fechado depois do prazo, no
                 // instante exato do prazo e ainda com prazo.
-                CriarTicket(StatusTicket.Resolvido, AberturaVencida),
-                CriarTicket(StatusTicket.Fechado, AberturaVencida),
-                CriarTicket(StatusTicket.Aberto, AberturaNoLimite),
-                CriarTicket(StatusTicket.Aberto, ApiDeTeste.Agora),
+                CriarTicket(api.Ana, StatusTicket.Resolvido, AberturaVencida),
+                CriarTicket(api.Ana, StatusTicket.Fechado, AberturaVencida),
+                CriarTicket(api.Ana, StatusTicket.Aberto, AberturaNoLimite),
+                CriarTicket(api.Ana, StatusTicket.Aberto, ApiDeTeste.Agora),
             ]);
 
         var painel = await ConsultarAsync(cliente);
@@ -89,7 +89,7 @@ public class PainelTests
         await using var api = await ApiDeTeste.CriarAsync();
         await GravarAsync(
             api.Conexao,
-            [.. Enum.GetValues<StatusTicket>().Select(status => CriarTicket(status, AberturaVencida))]);
+            [.. Enum.GetValues<StatusTicket>().Select(status => CriarTicket(api.Ana, status, AberturaVencida))]);
 
         var comandos = new ComandosSqlDeTeste();
         await using var apiObservada = api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
@@ -101,25 +101,24 @@ public class PainelTests
         Assert.Single(comandos.Textos);
     }
 
-    private static IEnumerable<Ticket> CriarVarios(int quantidade, StatusTicket status) =>
-        Enumerable.Range(1, quantidade).Select(_ => CriarTicket(status, ApiDeTeste.Agora));
+    private static IEnumerable<Ticket> CriarVarios(Usuario pessoa, int quantidade, StatusTicket status) =>
+        Enumerable.Range(1, quantidade).Select(_ => CriarTicket(pessoa, status, ApiDeTeste.Agora));
 
     // Chega ao status pelas mudanças que a regra permite (RN-03), e sempre em Agora: quem abriu com o prazo já vencido é
     // resolvido depois dele.
-    private static Ticket CriarTicket(StatusTicket status, DateTimeOffset abertoEm)
+    private static Ticket CriarTicket(Usuario pessoa, StatusTicket status, DateTimeOffset abertoEm)
     {
-        var usuarioId = new UsuarioFixo().Id;
         var ticket = Ticket.Abrir(
             "Nota fiscal rejeitada",
             "A venda de sementes não gera a nota.",
             Prioridade.Alta,
             Modulo.Fiscal,
-            usuarioId,
+            pessoa.Id,
             abertoEm);
 
         if (status is StatusTicket.EmAtendimento or StatusTicket.AguardandoCliente or StatusTicket.Resolvido)
         {
-            ticket.Assumir(usuarioId);
+            ticket.Assumir(pessoa.Id);
         }
 
         if (status is StatusTicket.AguardandoCliente or StatusTicket.Resolvido or StatusTicket.Fechado)

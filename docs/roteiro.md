@@ -27,7 +27,7 @@ Server próprio e exigem o Docker aberto. Eles e os unitários rodam no GitHub A
 instala com `dotnet tool restore`.
 
 Ainda não há tela, e nenhuma rota exige login nem confere perfil ou visibilidade. Da Entrega 4, dividida em onze passos, os
-cinco primeiros estão prontos. Os testes provam no banco os índices dos filtros, as chaves que apontam para o usuário e o
+seis primeiros estão prontos. Os testes provam no banco os índices dos filtros, as chaves que apontam para o usuário e o
 tamanho máximo de cada texto que a pessoa digita. O `IHashDeSenha` gera e confere o hash da senha, e os três usuários de
 exemplo guardam o da senha pública `CargaDeDesenvolvimento.SenhaDeExemplo`. Um banco de desenvolvimento criado antes disso
 precisa ser recriado com `docker compose down -v`. O `POST /api/auth/registrar` cria sempre um Cliente e recusa o e-mail
@@ -35,7 +35,7 @@ repetido com 409, inclusive em cadastros simultâneos. Ele e o `POST /api/auth/l
 horas, que nenhuma rota exige ainda. Requisitos na versão 1.4 e quarenta e nove decisões confirmadas em
 [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** o 4.6, tirar o usuário fixo dos testes.
+**Próximo passo:** o 4.7, exigir login.
 
 ## Entregas
 
@@ -508,7 +508,7 @@ Rota nova ganha um exemplo no arquivo `.http`. Até o 4.9, quem entra ainda vê 
 | 4.3 | Gerar o token | `PRONTO` |
 | 4.4 | Entrar | `PRONTO` |
 | 4.5 | Cadastrar-se | `PRONTO` |
-| 4.6 | Tirar o usuário fixo dos testes | `PENDENTE` |
+| 4.6 | Tirar o usuário fixo dos testes | `PRONTO` |
 | 4.7 | Exigir login | `PENDENTE` |
 | 4.8 | Restringir as ações de atendente | `PENDENTE` |
 | 4.9 | Mostrar só os próprios chamados | `PENDENTE` |

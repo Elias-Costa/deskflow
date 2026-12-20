@@ -13,7 +13,7 @@ public class PersistenciaTests
         await ChamadoDeTeste.AbrirAsync(clienteDaPrimeira, ChamadoDeTeste.Pedido);
 
         // Criar a fábrica não inicia a API. Quem inicia é o cliente, e por isso ela sobe só depois da abertura.
-        await using var segunda = new ApiDeTeste(primeira.Conexao);
+        await using var segunda = new ApiDeTeste(primeira.Conexao, primeira.Ana);
         using var clienteDaSegunda = segunda.CreateClient();
         var chamado = await clienteDaSegunda.GetFromJsonAsync<JsonElement>("/api/tickets/1");
 

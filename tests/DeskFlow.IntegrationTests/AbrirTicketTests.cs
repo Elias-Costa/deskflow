@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using DeskFlow.Api.Usuarios;
 
 namespace DeskFlow.IntegrationTests;
 
@@ -50,10 +49,9 @@ public class AbrirTicketTests
 
         var chamado = await ChamadoDeTeste.AbrirAsync(cliente, ChamadoDeTeste.Pedido);
 
-        var usuarioFixo = new UsuarioFixo();
         var solicitante = chamado.GetProperty("solicitante");
-        Assert.Equal(usuarioFixo.Id, solicitante.GetProperty("id").GetGuid());
-        Assert.Equal(usuarioFixo.Nome, solicitante.GetProperty("nome").GetString());
+        Assert.Equal(api.Ana.Id, solicitante.GetProperty("id").GetGuid());
+        Assert.Equal(api.Ana.Nome, solicitante.GetProperty("nome").GetString());
     }
 
     [Fact]
@@ -85,7 +83,7 @@ public class AbrirTicketTests
             solicitante = new { id = outraPessoa, nome = "Outra pessoa" },
         });
 
-        Assert.Equal(new UsuarioFixo().Id, chamado.GetProperty("solicitante").GetProperty("id").GetGuid());
+        Assert.Equal(api.Ana.Id, chamado.GetProperty("solicitante").GetProperty("id").GetGuid());
     }
 
     [Fact]
