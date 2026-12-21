@@ -4,6 +4,7 @@ import { useSessaoStore } from '@/stores/sessao'
 import CadastroView from '@/views/CadastroView.vue'
 import DetalheDoTicketView from '@/views/DetalheDoTicketView.vue'
 import LoginView from '@/views/LoginView.vue'
+import NovoTicketView from '@/views/NovoTicketView.vue'
 import TicketsView from '@/views/TicketsView.vue'
 
 const router = createRouter({
@@ -13,6 +14,7 @@ const router = createRouter({
     { path: '/login', component: LoginView, meta: { publica: true } },
     { path: '/cadastro', component: CadastroView, meta: { publica: true } },
     { path: '/tickets', component: TicketsView },
+    { path: '/tickets/novo', component: NovoTicketView },
     {
       // Sem o \d+, /tickets/abc abriria o detalhe em vez de contar como endereço desconhecido.
       path: '/tickets/:id(\\d+)',

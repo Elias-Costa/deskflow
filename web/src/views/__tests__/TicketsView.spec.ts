@@ -215,6 +215,14 @@ describe('tela de chamados', () => {
     ])
   })
 
+  it('leva à tela de abrir chamado, mesmo sem nenhum na lista', async () => {
+    vi.mocked(listarTickets).mockResolvedValue(listaCom())
+
+    const tela = await abrirTela()
+
+    expect(tela.get('a[href="/tickets/novo"]').text()).toBe('Abrir chamado')
+  })
+
   it('diz que o chamado está sem responsável quando ninguém o assumiu', async () => {
     vi.mocked(listarTickets).mockResolvedValue(listaCom({ ...ticket, responsavel: null }))
 

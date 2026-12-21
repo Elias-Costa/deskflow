@@ -19,6 +19,8 @@ const { tickets, pagina, filtros, totalPaginas, carregando, mensagem, errosPorCa
   <main>
     <h1>Chamados</h1>
 
+    <p><RouterLink to="/tickets/novo">Abrir chamado</RouterLink></p>
+
     <BuscaDaLista :filtros="filtros" :erros="errosPorCampo.busca" @mudar="filtrar" />
     <FiltrosDaLista :filtros="filtros" @mudar="filtrar" />
 

@@ -5,7 +5,7 @@ import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 
 import { entrar } from '@/api/auth'
 import { http } from '@/api/http'
-import { detalharTicket, listarTickets } from '@/api/tickets'
+import { abrirTicket, detalharTicket, listarTickets } from '@/api/tickets'
 import router from '@/router'
 import { useSessaoStore } from '@/stores/sessao'
 import type { AcessoResponse } from '@/types/api'
@@ -88,6 +88,19 @@ describe('chamadas à API', () => {
 
     expect(requisicaoEnviada?.method).toBe('get')
     expect(requisicaoEnviada?.url).toBe('/api/tickets/7')
+  })
+
+  it('manda o chamado novo com null, e não sem o campo, na opção que ninguém escolheu', async () => {
+    await abrirTicket({ titulo: 'Nota fiscal rejeitada', descricao: 'Erro ao emitir.', modulo: 'Fiscal', prioridade: null })
+
+    expect(requisicaoEnviada?.method).toBe('post')
+    expect(requisicaoEnviada?.url).toBe('/api/tickets')
+    expect(JSON.parse(requisicaoEnviada?.data)).toEqual({
+      titulo: 'Nota fiscal rejeitada',
+      descricao: 'Erro ao emitir.',
+      modulo: 'Fiscal',
+      prioridade: null,
+    })
   })
 
   it('apaga a sessão e leva ao login, com a tela atual, quando a API recusa o token', async () => {

@@ -65,6 +65,14 @@ export interface TicketResponse {
   comentarios: ComentarioResponse[]
 }
 
+export interface AbrirTicketRequest {
+  titulo: string
+  descricao: string
+  // Nulos enquanto a pessoa não escolhe. Quem recusa a falta é a API.
+  modulo: Modulo | null
+  prioridade: Prioridade | null
+}
+
 export interface ListaDeTicketsResponse {
   itens: TicketResumoResponse[]
   total: number
