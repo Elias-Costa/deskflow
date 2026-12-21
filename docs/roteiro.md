@@ -44,13 +44,16 @@ ao `ConviteParaPesquisaNoLog`, que registra no log o convite para a pesquisa de 
 resolução. Se o tratador falha, a falha vai para o log como erro, a resolução responde 204, e o convite se perde, sem nova
 tentativa. A carga de desenvolvimento descarta os eventos dos exemplos (D57).
 
-Ainda não há tela. Da Entrega 6, front: acesso, dividida em dez passos, o primeiro está pronto. O front existe em `web/`, criado
-pelo create-vue com TypeScript, Vue Router, Pinia e Vitest, e sem os exemplos do gerador: o `App.vue` só tem o `<RouterView />`, o
-roteador ainda não tem rota, e o único teste é o de exemplo, do `HelloWorld`, que sai no 6.3. O `type-check` roda em modo estrito:
-o código e os testes herdam o `strict` do `@vue/tsconfig`, e os arquivos de configuração do Vite, do padrão do TypeScript 6.
-Requisitos na versão 1.4 e sessenta e duas decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+Ainda não há tela. Da Entrega 6, front: acesso, dividida em dez passos, os três primeiros estão prontos. O front existe em `web/`,
+criado pelo create-vue com TypeScript, Vue Router, Pinia e Vitest, e sem os exemplos do gerador: o `App.vue` só tem o
+`<RouterView />`, e o roteador ainda não tem rota. A store da sessão, em `stores/sessao.ts`, guarda a resposta do login na chave
+`deskflow.sessao` do `localStorage`, a lê de volta ao ser criada e a apaga ao sair (D59). Um valor que não é JSON conta como sem
+sessão. Só os testes dela a usam por enquanto. O `type-check` roda em modo estrito: o código e os testes herdam o `strict` do
+`@vue/tsconfig`, e os arquivos de configuração do Vite, do padrão do TypeScript 6. No GitHub Actions, o job `front` roda a cada
+push, ao lado do `back`, com o Node 24: instala, testa e compila, e o `build` inclui o `type-check`. Requisitos na versão 1.4 e
+sessenta e duas decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 6.2, rodar o front no CI.
+**Próximo passo:** 6.4, falar com a API.
 
 ## Entregas
 
@@ -794,8 +797,8 @@ CORS existem desde a Entrega 4. A única tela protegida é uma provisória em `/
 | # | Passo | Status |
 |---|---|---|
 | 6.1 | Criar o projeto do front | `PRONTO` |
-| 6.2 | Rodar o front no CI | `PENDENTE` |
-| 6.3 | Guardar a sessão | `PENDENTE` |
+| 6.2 | Rodar o front no CI | `PRONTO` |
+| 6.3 | Guardar a sessão | `PRONTO` |
 | 6.4 | Falar com a API | `PENDENTE` |
 | 6.5 | Entrar | `PENDENTE` |
 | 6.6 | Cadastrar-se | `PENDENTE` |
