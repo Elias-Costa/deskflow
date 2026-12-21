@@ -37,26 +37,26 @@ async function enviar() {
 </script>
 
 <template>
-  <main>
+  <main class="tela-estreita">
     <h1>Cadastrar-se</h1>
 
     <!-- Sem o novalidate, o navegador barraria o e-mail inválido com uma mensagem dele. Quem confere os dados é a API. -->
     <form novalidate @submit.prevent="enviar">
       <p v-if="mensagem" role="alert">{{ mensagem }}</p>
 
-      <div>
+      <div class="campo">
         <label for="nome">Nome</label>
         <input id="nome" v-model="nome" type="text" />
         <span v-for="erro in errosPorCampo.nome" :key="erro" class="erro">{{ erro }}</span>
       </div>
 
-      <div>
+      <div class="campo">
         <label for="email">E-mail</label>
         <input id="email" v-model="email" type="email" />
         <span v-for="erro in errosPorCampo.email" :key="erro" class="erro">{{ erro }}</span>
       </div>
 
-      <div>
+      <div class="campo">
         <label for="senha">Senha</label>
         <input id="senha" v-model="senha" type="password" />
         <span v-for="erro in errosPorCampo.senha" :key="erro" class="erro">{{ erro }}</span>

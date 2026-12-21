@@ -45,13 +45,17 @@ ao `ConviteParaPesquisaNoLog`, que registra no log o convite para a pesquisa de 
 resolução. Se o tratador falha, a falha vai para o log como erro, a resolução responde 204, e o convite se perde, sem nova
 tentativa. A carga de desenvolvimento descarta os eventos dos exemplos (D57).
 
-O front fica em `web/`, criado pelo create-vue com TypeScript, Vue Router, Pinia e Vitest. Há três telas, ainda sem estilo: a de
-login, em `/login`, e a de cadastro, em `/cadastro`, com um link de cada uma para a outra, e uma provisória em `/tickets`, só
-com o título. As duas primeiras são as públicas, marcadas com `meta.publica`: sem sessão, a guarda global, em `router/index.ts`,
-leva qualquer outra a `/login?redirect=`, com o caminho pedido, e o login volta a ele quando é do próprio front (D60). Endereço
+O front fica em `web/`, criado pelo create-vue com TypeScript, Vue Router, Pinia e Vitest. Há três telas: a de login, em
+`/login`, e a de cadastro, em `/cadastro`, com um link de cada uma para a outra, e uma provisória em `/tickets`, só com o
+título. As duas primeiras são as públicas, marcadas com `meta.publica`: sem sessão, a guarda global, em `router/index.ts`, leva
+qualquer outra a `/login?redirect=`, com o caminho pedido, e o login volta a ele quando é do próprio front (D60). Endereço
 desconhecido leva a `/tickets`. O 401 do login e o 409 do cadastro mostram o `detail` da API; o 400, cada mensagem ao lado do
 seu campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem separa esses casos é o `lerErroDeFormulario`, em
 `api/erros.ts`, e por isso nenhuma tela importa o Axios.
+
+O estilo é CSS próprio (D66). O `assets/main.css` tem as cores e os espaços em variáveis e o estilo que se repete: título,
+rótulo, campo, botão, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos. O que é só do
+cabeçalho fica no `<style scoped>` dele. Nenhuma cor é escrita fora das variáveis.
 
 A store da sessão, em `stores/sessao.ts`, é a única que mexe no `localStorage`: guarda a resposta do login e do cadastro na
 chave `deskflow.sessao`, a lê de volta ao ser criada e a apaga ao sair (D59). O cabeçalho só aparece com sessão, com o nome de
@@ -63,10 +67,10 @@ chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. Do RF-02,
 espera a primeira tela que chama a API, no passo 7.4. No GitHub Actions, o job `front` testa e compila a cada push, ao lado do
 `back`, e o `build` inclui o `type-check`, em modo estrito.
 
-A Entrega 7, front: telas, foi dividida em treze passos, e o primeiro está pronto. Requisitos na versão 1.5 e sessenta e nove
-decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+A Entrega 7, front: telas, foi dividida em treze passos, e os dois primeiros estão prontos. Requisitos na versão 1.5 e sessenta
+e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 7.2, dar estilo às telas de acesso.
+**Próximo passo:** 7.3, mostrar status, atraso e data.
 
 ## Entregas
 
@@ -965,7 +969,7 @@ API, e é ela que continua validando os dados.
 | # | Passo | Status |
 |---|---|---|
 | 7.1 | Devolver o Id de quem entrou | `PRONTO` |
-| 7.2 | Dar estilo às telas de acesso | `PENDENTE` |
+| 7.2 | Dar estilo às telas de acesso | `PRONTO` |
 | 7.3 | Mostrar status, atraso e data | `PENDENTE` |
 | 7.4 | Listar os chamados | `PENDENTE` |
 | 7.5 | Paginar a lista | `PENDENTE` |
