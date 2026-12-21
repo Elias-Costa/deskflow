@@ -13,18 +13,19 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 20/12/2026:** as Entregas 1 a 6 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
+**Em 21/12/2026:** as Entregas 1 a 6 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
 reabertura e comentários), o usuário com perfil e o e-mail como objeto de valor. A API cadastra, entra, abre, lista, detalha,
 assume, muda o status, comenta e mostra o painel, nas rotas da seção 4 dos requisitos. A lista tem filtros por status,
 prioridade, módulo e atraso, busca no título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em
 `ProblemDetails`: 400, 401, 403, 404, 409, 413, 422 e 500.
 
-Só o login e o cadastro são públicos. Os dois devolvem o nome, o perfil e o token de 2 horas, que as outras rotas exigem e de
-onde o `UsuarioDoToken` lê quem é a pessoa. O cadastro cria sempre um Cliente, e a senha é guardada só como hash. Assumir, mudar
-o status e ver o painel são só do atendente, definido em `Perfil.EhAtendente()`: a policy `Politicas.Atendente` confere na rota,
-e `ExigirAtendente()`, de novo no caso de uso. O cliente só lista, vê e comenta os chamados que abriu: no `TicketService`, todo
-chamado lido sai de `TicketsVisiveis()`, e o de outra pessoa recebe o mesmo 404 do inexistente. O CORS libera só as origens de
-`Cors:Origens`: em desenvolvimento, `http://localhost:5173`, e nos outros ambientes, nenhuma até alguém configurar.
+Só o login e o cadastro são públicos. Os dois devolvem o Id, o nome, o perfil e o token de 2 horas, que as outras rotas
+exigem e de onde o `UsuarioDoToken` lê quem é a pessoa. O cadastro cria sempre um Cliente, e a senha é guardada só como hash.
+Assumir, mudar o status e ver o painel são só do atendente, definido em `Perfil.EhAtendente()`: a policy
+`Politicas.Atendente` confere na rota, e `ExigirAtendente()`, de novo no caso de uso. O cliente só lista, vê e comenta os
+chamados que abriu: no `TicketService`, todo chamado lido sai de `TicketsVisiveis()`, e o de outra pessoa recebe o mesmo 404
+do inexistente. O CORS libera só as origens de `Cors:Origens`: em desenvolvimento, `http://localhost:5173`, e nos outros
+ambientes, nenhuma até alguém configurar.
 
 Os dados ficam no SQL Server 2022, que sobe com `docker compose up -d db` e a senha no `.env`. A connection string `Default` e
 a chave do token, `Jwt:Chave`, vêm dos user-secrets, e o esquema, de cinco migrations. Sem a chave, a API não inicia em nenhum
@@ -62,10 +63,10 @@ chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. Do RF-02,
 espera a primeira tela que chama a API, no passo 7.4. No GitHub Actions, o job `front` testa e compila a cada push, ao lado do
 `back`, e o `build` inclui o `type-check`, em modo estrito.
 
-A Entrega 7, front: telas, foi dividida em treze passos, e nenhum começou. Requisitos na versão 1.4 e sessenta e nove decisões
-confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+A Entrega 7, front: telas, foi dividida em treze passos, e o primeiro está pronto. Requisitos na versão 1.5 e sessenta e nove
+decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 7.1, devolver o Id de quem entrou.
+**Próximo passo:** 7.2, dar estilo às telas de acesso.
 
 ## Entregas
 
@@ -963,7 +964,7 @@ API, e é ela que continua validando os dados.
 
 | # | Passo | Status |
 |---|---|---|
-| 7.1 | Devolver o Id de quem entrou | `PENDENTE` |
+| 7.1 | Devolver o Id de quem entrou | `PRONTO` |
 | 7.2 | Dar estilo às telas de acesso | `PENDENTE` |
 | 7.3 | Mostrar status, atraso e data | `PENDENTE` |
 | 7.4 | Listar os chamados | `PENDENTE` |

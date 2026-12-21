@@ -26,7 +26,7 @@ public class CadastrarTests
     private const string TamanhoDaSenha = "A senha deve ter de 8 a 100 caracteres.";
 
     [Fact]
-    public async Task Cadastro_devolve_o_token_o_nome_e_o_perfil()
+    public async Task Cadastro_devolve_o_token_o_id_o_nome_e_o_perfil()
     {
         await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
@@ -37,9 +37,11 @@ public class CadastrarTests
         Assert.Equal("Cliente", acesso.GetProperty("perfil").GetString());
 
         // A lista inteira de campos, para que o hash da senha não passe a sair sem ninguém notar (RNF-13).
-        Assert.Equal(["nome", "perfil", "token"], acesso.EnumerateObject().Select(campo => campo.Name).Order());
+        Assert.Equal(["id", "nome", "perfil", "token"], acesso.EnumerateObject().Select(campo => campo.Name).Order());
 
         var usuario = await LerUsuarioAsync(api.Conexao, EmailDoDiego);
+        Assert.Equal(usuario.Id, acesso.GetProperty("id").GetGuid());
+
         var token = new JsonWebTokenHandler().ReadJsonWebToken(acesso.GetProperty("token").GetString());
         Assert.Equal(usuario.Id.ToString(), token.Subject);
     }

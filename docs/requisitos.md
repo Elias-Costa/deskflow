@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Versão** | 1.4, de 20/12/2026 |
+| **Versão** | 1.5, de 21/12/2026 |
 | **Produto** | Sistema de chamados (help desk) com prazo de atendimento por prioridade |
 | **Stack** | .NET 10, SQL Server, EF Core, Dapper e Vue 3 |
 
@@ -127,12 +127,12 @@ Todo chamado começa **Aberto**. Só estas oito mudanças são permitidas:
 Uma pessoa cria a própria conta com nome, e-mail e senha.
 
 - [x] Nome: obrigatório, até 100 caracteres. Senha: de 8 a 100 caracteres. E-mail: RN-08.
-- [x] Cadastro válido devolve o token, o nome e o perfil, e a pessoa já entra no sistema.
+- [x] Cadastro válido devolve o token, o Id, o nome e o perfil, e a pessoa já entra no sistema.
 - [x] E-mail já usado devolve 409.
 
 ### RF-02: entrar e sair · Essencial
 
-- [x] E-mail e senha corretos devolvem o token, o nome e o perfil.
+- [x] E-mail e senha corretos devolvem o token, o Id, o nome e o perfil.
 - [x] E-mail inexistente e senha errada devolvem **a mesma** resposta 401.
 - [x] Sem login, qualquer tela leva ao login e, depois de entrar, volta à tela pedida.
 - [ ] Se o token expirar durante o uso, a pessoa volta ao login.

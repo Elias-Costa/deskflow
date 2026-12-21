@@ -17,7 +17,7 @@ public class EntrarTests
     private const string Senha = "Exemplo@123";
 
     [Fact]
-    public async Task Email_e_senha_corretos_devolvem_o_token_o_nome_e_o_perfil()
+    public async Task Email_e_senha_corretos_devolvem_o_token_o_id_o_nome_e_o_perfil()
     {
         await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = api.CreateClient();
@@ -28,11 +28,12 @@ public class EntrarTests
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
 
         var acesso = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(usuario.Id, acesso.GetProperty("id").GetGuid());
         Assert.Equal("Bruno Lima", acesso.GetProperty("nome").GetString());
         Assert.Equal("Cliente", acesso.GetProperty("perfil").GetString());
 
         // A lista inteira de campos, para que o hash da senha não passe a sair sem ninguém notar (RNF-13).
-        Assert.Equal(["nome", "perfil", "token"], acesso.EnumerateObject().Select(campo => campo.Name).Order());
+        Assert.Equal(["id", "nome", "perfil", "token"], acesso.EnumerateObject().Select(campo => campo.Name).Order());
 
         var token = new JsonWebTokenHandler().ReadJsonWebToken(acesso.GetProperty("token").GetString());
         Assert.Equal(usuario.Id.ToString(), token.Subject);

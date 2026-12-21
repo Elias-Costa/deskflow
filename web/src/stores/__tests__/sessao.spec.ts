@@ -8,6 +8,7 @@ const CHAVE = 'deskflow.sessao'
 
 const acesso: AcessoResponse = {
   token: 'token-de-teste',
+  id: '0f8a1c52-6b1d-4e0e-9a57-2c4b7d3e8f10',
   nome: 'Ana Souza',
   perfil: 'Cliente',
 }

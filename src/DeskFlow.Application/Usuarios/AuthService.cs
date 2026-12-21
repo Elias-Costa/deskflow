@@ -27,7 +27,7 @@ public sealed class AuthService(IAppDbContext contexto, IHashDeSenha hashDeSenha
             throw new LoginIncorretoException();
         }
 
-        return new AcessoResponse(geradorDeToken.Gerar(usuario), usuario.Nome, usuario.Perfil);
+        return new AcessoResponse(geradorDeToken.Gerar(usuario), usuario.Id, usuario.Nome, usuario.Perfil);
     }
 
     public async Task<AcessoResponse> CadastrarAsync(CadastrarRequest request, CancellationToken cancellationToken)
@@ -55,7 +55,7 @@ public sealed class AuthService(IAppDbContext contexto, IHashDeSenha hashDeSenha
             throw;
         }
 
-        return new AcessoResponse(geradorDeToken.Gerar(usuario), usuario.Nome, usuario.Perfil);
+        return new AcessoResponse(geradorDeToken.Gerar(usuario), usuario.Id, usuario.Nome, usuario.Perfil);
     }
 
     private async Task RecusarEmailRepetidoAsync(Email email, CancellationToken cancellationToken)

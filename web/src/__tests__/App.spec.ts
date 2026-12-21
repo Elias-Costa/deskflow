@@ -11,6 +11,7 @@ const CHAVE = 'deskflow.sessao'
 
 const acesso: AcessoResponse = {
   token: 'token-de-teste',
+  id: '0f8a1c52-6b1d-4e0e-9a57-2c4b7d3e8f10',
   nome: 'Ana Souza',
   perfil: 'Cliente',
 }
@@ -72,7 +73,12 @@ describe('sessão entre abas', () => {
     sessao.entrar(acesso)
     await router.push('/tickets')
     const app = montarApp()
-    const acessoNovo: AcessoResponse = { token: 'token-novo', nome: 'Bruno Lima', perfil: 'Agente' }
+    const acessoNovo: AcessoResponse = {
+      token: 'token-novo',
+      id: '7d2e4b96-3c8f-4a15-b0d4-91e6f5a2c738',
+      nome: 'Bruno Lima',
+      perfil: 'Agente',
+    }
 
     await mudarSessaoEmOutraAba(acessoNovo)
 
