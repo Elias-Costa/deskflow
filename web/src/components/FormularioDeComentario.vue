@@ -7,14 +7,18 @@ import type { ComentarioResponse } from '@/types/api'
 
 const props = defineProps<{
   ticketId: number
+  acaoEmAndamento?: boolean
 }>()
 
 const emit = defineEmits<{
   comentado: [comentario: ComentarioResponse]
 }>()
 
+// A tela do chamado acompanha o envio, para desabilitar as ações enquanto ele espera a API. Sem quem acompanhe, o valor fica só
+// aqui.
+const enviando = defineModel<boolean>('enviando', { default: false })
+
 const texto = ref('')
-const enviando = ref(false)
 const mensagem = ref('')
 const errosPorCampo = ref<Record<string, string[]>>({})
 
@@ -54,8 +58,9 @@ async function enviar() {
       <span v-for="erro in errosPorCampo.texto" :key="erro" class="erro">{{ erro }}</span>
     </div>
 
-    <!-- Sem o disabled, dois cliques seguidos repetiriam o comentário, que não pode ser apagado (RN-06). -->
-    <button type="submit" :disabled="enviando">Comentar</button>
+    <!-- Sem o disabled, dois cliques seguidos repetiriam o comentário, que não pode ser apagado (RN-06). Durante uma ação, a nova
+         busca dela trocaria o chamado na tela no meio do envio, e o comentário sumiria ou apareceria duas vezes. -->
+    <button type="submit" :disabled="enviando || acaoEmAndamento">Comentar</button>
   </form>
 </template>
 

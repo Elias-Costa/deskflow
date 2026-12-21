@@ -50,10 +50,11 @@ const comentarioNovo: ComentarioResponse = {
   comentadoEm: '2026-12-21T18:20:00+00:00',
 }
 
-// Monta a tela pela rota, e não direto, para conferir também que o número do endereço chega a ela.
+// Monta a tela pela rota, e não direto, para conferir também que o número do endereço chega a ela. Fora do documento, o clique no
+// botão Comentar não enviaria o formulário.
 async function abrirTela(endereco = '/tickets/7') {
   await router.push(endereco)
-  const tela = mount(RouterView, { global: { plugins: [router] } })
+  const tela = mount(RouterView, { global: { plugins: [router] }, attachTo: document.body })
   await flushPromises()
 
   return tela
@@ -608,6 +609,76 @@ describe('tela do chamado', () => {
 
       expect(lerDados(tela).Número).toBe('8')
       expect(tela.find('[role="alert"]').exists()).toBe(false)
+    })
+
+    // Nos três testes, a lista de comentários é copiada porque a tela acrescenta a ela o comentário novo.
+    it('não muda o status enquanto um comentário espera a API', async () => {
+      let responderComentario = (_comentario: ComentarioResponse) => {}
+      vi.mocked(comentarTicket).mockReturnValue(
+        new Promise((resolve) => {
+          responderComentario = resolve
+        }),
+      )
+      vi.mocked(detalharTicket).mockResolvedValue({ ...comAna, comentarios: [...ticket.comentarios] })
+      vi.mocked(alterarStatusDoTicket).mockResolvedValue()
+      const tela = await abrirTela()
+
+      await comentar(tela, 'O erro voltou.')
+      await clicarEm(tela, 'Resolver')
+
+      expect(alterarStatusDoTicket).not.toHaveBeenCalled()
+      expect(tela.findAll('[aria-label="Ações"] button:disabled')).toHaveLength(2)
+
+      responderComentario(comentarioNovo)
+      await flushPromises()
+
+      expect(tela.findAll('[aria-label="Ações"] button:disabled')).toHaveLength(0)
+      expect(lerComentarios(tela)).toHaveLength(3)
+    })
+
+    it('não comenta enquanto uma ação espera a API, nem durante a nova busca do chamado', async () => {
+      let responderBusca = (_ticket: TicketResponse) => {}
+      vi.mocked(detalharTicket)
+        .mockResolvedValueOnce({ ...comAna, comentarios: [...ticket.comentarios] })
+        .mockReturnValueOnce(
+          new Promise((resolve) => {
+            responderBusca = resolve
+          }),
+        )
+      vi.mocked(alterarStatusDoTicket).mockResolvedValue()
+      vi.mocked(comentarTicket).mockResolvedValue(comentarioNovo)
+      const tela = await abrirTela()
+      const botaoComentar = tela.get<HTMLButtonElement>('form button[type="submit"]').element
+
+      await clicarEm(tela, 'Resolver')
+      await tela.get('#comentario').setValue('O erro voltou.')
+      botaoComentar.click()
+      await flushPromises()
+
+      expect(comentarTicket).not.toHaveBeenCalled()
+      expect(botaoComentar.disabled).toBe(true)
+
+      responderBusca({ ...ticket, comentarios: [...ticket.comentarios] })
+      await flushPromises()
+      botaoComentar.click()
+      await flushPromises()
+
+      expect(comentarTicket).toHaveBeenCalledTimes(1)
+      expect(lerComentarios(tela)).toHaveLength(3)
+    })
+
+    it('libera as ações do outro chamado quando o comentário do anterior ainda espera a API', async () => {
+      vi.mocked(comentarTicket).mockReturnValue(new Promise(() => {}))
+      vi.mocked(detalharTicket).mockImplementation(async (id) => ({ ...comAna, id, comentarios: [] }))
+      const tela = await abrirTela('/tickets/7')
+      await comentar(tela, 'O erro voltou.')
+
+      await router.push('/tickets/8')
+      await flushPromises()
+
+      expect(lerDados(tela).Número).toBe('8')
+      expect(lerAcoes(tela)).toEqual(['Aguardar cliente', 'Resolver'])
+      expect(tela.findAll('[aria-label="Ações"] button:disabled')).toHaveLength(0)
     })
 
     it('não leva a mensagem de um chamado a outro', async () => {

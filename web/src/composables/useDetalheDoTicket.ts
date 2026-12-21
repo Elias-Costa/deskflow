@@ -11,6 +11,9 @@ export function useDetalheDoTicket(id: () => number) {
   const executandoAcao = ref(false)
   // Separada da mensagem de cima, que toma o lugar do chamado: a recusa de uma ação aparece junto com ele.
   const mensagemDaAcao = ref('')
+  // Quem preenche é o formulário. Uma ação e um comentário não esperam a API ao mesmo tempo: a nova busca da ação troca o chamado
+  // inteiro, e o comentário que chegasse no meio dela sumiria da tela ou apareceria duas vezes (RF-08).
+  const enviandoComentario = ref(false)
 
   // De um chamado para outro, só o número do endereço muda, e o Vue Router mantém a mesma tela montada. Por isso a carga
   // acompanha o número. O immediate faz a primeira, que o watch sozinho não faria.
@@ -25,9 +28,11 @@ export function useDetalheDoTicket(id: () => number) {
 
       carregando.value = true
       mensagem.value = ''
-      // O que era de uma ação do chamado anterior não vale para este.
+      // O que era de uma ação ou de um comentário do chamado anterior não vale para este. O formulário dele sai da tela, e o fim do
+      // envio não chegaria aqui.
       executandoAcao.value = false
       mensagemDaAcao.value = ''
+      enviandoComentario.value = false
 
       let detalhe: TicketResponse
       try {
@@ -112,6 +117,7 @@ export function useDetalheDoTicket(id: () => number) {
     mensagem,
     executandoAcao,
     mensagemDaAcao,
+    enviandoComentario,
     adicionarComentario,
     assumir,
     mudarStatus,

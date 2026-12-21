@@ -10,8 +10,17 @@ const props = defineProps<{
   id: number
 }>()
 
-const { ticket, carregando, mensagem, executandoAcao, mensagemDaAcao, adicionarComentario, assumir, mudarStatus } =
-  useDetalheDoTicket(() => props.id)
+const {
+  ticket,
+  carregando,
+  mensagem,
+  executandoAcao,
+  mensagemDaAcao,
+  enviandoComentario,
+  adicionarComentario,
+  assumir,
+  mudarStatus,
+} = useDetalheDoTicket(() => props.id)
 </script>
 
 <template>
@@ -66,7 +75,7 @@ const { ticket, carregando, mensagem, executandoAcao, mensagemDaAcao, adicionarC
       <AcoesDoTicket
         :status="ticket.status"
         :responsavel="ticket.responsavel"
-        :executando="executandoAcao"
+        :executando="executandoAcao || enviandoComentario"
         @assumir="assumir"
         @mudar-status="mudarStatus"
       />
@@ -91,7 +100,9 @@ const { ticket, carregando, mensagem, executandoAcao, mensagemDaAcao, adicionarC
       <!-- Chamado fechado não recebe comentários (RN-06). -->
       <FormularioDeComentario
         v-if="ticket.status !== 'Fechado'"
+        v-model:enviando="enviandoComentario"
         :ticket-id="ticket.id"
+        :acao-em-andamento="executandoAcao"
         @comentado="adicionarComentario"
       />
     </template>

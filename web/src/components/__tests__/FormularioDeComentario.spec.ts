@@ -20,8 +20,12 @@ function erroDaApi(status: number, problema: ProblemDetails) {
 }
 
 // Fora do documento, o clique no botão não enviaria o formulário.
-function montar() {
-  return mount(FormularioDeComentario, { props: { ticketId: 7 }, attachTo: document.body })
+function montar(acaoEmAndamento = false) {
+  return mount(FormularioDeComentario, { props: { ticketId: 7, acaoEmAndamento }, attachTo: document.body })
+}
+
+function botao(formulario: VueWrapper): HTMLButtonElement {
+  return formulario.get<HTMLButtonElement>('button[type="submit"]').element
 }
 
 function campo(formulario: VueWrapper): HTMLTextAreaElement {
@@ -162,5 +166,45 @@ describe('formulário de comentário', () => {
     expect(formulario.emitted('comentado')).toHaveLength(1)
     expect(formulario.get<HTMLButtonElement>('button[type="submit"]').element.disabled).toBe(false)
     expect(campo(formulario).readOnly).toBe(false)
+  })
+
+  it('não comenta enquanto uma ação do chamado espera a API, mas deixa escrever', async () => {
+    vi.mocked(comentarTicket).mockResolvedValue(comentario)
+    const formulario = montar(true)
+
+    await comentar(formulario, 'O erro voltou.')
+
+    expect(comentarTicket).not.toHaveBeenCalled()
+    expect(botao(formulario).disabled).toBe(true)
+    expect(campo(formulario).readOnly).toBe(false)
+    expect(campo(formulario).value).toBe('O erro voltou.')
+
+    await formulario.setProps({ acaoEmAndamento: false })
+    await clicarEmComentar(formulario)
+
+    expect(vi.mocked(comentarTicket).mock.calls).toEqual([[7, { texto: 'O erro voltou.' }]])
+  })
+
+  it.each([
+    { caso: 'aceita', responder: (aceitar: () => void) => aceitar() },
+    { caso: 'recusa', responder: (_aceitar: () => void, recusar: () => void) => recusar() },
+  ])('avisa quando começa a esperar a API e quando ela $caso', async ({ responder }) => {
+    let aceitar = () => {}
+    let recusar = () => {}
+    vi.mocked(comentarTicket).mockReturnValue(
+      new Promise((resolve, reject) => {
+        aceitar = () => resolve(comentario)
+        recusar = () => reject({ isAxiosError: true })
+      }),
+    )
+    const formulario = montar()
+
+    await comentar(formulario, 'O erro voltou.')
+    expect(formulario.emitted('update:enviando')).toEqual([[true]])
+
+    responder(aceitar, recusar)
+    await flushPromises()
+
+    expect(formulario.emitted('update:enviando')).toEqual([[true], [false]])
   })
 })
