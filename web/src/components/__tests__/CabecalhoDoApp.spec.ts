@@ -39,6 +39,31 @@ describe('cabeçalho', () => {
     expect(cabecalho.get('header').text()).toContain('Ana Souza')
   })
 
+  it.each([
+    { perfil: 'Cliente', menu: [['Chamados', '/tickets']] },
+    {
+      perfil: 'Agente',
+      menu: [
+        ['Chamados', '/tickets'],
+        ['Painel', '/painel'],
+      ],
+    },
+    {
+      perfil: 'Admin',
+      menu: [
+        ['Chamados', '/tickets'],
+        ['Painel', '/painel'],
+      ],
+    },
+  ] as const)('mostra o menu do perfil $perfil', ({ perfil, menu }) => {
+    useSessaoStore().entrar({ ...acesso, perfil })
+
+    const cabecalho = montarCabecalho()
+
+    const itens = cabecalho.findAll('nav a').map((link) => [link.text(), link.attributes('href')])
+    expect(itens).toEqual(menu)
+  })
+
   it('apaga a sessão e vai ao login ao sair', async () => {
     const sessao = useSessaoStore()
     sessao.entrar(acesso)

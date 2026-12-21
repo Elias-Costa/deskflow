@@ -66,6 +66,15 @@ describe('tela de login', () => {
     expect(router.currentRoute.value.fullPath).toBe('/tickets?pagina=2')
   })
 
+  it('leva aos chamados o cliente que entra a caminho do painel', async () => {
+    vi.mocked(entrar).mockResolvedValue(acesso)
+    await router.push({ path: '/login', query: { redirect: '/painel' } })
+
+    await enviarLogin()
+
+    expect(router.currentRoute.value.fullPath).toBe('/tickets')
+  })
+
   it.each([
     { caso: 'é o endereço de outro site', redirect: 'https://exemplo.com' },
     { caso: 'é o endereço de outro site sem o protocolo', redirect: '//exemplo.com' },

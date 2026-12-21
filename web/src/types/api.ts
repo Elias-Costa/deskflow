@@ -98,6 +98,17 @@ export interface FiltrosDeTickets {
   somenteAtrasados: boolean
 }
 
+export interface QuantidadePorStatusResponse {
+  status: StatusTicket
+  quantidade: number
+}
+
+export interface PainelResponse {
+  // Sempre os cinco status, com zero em quem não tem chamado (RF-09).
+  porStatus: QuantidadePorStatusResponse[]
+  atrasados: number
+}
+
 export interface ProblemDetails {
   // Falta no 400 de validação, que explica o erro campo a campo em errors.
   detail?: string

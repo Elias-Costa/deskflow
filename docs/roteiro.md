@@ -45,18 +45,20 @@ ao `ConviteParaPesquisaNoLog`, que registra no log o convite para a pesquisa de 
 resolução. Se o tratador falha, a falha vai para o log como erro, a resolução responde 204, e o convite se perde, sem nova
 tentativa. A carga de desenvolvimento descarta os eventos dos exemplos (D57).
 
-O front fica em `web/`, criado pelo create-vue com TypeScript, Vue Router, Pinia e Vitest. Há cinco telas: a de login, em
+O front fica em `web/`, criado pelo create-vue com TypeScript, Vue Router, Pinia e Vitest. Há seis telas: a de login, em
 `/login`, e a de cadastro, em `/cadastro`, com um link de cada uma para a outra, a lista de chamados, em `/tickets`, a de abrir
-chamado, em `/tickets/novo`, e o detalhe do chamado, em `/tickets/:id`. As duas primeiras são as públicas, marcadas com
-`meta.publica`: sem sessão, a guarda global, em `router/index.ts`, leva qualquer outra a `/login?redirect=`, com o caminho
-pedido, e o login volta a ele quando é do próprio front (D60). Endereço desconhecido leva a `/tickets`. O 401 do login e o 409 do
-cadastro mostram o `detail` da API; o 400, cada mensagem ao lado do seu campo; e, sem resposta da API, a tela mostra uma mensagem
-própria. Quem separa esses casos é o `lerErroDeFormulario`, em `api/erros.ts`, e por isso nenhuma tela importa o Axios.
+chamado, em `/tickets/novo`, o detalhe do chamado, em `/tickets/:id`, e o painel, em `/painel`. As duas primeiras são as
+públicas, marcadas com `meta.publica`: sem sessão, a guarda global, em `router/index.ts`, leva qualquer outra a
+`/login?redirect=`, com o caminho pedido, e o login volta a ele quando é do próprio front (D60). O painel é marcado com
+`meta.soAtendente`, e a mesma guarda, depois de conferir a sessão, leva o Cliente a `/tickets` (D67). Endereço desconhecido
+também leva a `/tickets`. O 401 do login e o 409 do cadastro mostram o `detail` da API; o 400, cada mensagem ao lado do seu
+campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem separa esses casos é o `lerErroDeFormulario`, em
+`api/erros.ts`, e por isso nenhuma tela importa o Axios.
 
 O estilo é CSS próprio (D66). O `assets/main.css` tem as cores e os espaços em variáveis e o estilo que se repete: título,
 rótulo, campo, botão, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos. O que é só do
-cabeçalho, do selo, da lista, da busca, dos filtros, da paginação, do detalhe, das ações, do comentário ou da tela de abrir
-chamado fica no `<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
+cabeçalho, do selo, da lista, da busca, dos filtros, da paginação, do detalhe, das ações, do comentário, da tela de abrir
+chamado ou do painel fica no `<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
 
 A lista mostra número, título, status, prioridade, responsável e prazo de cada chamado, na ordem da API, e o atendente vê também
 o solicitante (RF-04). O título é o link para o detalhe, e acima da busca fica o link para abrir chamado. Quem busca os dados é o
@@ -102,6 +104,10 @@ comentário começado. O 422 quer dizer que outra pessoa mudou o chamado antes: 
 novo, e quem o reconhece é o `ehRegraViolada`, em `api/erros.ts`. Os outros erros só mostram a mensagem. Os botões ficam
 desabilitados até a nova busca terminar, e a resposta que chega depois de trocar de chamado é descartada.
 
+O painel, na `PainelView`, mostra a quantidade de cada um dos cinco status, na ordem da API, e o total de atrasados, numa linha
+só dele, porque o chamado atrasado já está contado em um dos status (RF-09). Sem nenhum chamado, cada número é zero, sem mensagem
+no lugar. Quem busca os números é o `composables/usePainel.ts`, uma vez, ao abrir a tela.
+
 Os textos de status, prioridade e módulo ficam em
 `textos/chamado.ts`, e o `type-check` acusa o valor que ficar sem texto. O `formatarData`, em `textos/data.ts`, mostra a data da
 API no fuso do navegador, em `pt-BR`. O `SeloDeStatus` mostra o status numa cor neutra e, no chamado atrasado, a palavra
@@ -109,18 +115,19 @@ Atrasado em vermelho (RF-04). Os testes do front rodam no fuso de São Paulo, fi
 
 A store da sessão, em `stores/sessao.ts`, é a única que mexe no `localStorage`: guarda a resposta do login e do cadastro na
 chave `deskflow.sessao`, a lê de volta ao ser criada e a apaga ao sair (D59). O `ehAtendente` dela diz se quem entrou é Agente ou
-Admin, e decide só o que a tela mostra: quem protege os dados é a API. O cabeçalho só aparece com sessão, com o nome de
-quem entrou e o botão Sair, que leva a `/login` sem avisar a API. Quando a sessão muda em outra aba, o `App.vue` manda a store
+Admin, e decide só o que a tela mostra: quem protege os dados é a API. O cabeçalho só aparece com sessão, com o menu, o nome de
+quem entrou e o botão Sair, que leva a `/login` sem avisar a API. O menu tem Chamados para todos e Painel só para atendente.
+Quando a sessão muda em outra aba, o `App.vue` manda a store
 relê-la e, se não sobrou nenhuma, leva ao login com a tela atual no `redirect` (D63). A instância do Axios, em `api/http.ts`, lê
 o endereço da API do `VITE_API_URL`, definido no `web/.env.development` (D58), e põe o token em toda requisição. Quando a API
 recusa esse token com 401, o interceptor de resposta apaga a sessão, leva ao login do mesmo jeito e repassa o erro a quem
 chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. No GitHub Actions, o job `front` testa e
 compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em modo estrito.
 
-A Entrega 7, front: telas, foi dividida em treze passos, e os onze primeiros estão prontos. Requisitos na versão 1.5 e
+A Entrega 7, front: telas, foi dividida em treze passos, e os doze primeiros estão prontos. Requisitos na versão 1.5 e
 setenta decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 7.12, ver o painel.
+**Próximo passo:** 7.13, fechar a entrega.
 
 ## Entregas
 
@@ -1029,7 +1036,7 @@ API, e é ela que continua validando os dados.
 | 7.9 | Abrir chamado | `PRONTO` |
 | 7.10 | Comentar | `PRONTO` |
 | 7.11 | Assumir e mudar o status | `PRONTO` |
-| 7.12 | Ver o painel | `PENDENTE` |
+| 7.12 | Ver o painel | `PRONTO` |
 | 7.13 | Fechar a entrega | `PENDENTE` |
 
 ### 7.1 Devolver o Id de quem entrou
@@ -1260,3 +1267,7 @@ Ideias para depois das entregas. Nenhuma faz parte de um passo nem bloqueia o pr
 - **Recarregar o detalhe quando outra pessoa entra em outra aba.** A lista já faz isso (D70), mas o detalhe continua mostrando o
   chamado da pessoa anterior até alguém recarregar a página (RN-07). O `useDetalheDoTicket` passaria a acompanhar também a
   sessão, como o `useListaDeTickets`, com um teste da troca de pessoa e a D70 estendida ao detalhe.
+- **Atualizar o painel quando outra pessoa entra em outra aba.** O painel aberto continua com os números de antes, mesmo que quem
+  entrou seja Cliente, porque a guarda do router só age ao trocar de tela (RF-09). Para outro atendente, o `usePainel` buscaria
+  os números de novo, como a lista (D70). O Cliente iria a `/tickets`, como já vai ao abrir o painel (D67). Precisa de um teste
+  de cada caso e da decisão registrada.

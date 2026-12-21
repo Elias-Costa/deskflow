@@ -5,6 +5,7 @@ import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 
 import { entrar } from '@/api/auth'
 import { http } from '@/api/http'
+import { consultarPainel } from '@/api/painel'
 import {
   abrirTicket,
   alterarStatusDoTicket,
@@ -88,6 +89,13 @@ describe('chamadas à API', () => {
 
     const [, querySemFiltro] = http.getUri(requisicaoEnviada).split('?')
     expect(querySemFiltro).toBe('pagina=1&somenteAtrasados=false')
+  })
+
+  it('pede os números do painel', async () => {
+    await consultarPainel()
+
+    expect(requisicaoEnviada?.method).toBe('get')
+    expect(requisicaoEnviada?.url).toBe('/api/painel')
   })
 
   it('pede o chamado pelo número', async () => {
