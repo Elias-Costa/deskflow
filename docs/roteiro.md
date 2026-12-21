@@ -13,7 +13,7 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 21/12/2026:** as Entregas 1 a 6 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
+**Em 21/12/2026:** as Entregas 1 a 7 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
 reabertura e comentários), o usuário com perfil e o e-mail como objeto de valor. A API cadastra, entra, abre, lista, detalha,
 assume, muda o status, comenta e mostra o painel, nas rotas da seção 4 dos requisitos. A lista tem filtros por status,
 prioridade, módulo e atraso, busca no título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em
@@ -94,8 +94,10 @@ que foi digitado ainda nos campos.
 Comentar fica no detalhe, no `FormularioDeComentario`, em `components/` (RF-08). Ele chama a API e entrega à tela o comentário
 que veio no 201, e o `adicionarComentario`, do `useDetalheDoTicket`, o põe no fim da lista, sem buscar o chamado de novo. No
 sucesso, o campo fica vazio; no erro, o texto continua nele. Até a resposta, o botão fica desabilitado e o campo, só para
-leitura. Em chamado Fechado, o formulário não aparece (RN-06), e se outra pessoa o fechou com a tela aberta, a mensagem do 422
-aparece nele. Trocar de chamado desmonta o formulário, e a resposta que chega depois não entra na lista do outro.
+leitura. Um comentário e uma ação do chamado não esperam a API ao mesmo tempo (D71): enquanto a ação e a nova busca dela não
+terminam, o botão Comentar fica desabilitado, mas o campo não, e enquanto o comentário espera, as ações ficam desabilitadas. Em
+chamado Fechado, o formulário não aparece (RN-06), e se outra pessoa o fechou com a tela aberta, a mensagem do 422 aparece nele.
+Trocar de chamado desmonta o formulário, e a resposta que chega depois não entra na lista do outro.
 
 Assumir e mudar o status ficam no detalhe, no `AcoesDoTicket`, em `components/`, que mostra só ao atendente as ações da tabela do
 RF-07 no status atual. "Assumir para mim" aparece quando o Id do responsável não é o da sessão (D64). O componente só pede a ação:
@@ -124,10 +126,10 @@ recusa esse token com 401, o interceptor de resposta apaga a sessão, leva ao lo
 chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. No GitHub Actions, o job `front` testa e
 compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em modo estrito.
 
-A Entrega 7, front: telas, foi dividida em treze passos, e os doze primeiros estão prontos. Requisitos na versão 1.5 e
-setenta decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+Do RF-09, falta o critério da consulta agregada, que cita o RNF-06 e espera o Dapper, na Entrega 8. Requisitos na versão 1.5 e
+setenta e uma decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 7.13, fechar a entrega.
+**Próximo passo:** quebrar a Entrega 8, Dapper e documentação, em passos que caibam num commit cada.
 
 ## Entregas
 
@@ -141,7 +143,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 4. Acesso | `PRONTO` em 20/12/2026 | Gestão de perfis, refresh token |
 | 5. Domínio rico | `PRONTO` em 20/12/2026 | E-mail de verdade, outbox |
 | 6. Front: acesso | `PRONTO` em 20/12/2026 | Telas de chamado |
-| 7. Front: telas | `EM ANDAMENTO` | Gestão de perfis |
+| 7. Front: telas | `PRONTO` em 21/12/2026 | Gestão de perfis |
 | 8. Dapper e documentação | `PENDENTE` | Dapper fora do painel |
 | 9. Publicação | `PENDENTE` | Hospedagem na nuvem |
 | 10. Bônus | `PENDENTE` | O que está na seção 8 dos requisitos |
@@ -1037,7 +1039,7 @@ API, e é ela que continua validando os dados.
 | 7.10 | Comentar | `PRONTO` |
 | 7.11 | Assumir e mudar o status | `PRONTO` |
 | 7.12 | Ver o painel | `PRONTO` |
-| 7.13 | Fechar a entrega | `PENDENTE` |
+| 7.13 | Fechar a entrega | `PRONTO` |
 
 ### 7.1 Devolver o Id de quem entrou
 

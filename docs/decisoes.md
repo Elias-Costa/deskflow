@@ -86,6 +86,7 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D68 | A busca só dispara com Enter ou com o botão | Decidida |
 | D69 | Em tela estreita, a tabela de chamados vira blocos | Decidida |
 | D70 | A lista recarrega quando outra pessoa entra em outra aba | Decidida |
+| D71 | Na tela do chamado, comentar e mudar o status esperam um pelo outro | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -840,3 +841,18 @@ até alguém recarregar a página.
 
 **Custo aceito:** o composable da lista passa a acompanhar também a sessão, além da URL. **Descartada:** deixar a lista como está
 até recarregar a página, sem código a mais, mas com os chamados de uma pessoa debaixo do nome de outra.
+
+## D71: na tela do chamado, comentar e mudar o status esperam um pelo outro
+
+**21/12/2026, decidida.** RF-07 e RF-08. Enquanto um comentário espera a API, as ações do chamado ficam desabilitadas. Enquanto
+uma ação espera, inclusive a nova busca do chamado que vem depois dela, o botão Comentar fica desabilitado, e o texto continua
+editável.
+
+**Por quê:** a nova busca de uma ação troca o chamado inteiro na tela, e o comentário do 201 entra no fim da lista. Quando as duas
+respostas se cruzam, o comentário some da tela ou aparece repetido até alguém recarregar a página. Com uma espera por vez, elas não
+se cruzam, qualquer que seja a ordem em que chegam.
+
+**Custo aceito:** a tela passa a saber que o formulário está enviando, e a pessoa espera uma resposta curta para usar o outro botão.
+**Descartadas:** buscar o chamado de novo também depois de comentar e deixar valer só a última busca, com um GET a mais por
+comentário e o controle de qual busca é a última; e juntar as duas listas de comentários, que precisaria comparar autor, texto e
+data para achar o mesmo comentário, porque ele não tem Id na resposta.

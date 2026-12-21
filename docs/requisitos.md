@@ -143,8 +143,8 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 - [x] Título: de 5 a 120 caracteres. Descrição: até 4000. Prioridade: Baixa, Média, Alta ou Crítica. Módulo: Vendas, Estoque, Fiscal, Financeiro, Receituário agronômico ou Outro. Todos são obrigatórios.
 - [x] O solicitante é sempre quem está logado, e nunca vem no corpo da requisição.
 - [x] Sucesso devolve 201, com o cabeçalho `Location` e o chamado criado.
-- [ ] Erros de validação aparecem ao lado do campo correspondente.
-- [ ] Depois de abrir, a pessoa vai para o detalhe do chamado.
+- [x] Erros de validação aparecem ao lado do campo correspondente.
+- [x] Depois de abrir, a pessoa vai para o detalhe do chamado.
 
 ### RF-04: listar, filtrar e buscar · Essencial
 
@@ -153,14 +153,14 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 - [x] A busca procura o texto no título e na descrição, sem diferenciar maiúsculas.
 - [x] Ordem: maior prioridade, depois prazo mais próximo, depois menor número. O último critério evita item repetido ou sumido entre páginas.
 - [x] Paginação feita no banco, de 1 a 100 itens por página (padrão 20), com o total de itens e de páginas.
-- [ ] Mudar um filtro volta para a página 1.
-- [ ] Cada linha mostra número, título, status, prioridade, responsável e prazo. O atendente vê também o solicitante.
-- [ ] Chamado atrasado é destacado com cor **e** texto.
+- [x] Mudar um filtro volta para a página 1.
+- [x] Cada linha mostra número, título, status, prioridade, responsável e prazo. O atendente vê também o solicitante.
+- [x] Chamado atrasado é destacado com cor **e** texto.
 
 ### RF-05: ver o detalhe · Essencial
 
-- [ ] Mostra todos os dados do chamado, inclusive a data de abertura e a da resolução, e os comentários do mais antigo para o mais novo, com autor e data.
-- [ ] Chamado inexistente ou de outra pessoa devolve 404, e a tela explica que ele não foi encontrado.
+- [x] Mostra todos os dados do chamado, inclusive a data de abertura e a da resolução, e os comentários do mais antigo para o mais novo, com autor e data.
+- [x] Chamado inexistente ou de outra pessoa devolve 404, e a tela explica que ele não foi encontrado.
 
 ### RF-06: assumir · Essencial
 
@@ -169,7 +169,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 ### RF-07: mudar o status · Essencial
 
 - [x] Segue as RN-03 e RN-05. Sucesso devolve 204; mudança proibida devolve 422 com uma mensagem que explica o motivo; um cliente recebe 403.
-- [ ] A tela mostra ao atendente só as ações possíveis no status atual:
+- [x] A tela mostra ao atendente só as ações possíveis no status atual:
 
 | Status | Ações na tela |
 |---|---|
@@ -184,13 +184,13 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 ### RF-08: comentar · Importante
 
 - [x] Segue a RN-06, com até 2000 caracteres. Sucesso devolve 201 com o comentário.
-- [ ] O comentário aparece na tela sem recarregar a página.
-- [ ] Em chamado fechado, o campo de comentário não é exibido.
+- [x] O comentário aparece na tela sem recarregar a página.
+- [x] Em chamado fechado, o campo de comentário não é exibido.
 
 ### RF-09: painel · Importante
 
-- [ ] Só atendentes acessam: um cliente recebe 403 na API e não vê o item no menu.
-- [ ] Mostra a quantidade de chamados em **cada um** dos cinco status, com zero quando não houver, e o total de atrasados.
+- [x] Só atendentes acessam: um cliente recebe 403 na API e não vê o item no menu.
+- [x] Mostra a quantidade de chamados em **cada um** dos cinco status, com zero quando não houver, e o total de atrasados.
 - [ ] Os números saem de uma consulta agregada no banco (RNF-06).
 
 ### RF-10: avisar sobre a resolução · Bônus
