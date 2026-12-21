@@ -36,5 +36,10 @@ export const useSessaoStore = defineStore('sessao', () => {
     acesso.value = null
   }
 
-  return { acesso, estaAutenticado, entrar, sair }
+  // Outra aba do navegador pode ter entrado ou saído, e a store só leria isso ao recarregar a página.
+  function reler() {
+    acesso.value = lerAcessoGuardado()
+  }
+
+  return { acesso, estaAutenticado, entrar, sair, reler }
 })

@@ -78,6 +78,7 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D60 | A tela pedida vai na URL do login | Decidida |
 | D61 | Os testes do front usam o Vue Test Utils e o `vi.mock` | Decidida |
 | D62 | O CI do front usa o Node 24 | Decidida |
+| D63 | Sair numa aba leva as outras ao login | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -740,3 +741,16 @@ do mantenedor, como o back usa `dotnet-version: 10.0.x`.
 
 **Custo aceito:** nada avisa quem roda o front com outro Node. **Descartada:** um `web/.nvmrc` lido pelo CI, que só ajudaria quem
 usa um gerenciador de versões do Node.
+
+## D63: sair numa aba leva as outras ao login
+
+**20/12/2026, decidida.** RF-02. O `App.vue` ouve o evento `storage`, que o navegador dispara nas outras abas quando uma muda o
+`localStorage`, e manda a store ler a sessão de novo. Sem sessão, a aba vai a `/login?redirect=`, com a tela atual, como no 401
+(D60). As telas públicas ficam onde estão.
+
+**Por quê:** cada aba tem a sua store, que só lia o `localStorage` ao ser criada (D59). Depois do Sair, outra aba aberta seguia
+mostrando as telas e enviando o token até alguém recarregar a página.
+
+**Custo aceito:** o evento não diz por que a sessão acabou, então a aba leva o `redirect` também quando a pessoa clicou em Sair na
+outra. **Descartada:** deixar cada aba com a sua sessão até recarregar ou receber um 401, sem código a mais, mas com um Sair que só
+vale para uma aba.
