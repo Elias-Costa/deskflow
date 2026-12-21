@@ -85,6 +85,16 @@ function somenteAtrasadosMarcado(tela: VueWrapper): boolean {
   return tela.get<HTMLInputElement>('#somenteAtrasados').element.checked
 }
 
+function textoDaBusca(tela: VueWrapper): string {
+  return tela.get<HTMLInputElement>('#busca').element.value
+}
+
+async function buscarPor(tela: VueWrapper, texto: string) {
+  await tela.get('#busca').setValue(texto)
+  await tela.get('form').trigger('submit')
+  await flushPromises()
+}
+
 function numerosNaTela(tela: VueWrapper): string[] {
   return tela.findAll('[data-nome="Número"]').map((celula) => celula.text())
 }
@@ -554,5 +564,111 @@ describe('tela de chamados', () => {
 
     expect(tela.text()).toContain('Nenhum chamado encontrado.')
     expect(valorDaLista(tela, 'status')).toBe('Fechado')
+  })
+
+  it('não chama a API enquanto a pessoa digita a busca', async () => {
+    responderComPaginas(1)
+    const tela = await abrirTela()
+
+    await tela.get('#busca').setValue('nota')
+    await flushPromises()
+
+    expect(paginasPedidas()).toEqual([1])
+    expect(router.currentRoute.value.fullPath).toBe('/tickets')
+  })
+
+  it('busca ao enviar, com os outros filtros e na primeira página', async () => {
+    responderComPaginas(3)
+    const tela = await abrirTela('/tickets?status=Aberto&somenteAtrasados=true&pagina=3')
+
+    await buscarPor(tela, 'nota fiscal')
+
+    expect(paginasPedidas()).toEqual([3, 1])
+    expect(ultimosFiltrosPedidos()).toEqual({ status: 'Aberto', busca: 'nota fiscal', somenteAtrasados: true })
+    expect(router.currentRoute.value.query).toEqual({
+      status: 'Aberto',
+      busca: 'nota fiscal',
+      somenteAtrasados: 'true',
+    })
+  })
+
+  it('tira a busca da URL ao enviar o campo vazio, sem tirar os outros filtros', async () => {
+    responderComPaginas(1)
+    const tela = await abrirTela('/tickets?busca=nota&status=Aberto')
+
+    await buscarPor(tela, '')
+
+    expect(ultimosFiltrosPedidos()).toEqual({ status: 'Aberto', somenteAtrasados: false })
+    expect(router.currentRoute.value.fullPath).toBe('/tickets?status=Aberto')
+  })
+
+  it('mantém a busca ao mudar de página e ao mudar um filtro', async () => {
+    responderComPaginas(3)
+    const tela = await abrirTela('/tickets?busca=nota')
+
+    await clicarEm(tela, 'Próxima')
+    expect(router.currentRoute.value.query).toEqual({ busca: 'nota', pagina: '2' })
+
+    await filtrarPor(tela, 'status', 'Aberto')
+    expect(router.currentRoute.value.query).toEqual({ busca: 'nota', status: 'Aberto' })
+    expect(ultimosFiltrosPedidos()).toEqual({ busca: 'nota', status: 'Aberto', somenteAtrasados: false })
+  })
+
+  it('abre com a busca que está na URL', async () => {
+    responderComPaginas(1)
+
+    const tela = await abrirTela('/tickets?busca=nota%20fiscal')
+
+    expect(ultimosFiltrosPedidos()).toEqual({ busca: 'nota fiscal', somenteAtrasados: false })
+    expect(textoDaBusca(tela)).toBe('nota fiscal')
+  })
+
+  it.each([
+    { caso: 'vem vazia', query: 'busca=' },
+    { caso: 'vem sem valor', query: 'busca' },
+    { caso: 'vem repetida', query: 'busca=nota&busca=estoque' },
+  ])('ignora a busca da URL quando ela $caso', async ({ query }) => {
+    responderComPaginas(1)
+
+    const tela = await abrirTela(`/tickets?${query}`)
+
+    expect(ultimosFiltrosPedidos()).toEqual({ somenteAtrasados: false })
+    expect(textoDaBusca(tela)).toBe('')
+  })
+
+  it('devolve ao campo o texto da busca anterior com o Voltar do navegador', async () => {
+    responderComPaginas(1)
+    const tela = await abrirTela('/tickets?busca=nota')
+    await buscarPor(tela, 'estoque')
+    expect(textoDaBusca(tela)).toBe('estoque')
+
+    router.back()
+
+    await vi.waitFor(() => expect(textoDaBusca(tela)).toBe('nota'))
+    expect(ultimosFiltrosPedidos()).toEqual({ busca: 'nota', somenteAtrasados: false })
+  })
+
+  it('mostra só ao lado do campo o erro da busca longa demais, até a próxima busca', async () => {
+    responderComPaginas(3)
+    const tela = await abrirTela()
+    vi.mocked(listarTickets).mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 400, data: { errors: { busca: ['A busca deve ter até 120 caracteres.'] } } },
+    })
+
+    await buscarPor(tela, 'a'.repeat(121))
+    expect(ultimosFiltrosPedidos()?.busca).toHaveLength(121)
+    expect(tela.get('form .erro').text()).toBe('A busca deve ter até 120 caracteres.')
+    expect(textoDaBusca(tela)).toHaveLength(121)
+    // Nem o aviso em branco, nem a lista de antes, nem a frase que diria que a busca foi feita e não achou nada.
+    expect(tela.find('[role="alert"]').exists()).toBe(false)
+    expect(tela.find('table').exists()).toBe(false)
+    expect(tela.find('nav').exists()).toBe(false)
+    expect(tela.text()).not.toContain('Nenhum chamado')
+    expect(tela.text()).not.toContain('Carregando')
+
+    await buscarPor(tela, 'nota')
+    expect(tela.find('form .erro').exists()).toBe(false)
+    expect(numerosNaTela(tela)).toEqual(['1'])
   })
 })

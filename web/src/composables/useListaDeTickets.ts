@@ -32,6 +32,15 @@ function lerOpcao<Opcao extends string>(valor: ValorDaUrl, textos: Record<Opcao,
   return valor as Opcao
 }
 
+// O tamanho não é conferido aqui: quem recusa o texto longo demais é a API, com a mensagem que a tela mostra.
+function lerBusca(valor: ValorDaUrl): string | undefined {
+  if (typeof valor !== 'string' || valor === '') {
+    return undefined
+  }
+
+  return valor
+}
+
 export function useListaDeTickets() {
   const rota = useRoute()
   const router = useRouter()
@@ -42,12 +51,14 @@ export function useListaDeTickets() {
   // Começa verdadeiro para que a tela não diga que não há chamados antes de a API responder.
   const carregando = ref(true)
   const mensagem = ref('')
+  const errosPorCampo = ref<Record<string, string[]>>({})
 
   const pagina = computed(() => lerPagina(rota.query.pagina))
   const filtros = computed<FiltrosDeTickets>(() => ({
     status: lerOpcao(rota.query.status, textoDoStatus),
     prioridade: lerOpcao(rota.query.prioridade, textoDaPrioridade),
     modulo: lerOpcao(rota.query.modulo, textoDoModulo),
+    busca: lerBusca(rota.query.busca),
     somenteAtrasados: rota.query.somenteAtrasados === 'true',
   }))
   const idDaPessoa = computed(() => sessao.acesso?.id)
@@ -71,6 +82,7 @@ export function useListaDeTickets() {
 
       carregando.value = true
       mensagem.value = ''
+      errosPorCampo.value = {}
       if (idAtual !== idAnterior) {
         totalPaginas.value = 0
       }
@@ -80,7 +92,9 @@ export function useListaDeTickets() {
         lista = await listarTickets(paginaPedida, filtrosPedidos)
       } catch (erro) {
         if (!substituida) {
-          mensagem.value = lerErroDeFormulario(erro).mensagem
+          const erroLido = lerErroDeFormulario(erro)
+          mensagem.value = erroLido.mensagem
+          errosPorCampo.value = erroLido.errosPorCampo
           carregando.value = false
         }
         return
@@ -120,5 +134,5 @@ export function useListaDeTickets() {
     })
   }
 
-  return { tickets, pagina, filtros, totalPaginas, carregando, mensagem, irPara, filtrar }
+  return { tickets, pagina, filtros, totalPaginas, carregando, mensagem, errosPorCampo, irPara, filtrar }
 }

@@ -67,10 +67,15 @@ describe('chamadas à API', () => {
   })
 
   it('manda os filtros da lista com os nomes da API, sem os que ficaram em branco', async () => {
-    await listarTickets(2, { status: 'EmAtendimento', modulo: 'Fiscal', somenteAtrasados: true })
+    await listarTickets(2, {
+      status: 'EmAtendimento',
+      modulo: 'Fiscal',
+      busca: 'nota & boleto',
+      somenteAtrasados: true,
+    })
 
     const [, query] = http.getUri(requisicaoEnviada).split('?')
-    expect(query).toBe('pagina=2&status=EmAtendimento&modulo=Fiscal&somenteAtrasados=true')
+    expect(query).toBe('pagina=2&status=EmAtendimento&modulo=Fiscal&busca=nota+%26+boleto&somenteAtrasados=true')
 
     await listarTickets(1, { status: undefined, somenteAtrasados: false })
 

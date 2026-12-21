@@ -54,6 +54,7 @@ export interface FiltrosDeTickets {
   status?: StatusTicket
   prioridade?: Prioridade
   modulo?: Modulo
+  busca?: string
   somenteAtrasados: boolean
 }
 

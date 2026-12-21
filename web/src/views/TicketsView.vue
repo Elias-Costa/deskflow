@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BuscaDaLista from '@/components/BuscaDaLista.vue'
 import FiltrosDaLista from '@/components/FiltrosDaLista.vue'
 import PaginacaoDaLista from '@/components/PaginacaoDaLista.vue'
 import SeloDeStatus from '@/components/SeloDeStatus.vue'
@@ -8,17 +9,23 @@ import { textoDaPrioridade } from '@/textos/chamado'
 import { formatarData } from '@/textos/data'
 
 const sessao = useSessaoStore()
-const { tickets, pagina, filtros, totalPaginas, carregando, mensagem, irPara, filtrar } = useListaDeTickets()
+const { tickets, pagina, filtros, totalPaginas, carregando, mensagem, errosPorCampo, irPara, filtrar } =
+  useListaDeTickets()
 </script>
 
 <template>
   <main>
     <h1>Chamados</h1>
 
+    <BuscaDaLista :filtros="filtros" :erros="errosPorCampo.busca" @mudar="filtrar" />
     <FiltrosDaLista :filtros="filtros" @mudar="filtrar" />
 
     <p v-if="carregando">Carregando chamados...</p>
     <p v-else-if="mensagem" role="alert">{{ mensagem }}</p>
+    <template v-else-if="errosPorCampo.busca">
+      <!-- Vazio de propósito: a busca foi recusada, e o motivo está ao lado do campo. A lista de antes não responde a ela, e dizer
+           que nenhum chamado foi encontrado seria mentira. -->
+    </template>
     <p v-else-if="tickets.length === 0">Nenhum chamado encontrado.</p>
 
     <table v-else>
@@ -48,7 +55,12 @@ const { tickets, pagina, filtros, totalPaginas, carregando, mensagem, irPara, fi
     </table>
 
     <!-- Continua na tela durante a carga: se saísse, quem usa o teclado perderia o foco do botão a cada página. -->
-    <PaginacaoDaLista v-if="totalPaginas > 0" :pagina="pagina" :total-paginas="totalPaginas" @mudar="irPara" />
+    <PaginacaoDaLista
+      v-if="totalPaginas > 0 && !errosPorCampo.busca"
+      :pagina="pagina"
+      :total-paginas="totalPaginas"
+      @mudar="irPara"
+    />
   </main>
 </template>
 
