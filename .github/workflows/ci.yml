@@ -25,3 +25,30 @@ jobs:
 
       - name: Testar
         run: dotnet test --no-build
+
+  front:
+    name: Front
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: Instalar o Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+
+      - name: Instalar as dependências
+        run: npm ci
+
+      - name: Testar
+        run: npm run test:unit -- --run
+
+      # O build também confere os tipos, com o type-check.
+      - name: Compilar
+        run: npm run build
