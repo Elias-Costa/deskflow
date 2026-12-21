@@ -127,16 +127,16 @@ Todo chamado começa **Aberto**. Só estas oito mudanças são permitidas:
 Uma pessoa cria a própria conta com nome, e-mail e senha.
 
 - [x] Nome: obrigatório, até 100 caracteres. Senha: de 8 a 100 caracteres. E-mail: RN-08.
-- [ ] Cadastro válido devolve o token, o nome e o perfil, e a pessoa já entra no sistema.
+- [x] Cadastro válido devolve o token, o nome e o perfil, e a pessoa já entra no sistema.
 - [x] E-mail já usado devolve 409.
 
 ### RF-02: entrar e sair · Essencial
 
 - [x] E-mail e senha corretos devolvem o token, o nome e o perfil.
 - [x] E-mail inexistente e senha errada devolvem **a mesma** resposta 401.
-- [ ] Sem login, qualquer tela leva ao login e, depois de entrar, volta à tela pedida.
+- [x] Sem login, qualquer tela leva ao login e, depois de entrar, volta à tela pedida.
 - [ ] Se o token expirar durante o uso, a pessoa volta ao login.
-- [ ] Sair apaga a sessão do navegador.
+- [x] Sair apaga a sessão do navegador.
 
 ### RF-03: abrir chamado · Essencial
 

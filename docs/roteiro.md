@@ -13,7 +13,7 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 20/12/2026:** as Entregas 1 a 5 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
+**Em 20/12/2026:** as Entregas 1 a 6 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
 reabertura e comentários), o usuário com perfil e o e-mail como objeto de valor. A API cadastra, entra, abre, lista, detalha,
 assume, muda o status, comenta e mostra o painel, nas rotas da seção 4 dos requisitos. A lista tem filtros por status,
 prioridade, módulo e atraso, busca no título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em
@@ -44,28 +44,27 @@ ao `ConviteParaPesquisaNoLog`, que registra no log o convite para a pesquisa de 
 resolução. Se o tratador falha, a falha vai para o log como erro, a resolução responde 204, e o convite se perde, sem nova
 tentativa. A carga de desenvolvimento descarta os eventos dos exemplos (D57).
 
-Da Entrega 6, front: acesso, dividida em dez passos, os nove primeiros estão prontos. O front existe em `web/`, criado pelo
-create-vue com TypeScript, Vue Router, Pinia e Vitest, e sem os exemplos do gerador: o `App.vue` só tem o cabeçalho e o
-`<RouterView />`. Há três telas, ainda sem estilo: a de login, em `/login`, e a de cadastro, em `/cadastro`, com um link de
-cada uma para a outra, e uma provisória em `/tickets`, só com o título. Login e cadastro são as telas públicas, marcadas com
-`meta.publica`: sem sessão, a guarda global, em `router/index.ts`, leva qualquer outra a `/login?redirect=`, com o caminho
-pedido (D60). Endereço desconhecido leva a `/tickets`. Entrar e cadastrar-se guardam a sessão. O login volta ao caminho do
-`redirect` quando ele é do próprio front, e nos outros casos vai a `/tickets`, para onde o cadastro vai sempre. O 401 do login
-e o 409 do cadastro mostram o `detail` da API; o 400, cada mensagem ao lado do seu campo; e, sem resposta da API, a tela mostra
-uma mensagem própria. Quem separa esses casos, para as duas telas, é o `lerErroDeFormulario`, em `api/erros.ts`, e por isso
-nenhuma tela importa o Axios. O cabeçalho, em `components/CabecalhoDoApp.vue`, só aparece com sessão, em qualquer tela: mostra
-o nome de quem entrou e o botão Sair, que apaga a sessão e leva a `/login`, sem avisar a API. A store da sessão, em
-`stores/sessao.ts`, guarda a resposta do login e do cadastro na chave `deskflow.sessao` do `localStorage`, a lê de volta ao ser
-criada e a apaga ao sair (D59). Um valor que não é JSON conta como sem sessão. A instância do Axios, em `api/http.ts`, lê o
-endereço da API do `VITE_API_URL`, definido no `web/.env.development` (D58), e põe o token da sessão em toda requisição. Quando
-a API recusa esse token com 401, o interceptor de resposta apaga a sessão, leva a `/login?redirect=` com a tela atual e repassa
-o erro a quem chamou. O 401 das rotas de `/api/auth` é senha errada e fica de fora. O `type-check` roda em modo estrito: o
-código e os testes herdam o `strict` do `@vue/tsconfig`, e os arquivos de configuração do Vite, do padrão do TypeScript 6. No
-GitHub Actions, o job `front` roda a cada push, ao lado do `back`, com o Node 24: instala, testa e compila, e o `build` inclui
-o `type-check`. Requisitos na versão 1.4 e sessenta e duas decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o
-próximo passo.
+O front fica em `web/`, criado pelo create-vue com TypeScript, Vue Router, Pinia e Vitest. Há três telas, ainda sem estilo: a de
+login, em `/login`, e a de cadastro, em `/cadastro`, com um link de cada uma para a outra, e uma provisória em `/tickets`, só
+com o título. As duas primeiras são as públicas, marcadas com `meta.publica`: sem sessão, a guarda global, em `router/index.ts`,
+leva qualquer outra a `/login?redirect=`, com o caminho pedido, e o login volta a ele quando é do próprio front (D60). Endereço
+desconhecido leva a `/tickets`. O 401 do login e o 409 do cadastro mostram o `detail` da API; o 400, cada mensagem ao lado do
+seu campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem separa esses casos é o `lerErroDeFormulario`, em
+`api/erros.ts`, e por isso nenhuma tela importa o Axios.
 
-**Próximo passo:** 6.10, fechar a entrega.
+A store da sessão, em `stores/sessao.ts`, é a única que mexe no `localStorage`: guarda a resposta do login e do cadastro na
+chave `deskflow.sessao`, a lê de volta ao ser criada e a apaga ao sair (D59). O cabeçalho só aparece com sessão, com o nome de
+quem entrou e o botão Sair, que leva a `/login` sem avisar a API. Quando a sessão muda em outra aba, o `App.vue` manda a store
+relê-la e, se não sobrou nenhuma, leva ao login com a tela atual no `redirect` (D63). A instância do Axios, em `api/http.ts`, lê
+o endereço da API do `VITE_API_URL`, definido no `web/.env.development` (D58), e põe o token em toda requisição. Quando a API
+recusa esse token com 401, o interceptor de resposta apaga a sessão, leva ao login do mesmo jeito e repassa o erro a quem
+chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. Do RF-02, falta marcar o critério do token vencido, que
+espera a primeira tela que chama a API, na Entrega 7. No GitHub Actions, o job `front` testa e compila a cada push, ao lado do
+`back`, e o `build` inclui o `type-check`, em modo estrito.
+
+Requisitos na versão 1.4 e sessenta e três decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+
+**Próximo passo:** quebrar a Entrega 7, front: telas, em passos que caibam num commit cada.
 
 ## Entregas
 
@@ -78,7 +77,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 3. Banco | `PRONTO` em 20/12/2026 | Dapper, login, `rowversion` |
 | 4. Acesso | `PRONTO` em 20/12/2026 | Gestão de perfis, refresh token |
 | 5. Domínio rico | `PRONTO` em 20/12/2026 | E-mail de verdade, outbox |
-| 6. Front: acesso | `EM ANDAMENTO` | Telas de chamado |
+| 6. Front: acesso | `PRONTO` em 20/12/2026 | Telas de chamado |
 | 7. Front: telas | `PENDENTE` | Gestão de perfis |
 | 8. Dapper e documentação | `PENDENTE` | Dapper fora do painel |
 | 9. Publicação | `PENDENTE` | Hospedagem na nuvem |
@@ -817,7 +816,7 @@ CORS existem desde a Entrega 4. A única tela protegida é uma provisória em `/
 | 6.7 | Sair | `PRONTO` |
 | 6.8 | Exigir login nas telas | `PRONTO` |
 | 6.9 | Voltar ao login quando o token vence | `PRONTO` |
-| 6.10 | Fechar a entrega | `PENDENTE` |
+| 6.10 | Fechar a entrega | `PRONTO` |
 
 ### 6.1 Criar o projeto do front
 
@@ -950,7 +949,7 @@ CORS existem desde a Entrega 4. A única tela protegida é uma provisória em `/
 - Percorrer no navegador, num banco recriado: um cadastro novo, o mesmo e-mail com 409, a entrada dos três perfis, sair, e abrir
   `/tickets?pagina=2` sem sessão e voltar a ele depois de entrar. As duas telas também em 375 px de largura.
 - Marcar em `requisitos.md` só o critério atendido por inteiro: no RF-01, o do cadastro que já entra; no RF-02, os três da tela. O
-  do token vencido só tem tela que chame a API na Entrega 7: decidir na revisão se os testes do 6.9 bastam.
+  do token vencido fica para a Entrega 7, que traz a primeira tela que chama a API.
 - Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
 - **Commit:** `docs: fecha a entrega do front de acesso`
 
