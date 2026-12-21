@@ -59,12 +59,13 @@ relê-la e, se não sobrou nenhuma, leva ao login com a tela atual no `redirect`
 o endereço da API do `VITE_API_URL`, definido no `web/.env.development` (D58), e põe o token em toda requisição. Quando a API
 recusa esse token com 401, o interceptor de resposta apaga a sessão, leva ao login do mesmo jeito e repassa o erro a quem
 chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. Do RF-02, falta marcar o critério do token vencido, que
-espera a primeira tela que chama a API, na Entrega 7. No GitHub Actions, o job `front` testa e compila a cada push, ao lado do
+espera a primeira tela que chama a API, no passo 7.4. No GitHub Actions, o job `front` testa e compila a cada push, ao lado do
 `back`, e o `build` inclui o `type-check`, em modo estrito.
 
-Requisitos na versão 1.4 e sessenta e três decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+A Entrega 7, front: telas, foi dividida em treze passos, e nenhum começou. Requisitos na versão 1.4 e sessenta e nove decisões
+confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** quebrar a Entrega 7, front: telas, em passos que caibam num commit cada.
+**Próximo passo:** 7.1, devolver o Id de quem entrou.
 
 ## Entregas
 
@@ -78,7 +79,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 4. Acesso | `PRONTO` em 20/12/2026 | Gestão de perfis, refresh token |
 | 5. Domínio rico | `PRONTO` em 20/12/2026 | E-mail de verdade, outbox |
 | 6. Front: acesso | `PRONTO` em 20/12/2026 | Telas de chamado |
-| 7. Front: telas | `PENDENTE` | Gestão de perfis |
+| 7. Front: telas | `EM ANDAMENTO` | Gestão de perfis |
 | 8. Dapper e documentação | `PENDENTE` | Dapper fora do painel |
 | 9. Publicação | `PENDENTE` | Hospedagem na nuvem |
 | 10. Bônus | `PENDENTE` | O que está na seção 8 dos requisitos |
@@ -952,6 +953,227 @@ CORS existem desde a Entrega 4. A única tela protegida é uma provisória em `/
   do token vencido fica para a Entrega 7, que traz a primeira tela que chama a API.
 - Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
 - **Commit:** `docs: fecha a entrega do front de acesso`
+
+## Entrega 7, passo a passo
+
+Um commit por passo. As telas seguem `.claude/rules/front.md`. Cada passo só termina com `npm run type-check` e
+`npm run test:unit -- --run` verdes, e o teste vem antes do código. Toda tela que busca dados mostra carregando, vazio, erro e
+sucesso, e funciona em 375 px de largura (RNF-18): isso é conferido no passo em que ela nasce, e não no fim. Só o 7.1 muda a
+API, e é ela que continua validando os dados.
+
+| # | Passo | Status |
+|---|---|---|
+| 7.1 | Devolver o Id de quem entrou | `PENDENTE` |
+| 7.2 | Dar estilo às telas de acesso | `PENDENTE` |
+| 7.3 | Mostrar status, atraso e data | `PENDENTE` |
+| 7.4 | Listar os chamados | `PENDENTE` |
+| 7.5 | Paginar a lista | `PENDENTE` |
+| 7.6 | Filtrar a lista | `PENDENTE` |
+| 7.7 | Buscar na lista | `PENDENTE` |
+| 7.8 | Ver o detalhe | `PENDENTE` |
+| 7.9 | Abrir chamado | `PENDENTE` |
+| 7.10 | Comentar | `PENDENTE` |
+| 7.11 | Assumir e mudar o status | `PENDENTE` |
+| 7.12 | Ver o painel | `PENDENTE` |
+| 7.13 | Fechar a entrega | `PENDENTE` |
+
+### 7.1 Devolver o Id de quem entrou
+
+- **Fazer:** o campo `id` no `AcessoResponse`, preenchido no login e no cadastro (D64), e no tipo de mesmo nome em
+  `types/api.ts`. Em `requisitos.md`, o RF-01 e o RF-02 passam a citar o Id, na versão 1.5. O passo vem antes das telas para que
+  os testes delas já nasçam com a sessão completa.
+- **Testar:** no login e no cadastro, o `id` da resposta é o do usuário gravado no banco.
+- **Ajustar:** `EntrarTests` e `CadastrarTests` conferem a lista exata de campos da resposta, que ganha o `id`. No front, o
+  `type-check` acusa os sete arquivos de teste que criam um `AcessoResponse`.
+- **Não faz parte:** usar o Id numa tela, do 7.11, e mudar o token, que já o leva (D42).
+- **Pronto quando:** `dotnet test` também está verde, e, depois de sair e entrar de novo, a sessão no `localStorage` tem o `id`.
+  Uma sessão guardada antes deste passo continua sem ele.
+- **Commit:** `feat(acesso): devolve o id de quem entrou`
+
+### 7.2 Dar estilo às telas de acesso
+
+- **Fazer:** o arquivo CSS global, importado no `main.ts`, com as cores e os espaços em variáveis e o estilo de título, rótulo,
+  campo, botão e mensagem de erro (D66). Login, cadastro e cabeçalho são os primeiros a usá-lo.
+- **O `scoped` para no componente:** o estilo dele não alcança o que está dentro de um componente filho, só o elemento raiz. O
+  que mais de uma tela usa, como a classe `.erro`, fica no arquivo global.
+- **Testar:** à mão, porque o `jsdom` não calcula layout: as duas telas e o cabeçalho em 375 px e em tela larga, com os três
+  erros do cadastro ao mesmo tempo. Os testes que já existem passam sem mudar.
+- **Não faz parte:** tema escuro, pacote de CSS e as cores do selo, do 7.3.
+- **Pronto quando:** em 375 px, nenhuma das duas telas rola para o lado, e toda cor do CSS vem de uma variável.
+- **Commit:** `feat(web): dá estilo às telas de acesso`
+
+### 7.3 Mostrar status, atraso e data
+
+- **Fazer:** em `types/api.ts`, os tipos `StatusTicket`, `Prioridade` e `Modulo`, com os nomes da seção 4 dos requisitos; o
+  texto de cada valor, num lugar só, como `Em atendimento`, `Crítica` e `Receituário agronômico`; a função que mostra a data no
+  horário local, em `pt-BR`, com o `Intl` do navegador; e, em `components/`, o selo, que recebe `status` e `atrasado`. O atraso
+  aparece com cor **e** com a palavra (RF-04).
+- **O fuso muda o teste:** a mesma data dá uma hora na sua máquina e outra no CI, que roda em UTC. Fixe o `TZ` no `test.env` do
+  `vitest.config.ts`.
+- **Testar:** o selo mostra o texto certo nos cinco status e a palavra do atraso só quando `atrasado` é verdadeiro (seção 7 dos
+  requisitos); uma data em UTC sai no horário do fuso fixado, inclusive quando ele muda o dia.
+- **Não faz parte:** calcular o atraso. A API já o manda pronto (RN-02).
+- **Pronto quando:** tirar um valor da lista de textos, só para conferir, deixa o `type-check` vermelho.
+- **Commit:** `feat(tickets): mostra status, atraso e data do chamado`
+
+### 7.4 Listar os chamados
+
+- **Fazer:** os tipos da lista em `types/api.ts`, a função em `api/`, o composable e a `TicketsView.vue`, reescrita com
+  `<script setup lang="ts">` no lugar da provisória. Cada linha tem número, título, status, prioridade, responsável e prazo, e o
+  atendente vê também o solicitante (RF-04). A store da sessão passa a dizer se a pessoa é atendente, Agente ou Admin, num lugar
+  só. A lista é uma tabela, que vira blocos em tela estreita (D69). É o maior passo da entrega, porque a primeira tela com dados
+  traz tudo isso junto.
+- **Testar:** as quatro situações da tela, com a mensagem da API no erro; cada dado da linha; um chamado sem responsável, que
+  vem `null`; o atraso marcado; e a coluna do solicitante, que Agente e Admin veem e o Cliente não.
+- **Ajustar:** o `App.spec.ts` monta a tela de verdade em `/tickets` e passaria a chamar a rede. Ele precisa do `vi.mock` da
+  função nova (D61).
+- **Não faz parte:** paginação, filtros, busca e o link para o detalhe, dos passos 7.5 a 7.8. Até lá, aparece só a primeira
+  página.
+- **Conferir o token vencido (RF-02):** entre, apague as últimas letras do token na chave `deskflow.sessao` do `localStorage` e
+  recarregue. A lista chama a API, e a pessoa volta a `/login?redirect=/tickets`. Para a API, token vencido e token estragado
+  dão o mesmo 401, e os testes do 4.7 já provam as 2 horas. Marque o critério em `requisitos.md` neste commit.
+- **Pronto quando:** com o banco recriado, Bruno vê só os chamados dele e Ana vê todos, também em 375 px.
+- **Commit:** `feat(tickets): lista os chamados na tela`
+
+### 7.5 Paginar a lista
+
+- **Fazer:** em `components/`, a paginação, com a página atual, o total de páginas e os botões Anterior e Próxima. A página fica
+  na URL, e uma página inválida conta como 1 (D65). Além da última, a tela vai para a última, que vem em `totalPaginas` (D27),
+  com `router.replace`: com `push`, o Voltar do navegador cairia de novo na página que não existe.
+- **Mudar só a query não monta a tela de novo:** o `onMounted` não roda outra vez, e o `watch` não roda na montagem sem
+  `immediate`. Quem usa só um dos dois perde a primeira carga ou as seguintes.
+- **Testar os limites** (seção 7 dos requisitos): na primeira página, Anterior fica desabilitado; na última, Próxima; com uma
+  página só ou nenhuma, os dois.
+- **Testar a tela:** Próxima muda a URL e pede a página 2; abrir `/tickets?pagina=2` já pede a 2; `?pagina=abc`, `0` e o
+  parâmetro repetido pedem a 1; `?pagina=99` termina na última; e sem nenhum chamado, quando `totalPaginas` é 0, a tela mostra o
+  vazio, em vez de pedir a página 0.
+- **Não faz parte:** escolher o tamanho da página. A tela usa o padrão da API, 20.
+- **Pronto quando:** o Voltar do navegador retorna à página anterior da lista. Os 14 chamados de exemplo cabem numa página: abra
+  mais sete pelo arquivo `.http` para conferir.
+- **Commit:** `feat(tickets): pagina a lista de chamados`
+
+### 7.6 Filtrar a lista
+
+- **Fazer:** os filtros por status, prioridade, módulo e "Somente atrasados" (RF-04), cada um com rótulo e com uma opção sem
+  filtro. Eles valem assim que mudam, ficam na URL com os nomes da API, e valor desconhecido conta como sem filtro (D65). Mudar
+  um filtro tira a página da URL, e a lista volta à 1.
+- **A resposta atrasada:** com dois filtros mudados em seguida, a resposta do primeiro pode chegar depois da do segundo e pôr na
+  tela uma lista que não corresponde aos campos. Só a última chamada pode mudar a tela.
+- **Testar:** cada filtro vai à API com o nome certo, e vários juntos também; mudar um filtro na página 3 pede a 1; mudar de
+  página mantém os filtros; abrir a URL com filtros preenche os campos; `?status=abc` não chega à API; e, com as respostas fora
+  de ordem, fica a da última chamada.
+- **Não faz parte:** a busca, do 7.7, e mais de um valor por filtro (D35).
+- **Pronto quando:** recarregar a página mantém os filtros e a lista.
+- **Commit:** `feat(tickets): filtra a lista de chamados`
+
+### 7.7 Buscar na lista
+
+- **Fazer:** o campo de busca, com rótulo, num formulário com o botão Buscar (D68). O texto vai para a URL em `busca`, mantém os
+  outros filtros e volta à página 1. Com o campo vazio, o parâmetro sai da URL.
+- **O 400 da lista também é de campo:** nele, o `lerErroDeFormulario` devolve a mensagem vazia e o erro em
+  `errosPorCampo.busca`. A tela o mostra ao lado do campo, e não numa mensagem de erro em branco.
+- **Testar:** digitar não chama a API; enviar chama, com a busca, os filtros e a página 1; abrir a URL com `busca` preenche o
+  campo; com 121 caracteres, a mensagem da API aparece ao lado dele.
+- **Não faz parte:** destacar o texto achado e limitar o tamanho no front.
+- **Pronto quando:** buscar um trecho que só existe na descrição acha o chamado, e o Voltar do navegador devolve ao campo o
+  texto da busca anterior.
+- **Commit:** `feat(tickets): busca na lista de chamados`
+
+### 7.8 Ver o detalhe
+
+- **Fazer:** a tela `/tickets/:id` (RF-05), com todos os campos do `TicketResponse`, inclusive a data de abertura e a da
+  resolução, quando houver, e os comentários na ordem em que a API manda, com autor e data. Na lista, cada chamado ganha o link
+  para ela. A rota só aceita número: `/tickets/abc` é um endereço desconhecido e leva a `/tickets`.
+- **Um 404 pode vir sem `detail`:** com um número que não cabe num `int`, como em `/tickets/99999999999`, a API nem chega ao
+  chamado, e o `lerErroDeFormulario` diria que o servidor não respondeu. Todo 404 desta tela quer dizer que o chamado não foi
+  encontrado.
+- **O HTML junta as linhas:** sem `white-space: pre-wrap`, a descrição e os comentários perdem as quebras. Uma palavra muito
+  longa também alarga a tela em 375 px, se nada a quebrar.
+- **Testar:** as quatro situações, em que o vazio é o chamado sem comentários; com e sem data de resolução e responsável; o 404
+  com e sem `detail`; `/tickets/abc`; e o link da lista.
+- **Não faz parte:** comentar, do 7.10, e as ações, do 7.11.
+- **Pronto quando:** Bruno abre um chamado de outra pessoa pelo endereço e vê que ele não foi encontrado, com o mesmo texto de
+  um número que não existe (RN-07). O Voltar do navegador leva à lista com os mesmos filtros.
+- **Commit:** `feat(tickets): mostra o detalhe do chamado na tela`
+
+### 7.9 Abrir chamado
+
+- **Fazer:** a tela `/tickets/novo` (RF-03), com título, descrição, módulo e prioridade, cada um com rótulo, e o link para ela
+  na lista. As opções usam os textos do 7.3. Sucesso leva a `/tickets/:id`, com o `id` que veio no 201. O 400 mostra cada
+  mensagem ao lado do seu campo.
+- **Opção não escolhida vai como `null`:** um texto vazio não é prioridade nem módulo. A API falharia ao ler o JSON, com a chave
+  `$.prioridade` e sem os erros dos outros campos. Com `null`, a chave é `prioridade`, e os quatro erros vêm juntos.
+- **Dois cliques, dois chamados:** enquanto a API não responde, o botão fica desabilitado.
+- **Testar:** o sucesso leva ao detalhe do número devolvido; o formulário vazio mostra os quatro erros, cada um no seu campo, e
+  manda `null` nas duas opções; um segundo envio antes da resposta não chama a API de novo; e, sem resposta da API, a mensagem
+  aparece e o que foi digitado continua nos campos.
+- **Não faz parte:** validação no front e anexos (seção 8 dos requisitos).
+- **Pronto quando:** Bruno abre um chamado, cai no detalhe dele e o encontra na lista.
+- **Commit:** `feat(tickets): abre chamado pela tela`
+
+### 7.10 Comentar
+
+- **Fazer:** no detalhe, o formulário de comentário, com rótulo (RF-08). O comentário que veio no 201 entra no fim da lista, sem
+  recarregar a página, e o campo fica vazio. Em chamado Fechado, o formulário não aparece (RN-06).
+- **Testar:** o comentário novo aparece com o autor, o texto e a data da resposta; o 400 aparece ao lado do campo; o 422, de um
+  chamado fechado por outra pessoa enquanto a tela estava aberta, mostra a mensagem da API; em caso de erro, o texto continua no
+  campo; um segundo envio antes da resposta não repete o comentário; e Fechado não mostra o formulário, mas Resolvido mostra.
+- **Não faz parte:** editar e apagar, que a RN-06 proíbe, e mostrar sozinho o comentário de outra pessoa, porque notificação em
+  tempo real está fora do escopo.
+- **Pronto quando:** Bruno e Ana comentam no mesmo chamado, e, ao recarregar, a ordem é a mesma.
+- **Commit:** `feat(tickets): comenta na tela do chamado`
+
+### 7.11 Assumir e mudar o status
+
+- **Fazer:** em `components/`, as ações do chamado, só para atendente e só as da tabela do RF-07 no status atual. "Assumir para
+  mim" aparece quando o Id do responsável não é o da sessão (D64). Assumir usa a rota própria, e as outras mudam o status:
+  Retomar atendimento e Reabrir pedem o mesmo, `EmAtendimento`. O 204 não tem corpo, então a tela busca o detalhe de novo.
+- **O 422 quer dizer que a tela estava velha:** outra pessoa mudou o chamado antes. Mostre a mensagem da API e busque o detalhe
+  também nesse caso, ou as ações continuariam sendo as do status antigo.
+- **Buscar de novo sem voltar ao carregando:** trocar a tela inteira desmontaria o formulário, e um comentário começado se
+  perderia.
+- **Testar as ações** (seção 7 dos requisitos): a lista exata em cada um dos cinco status; em atendimento e aguardando, com o
+  responsável igual e com outro de mesmo nome; e o cliente, que não vê nenhuma.
+- **Testar a tela:** cada ação chama a função certa, com o status certo; o sucesso mostra o status e o responsável novos; o 422
+  mostra a mensagem e atualiza as ações; e um segundo clique antes da resposta não chama a API de novo.
+- **Não faz parte:** pedir confirmação antes de fechar, que os requisitos não pedem, e o 409 de duas mudanças ao mesmo tempo, da
+  Entrega 10.
+- **Pronto quando:** Ana assume, aguarda o cliente, retoma, resolve, reabre, resolve e fecha um chamado só pela tela, e Carla
+  assume para si um que era da Ana.
+- **Commit:** `feat(tickets): assume e muda o status pela tela`
+
+### 7.12 Ver o painel
+
+- **Fazer:** a tela `/painel` (RF-09), com a quantidade de cada um dos cinco status, na ordem da API e com os textos do 7.3, e o
+  total de atrasados. A rota é marcada como só de atendente, e a guarda global leva o Cliente a `/tickets` (D67). O cabeçalho
+  ganha o menu, com Chamados para todos e Painel só para atendente.
+- **Primeiro a sessão, depois o perfil:** sem sessão, `/painel` leva a `/login?redirect=/painel`. Se quem entrar for Cliente, a
+  mesma guarda o leva de lá a `/tickets`.
+- **Testar a guarda e o menu:** Agente e Admin abrem a tela e veem o item; o Cliente vai a `/tickets` e não o vê; sem sessão, a
+  tela leva ao login; e um Cliente que entra com o `redirect` de `/painel` termina em `/tickets`.
+- **Testar a tela:** carregando, erro com a mensagem da API e sucesso, com os cinco status e os atrasados. O vazio aqui é o zero
+  em cada número, e não uma mensagem no lugar deles.
+- **Não faz parte:** gráfico, link do número para a lista filtrada e o Dapper, da Entrega 8.
+- **Pronto quando:** cada número é a quantidade de chamados da lista com o mesmo filtro, e o cabeçalho, com o menu, cabe em 375
+  px.
+- **Commit:** `feat(painel): mostra o painel aos atendentes`
+
+### 7.13 Fechar a entrega
+
+- Em `web/`, `npm run type-check`, `npm run test:unit -- --run` e `npm run build` sem erro. No back, que mudou no 7.1,
+  `dotnet build` sem aviso e `dotnet test` verde, com o código de saída conferido.
+- Conferir `.claude/rules/front.md`: todo componente com `<script setup lang="ts">`, sem `any` nem `v-html`, nenhum componente
+  chamando o Axios, nenhum enum cru na tela, e os tipos de `types/api.ts` iguais aos DTOs. Rodar as duas buscas de
+  `.claude/rules/comentarios.md`.
+- Conferir o RNF-18 tela por tela, nas seis: as quatro situações das que buscam dados, com a API parada para o erro; todo campo
+  com rótulo; e 375 px de largura.
+- Percorrer no navegador, num banco recriado: Bruno abre um chamado, Ana assume e pede uma resposta, Bruno comenta, Ana resolve
+  e fecha, e o campo de comentário some. Depois, filtros com busca e página, o chamado alheio, o Bruno em `/painel` e o token
+  estragado numa lista filtrada, que volta com os filtros depois do login.
+- Marcar em `requisitos.md` só o critério atendido por inteiro: os que faltam do RF-03, do RF-04, do RF-05, do RF-07 e do RF-08,
+  e os dois primeiros do RF-09. O terceiro, da consulta agregada, cita o RNF-06 e fica para o Dapper, na Entrega 8.
+- Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
+- **Commit:** `docs: fecha a entrega das telas do front`
 
 ## Como usar
 

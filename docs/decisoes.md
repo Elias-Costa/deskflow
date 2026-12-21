@@ -79,6 +79,12 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D61 | Os testes do front usam o Vue Test Utils e o `vi.mock` | Decidida |
 | D62 | O CI do front usa o Node 24 | Decidida |
 | D63 | Sair numa aba leva as outras ao login | Decidida |
+| D64 | O login e o cadastro devolvem também o Id da pessoa | Decidida |
+| D65 | Os filtros e a página da lista ficam na URL | Decidida |
+| D66 | O front usa CSS próprio, sem biblioteca | Decidida |
+| D67 | O cliente que abre o painel vai para os chamados | Decidida |
+| D68 | A busca só dispara com Enter ou com o botão | Decidida |
+| D69 | Em tela estreita, a tabela de chamados vira blocos | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -754,3 +760,71 @@ mostrando as telas e enviando o token até alguém recarregar a página.
 **Custo aceito:** o evento não diz por que a sessão acabou, então a aba leva o `redirect` também quando a pessoa clicou em Sair na
 outra. **Descartada:** deixar cada aba com a sua sessão até recarregar ou receber um 401, sem código a mais, mas com um Sair que só
 vale para uma aba.
+
+## D64: o login e o cadastro devolvem também o Id da pessoa
+
+**20/12/2026, decidida.** Completa a D23 e a D59. O `AcessoResponse` ganha o campo `id`, que a sessão do navegador guarda com o
+resto. O RF-01 e o RF-02 passam a citá-lo quando o código mudar.
+
+**Por quê:** a tela só mostra "Assumir para mim" se o chamado for de outra pessoa (RF-07) e compara pelo Id do responsável. Sem
+essa mudança, o front não sabe qual é o Id de quem entrou.
+
+**Custo aceito:** a entrega das telas mexe uma vez na API, e o Id passa a existir em dois lugares, na resposta e dentro do
+token. **Descartadas:** ler o Id de dentro do token, sem mudar a API, mas decodificando o JWT no navegador e prendendo a tela ao
+formato interno dele; e mostrar o botão sempre, sem código a mais, mas contra o RF-07.
+
+## D65: os filtros e a página da lista ficam na URL
+
+**20/12/2026, decidida.** RF-04. Os filtros, a busca e a página são parâmetros de `/tickets`, com os nomes da API, como em
+`/tickets?status=Aberto&pagina=2`. O composable da lista os lê da rota. Na URL do front, valor desconhecido ou repetido num
+filtro conta como sem filtro, e página que não é um número maior que zero conta como 1.
+
+**Por quê:** a lista sobrevive a recarregar, o Voltar do navegador retorna do detalhe à mesma página, e o `redirect` do login
+(D60) traz os filtros de volta quando o token vence.
+
+**Custo aceito:** o valor vem da URL, que qualquer pessoa pode editar, e precisa ser conferido antes de ir à API. Um valor
+errado é ignorado sem aviso. **Descartada:** guardar tudo só no estado da tela, com menos código, mas que voltaria à página 1,
+sem filtros, ao recarregar, ao sair do detalhe ou ao entrar de novo.
+
+## D66: o front usa CSS próprio, sem biblioteca
+
+**20/12/2026, decidida.** RNF-18. Um arquivo global guarda as cores, os espaços e os elementos que se repetem, como campo, botão
+e mensagem de erro. O que é de um componente só fica no `<style scoped>` dele.
+
+**Por quê:** são seis telas simples, nenhum pacote entra, e cada linha de estilo se explica.
+
+**Custo aceito:** mais CSS escrito à mão e um visual mais simples. **Descartadas:** o Pico CSS, que estiliza o HTML quase sem
+classes, mas deixaria o selo e a paginação como CSS próprio por cima dele; o Tailwind CSS, com um plugin do Vite e muitas
+classes no template; e uma biblioteca de componentes, como PrimeVue ou Vuetify, uma dependência grande que traria prontos o selo
+e a paginação que a seção 7 dos requisitos manda testar.
+
+## D67: o cliente que abre o painel vai para os chamados
+
+**20/12/2026, decidida.** RF-09. Quando um Cliente abre `/painel`, digitando o endereço ou pelo `redirect` do login, a guarda do
+router o leva a `/tickets`. Quem não tem sessão continua indo primeiro ao login (D60).
+
+**Por quê:** é o destino que o endereço desconhecido já tem (seção 6.5 dos requisitos), e o painel não existe para ele.
+
+**Custo aceito:** a pessoa não é avisada do motivo. A guarda usa o perfil guardado no navegador, que pode ser editado: quem
+protege os números é o 403 da API. **Descartadas:** uma tela de acesso negado, mais clara, mas que os requisitos não listam; e
+abrir a tela com a mensagem do 403, que contraria a seção 6.5 e faz uma chamada que já se sabe recusada.
+
+## D68: a busca só dispara com Enter ou com o botão
+
+**20/12/2026, decidida.** RF-04. O campo de busca fica num formulário, com o botão Buscar. Os outros filtros valem assim que
+mudam.
+
+**Por quê:** uma busca é uma chamada à API, e o teste não depende de relógio.
+
+**Custo aceito:** um gesto a mais. **Descartada:** buscar enquanto a pessoa digita, com uma espera depois da última tecla, mais
+fluido, mas com um temporizador para escrever, limpar e controlar nos testes, e mais chamadas à API.
+
+## D69: em tela estreita, a tabela de chamados vira blocos
+
+**20/12/2026, decidida.** RF-04 e RNF-18. A lista é uma `<table>` só. Quando a tela é estreita, o CSS empilha os dados de cada
+linha, cada um com o seu nome.
+
+**Por quê:** a linha tem até sete dados, que não cabem em 375 px, e assim o prazo e o atraso ficam à vista também no celular.
+
+**Custo aceito:** uma *media query* e o nome do dado repetido no HTML de cada célula. **Descartada:** deixar a tabela rolar para
+o lado, com uma linha de CSS, mas que esconderia à direita justamente o prazo e o atraso.
