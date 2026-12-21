@@ -47,13 +47,24 @@ describe('rotas', () => {
     expect(router.currentRoute.value.fullPath).toBe('/tickets')
   })
 
-  it('leva um endereço desconhecido aos chamados', async () => {
+  it('abre o chamado pelo número', async () => {
     useSessaoStore().entrar(acesso)
 
-    await router.push('/nao-existe')
+    await router.push('/tickets/7')
 
-    expect(router.currentRoute.value.fullPath).toBe('/tickets')
+    expect(router.currentRoute.value.fullPath).toBe('/tickets/7')
   })
+
+  it.each(['/nao-existe', '/tickets/abc', '/tickets/7a', '/tickets/-1', '/tickets/1.5'])(
+    'leva o endereço desconhecido %s aos chamados',
+    async (endereco) => {
+      useSessaoStore().entrar(acesso)
+
+      await router.push(endereco)
+
+      expect(router.currentRoute.value.fullPath).toBe('/tickets')
+    },
+  )
 
   it('leva um endereço desconhecido ao login quando não há sessão', async () => {
     await router.push('/nao-existe')

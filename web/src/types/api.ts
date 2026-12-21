@@ -41,6 +41,30 @@ export interface TicketResumoResponse {
   atrasado: boolean
 }
 
+export interface ComentarioResponse {
+  autor: PessoaResponse
+  texto: string
+  comentadoEm: string
+}
+
+export interface TicketResponse {
+  id: number
+  titulo: string
+  descricao: string
+  prioridade: Prioridade
+  modulo: Modulo
+  status: StatusTicket
+  solicitante: PessoaResponse
+  // Nulo enquanto ninguém assumiu o chamado.
+  responsavel: PessoaResponse | null
+  abertoEm: string
+  prazo: string
+  // Nulo enquanto o chamado não foi resolvido, e de novo quando ele é reaberto (RN-05).
+  resolvidoEm: string | null
+  atrasado: boolean
+  comentarios: ComentarioResponse[]
+}
+
 export interface ListaDeTicketsResponse {
   itens: TicketResumoResponse[]
   total: number

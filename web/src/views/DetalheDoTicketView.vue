@@ -1,0 +1,150 @@
+<script setup lang="ts">
+import SeloDeStatus from '@/components/SeloDeStatus.vue'
+import { useDetalheDoTicket } from '@/composables/useDetalheDoTicket'
+import { textoDaPrioridade, textoDoModulo } from '@/textos/chamado'
+import { formatarData } from '@/textos/data'
+
+const props = defineProps<{
+  id: number
+}>()
+
+const { ticket, carregando, mensagem } = useDetalheDoTicket(() => props.id)
+</script>
+
+<template>
+  <main>
+    <p v-if="carregando">Carregando chamado...</p>
+    <p v-else-if="mensagem" role="alert">{{ mensagem }}</p>
+
+    <template v-else-if="ticket">
+      <h1>{{ ticket.titulo }}</h1>
+
+      <dl>
+        <div>
+          <dt>Número</dt>
+          <dd>{{ ticket.id }}</dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd><SeloDeStatus :status="ticket.status" :atrasado="ticket.atrasado" /></dd>
+        </div>
+        <div>
+          <dt>Prioridade</dt>
+          <dd>{{ textoDaPrioridade[ticket.prioridade] }}</dd>
+        </div>
+        <div>
+          <dt>Módulo</dt>
+          <dd>{{ textoDoModulo[ticket.modulo] }}</dd>
+        </div>
+        <div>
+          <dt>Solicitante</dt>
+          <dd>{{ ticket.solicitante.nome }}</dd>
+        </div>
+        <div>
+          <dt>Responsável</dt>
+          <dd>{{ ticket.responsavel?.nome ?? 'Sem responsável' }}</dd>
+        </div>
+        <div>
+          <dt>Aberto em</dt>
+          <dd>{{ formatarData(ticket.abertoEm) }}</dd>
+        </div>
+        <div>
+          <dt>Prazo</dt>
+          <dd>{{ formatarData(ticket.prazo) }}</dd>
+        </div>
+        <div v-if="ticket.resolvidoEm !== null">
+          <dt>Resolvido em</dt>
+          <dd>{{ formatarData(ticket.resolvidoEm) }}</dd>
+        </div>
+      </dl>
+
+      <h2>Descrição</h2>
+      <p class="descricao">{{ ticket.descricao }}</p>
+
+      <h2>Comentários</h2>
+      <p v-if="ticket.comentarios.length === 0">Nenhum comentário ainda.</p>
+      <ol v-else>
+        <!-- O comentário não tem Id na resposta. A posição serve de chave porque nenhum é editado, apagado nem muda de lugar
+             (RN-06). -->
+        <li v-for="(comentario, posicao) in ticket.comentarios" :key="posicao">
+          <p class="autoria">
+            <span class="autor">{{ comentario.autor.nome }}</span>
+            <span class="data">{{ formatarData(comentario.comentadoEm) }}</span>
+          </p>
+          <p class="texto">{{ comentario.texto }}</p>
+        </li>
+      </ol>
+    </template>
+  </main>
+</template>
+
+<style scoped>
+/* O título, os nomes, a descrição e os comentários são digitados por alguém e podem vir sem nenhum espaço. Sem a quebra, eles
+   alargariam a tela. */
+main {
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  margin: var(--espaco-grande) 0 var(--espaco-pequeno);
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+dl,
+.descricao,
+li {
+  margin: 0;
+  padding: var(--espaco-medio);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+}
+
+dl > div {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: var(--espaco-pequeno);
+  padding: calc(var(--espaco-pequeno) / 2) 0;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+}
+
+/* O HTML junta as linhas de um texto numa só. Aqui, elas ficam como a pessoa digitou. */
+.descricao,
+.texto {
+  white-space: pre-wrap;
+}
+
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li + li {
+  margin-top: var(--espaco-pequeno);
+}
+
+.autoria {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--espaco-medio);
+  margin: 0 0 var(--espaco-pequeno);
+}
+
+.autor {
+  font-weight: 600;
+}
+
+.texto {
+  margin: 0;
+}
+</style>

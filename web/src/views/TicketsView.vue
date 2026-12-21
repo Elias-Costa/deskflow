@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router'
+
 import BuscaDaLista from '@/components/BuscaDaLista.vue'
 import FiltrosDaLista from '@/components/FiltrosDaLista.vue'
 import PaginacaoDaLista from '@/components/PaginacaoDaLista.vue'
@@ -44,7 +46,9 @@ const { tickets, pagina, filtros, totalPaginas, carregando, mensagem, errosPorCa
         <!-- O data-nome repete o nome da coluna porque, em tela estreita, o cabeçalho some e o CSS mostra o nome em cada dado. -->
         <tr v-for="ticket in tickets" :key="ticket.id">
           <td data-nome="Número">{{ ticket.id }}</td>
-          <td data-nome="Título" class="texto-livre">{{ ticket.titulo }}</td>
+          <td data-nome="Título" class="texto-livre">
+            <RouterLink :to="`/tickets/${ticket.id}`">{{ ticket.titulo }}</RouterLink>
+          </td>
           <td data-nome="Status"><SeloDeStatus :status="ticket.status" :atrasado="ticket.atrasado" /></td>
           <td data-nome="Prioridade">{{ textoDaPrioridade[ticket.prioridade] }}</td>
           <td v-if="sessao.ehAtendente" data-nome="Solicitante" class="texto-livre">{{ ticket.solicitante.nome }}</td>

@@ -21,3 +21,7 @@ export function lerErroDeFormulario(erro: unknown): ErroDeFormulario {
     errosPorCampo: {},
   }
 }
+
+export function ehNaoEncontrado(erro: unknown): boolean {
+  return isAxiosError(erro) && erro.response?.status === 404
+}

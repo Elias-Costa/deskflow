@@ -5,7 +5,7 @@ import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 
 import { entrar } from '@/api/auth'
 import { http } from '@/api/http'
-import { listarTickets } from '@/api/tickets'
+import { detalharTicket, listarTickets } from '@/api/tickets'
 import router from '@/router'
 import { useSessaoStore } from '@/stores/sessao'
 import type { AcessoResponse } from '@/types/api'
@@ -81,6 +81,13 @@ describe('chamadas à API', () => {
 
     const [, querySemFiltro] = http.getUri(requisicaoEnviada).split('?')
     expect(querySemFiltro).toBe('pagina=1&somenteAtrasados=false')
+  })
+
+  it('pede o chamado pelo número', async () => {
+    await detalharTicket(7)
+
+    expect(requisicaoEnviada?.method).toBe('get')
+    expect(requisicaoEnviada?.url).toBe('/api/tickets/7')
   })
 
   it('apaga a sessão e leva ao login, com a tela atual, quando a API recusa o token', async () => {

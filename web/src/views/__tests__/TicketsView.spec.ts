@@ -203,6 +203,18 @@ describe('tela de chamados', () => {
     ])
   })
 
+  it('leva cada chamado à tela dele, pelo título', async () => {
+    vi.mocked(listarTickets).mockResolvedValue(listaCom(ticket, { ...ticket, id: 3, titulo: 'Dúvida sobre estoque' }))
+
+    const tela = await abrirTela()
+    const links = tela.findAll('tbody a').map((link) => [link.text(), link.attributes('href')])
+
+    expect(links).toEqual([
+      ['Nota fiscal de sementes rejeitada', '/tickets/7'],
+      ['Dúvida sobre estoque', '/tickets/3'],
+    ])
+  })
+
   it('diz que o chamado está sem responsável quando ninguém o assumiu', async () => {
     vi.mocked(listarTickets).mockResolvedValue(listaCom({ ...ticket, responsavel: null }))
 

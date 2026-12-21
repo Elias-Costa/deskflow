@@ -45,23 +45,22 @@ ao `ConviteParaPesquisaNoLog`, que registra no log o convite para a pesquisa de 
 resolução. Se o tratador falha, a falha vai para o log como erro, a resolução responde 204, e o convite se perde, sem nova
 tentativa. A carga de desenvolvimento descarta os eventos dos exemplos (D57).
 
-O front fica em `web/`, criado pelo create-vue com TypeScript, Vue Router, Pinia e Vitest. Há três telas: a de login, em
-`/login`, e a de cadastro, em `/cadastro`, com um link de cada uma para a outra, e a lista de chamados, em `/tickets`. As duas
-primeiras são as públicas, marcadas com `meta.publica`: sem sessão, a guarda global, em `router/index.ts`, leva
-qualquer outra a `/login?redirect=`, com o caminho pedido, e o login volta a ele quando é do próprio front (D60). Endereço
-desconhecido leva a `/tickets`. O 401 do login e o 409 do cadastro mostram o `detail` da API; o 400, cada mensagem ao lado do
-seu campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem separa esses casos é o `lerErroDeFormulario`, em
-`api/erros.ts`, e por isso nenhuma tela importa o Axios.
+O front fica em `web/`, criado pelo create-vue com TypeScript, Vue Router, Pinia e Vitest. Há quatro telas: a de login, em
+`/login`, e a de cadastro, em `/cadastro`, com um link de cada uma para a outra, a lista de chamados, em `/tickets`, e o detalhe
+do chamado, em `/tickets/:id`. As duas primeiras são as públicas, marcadas com `meta.publica`: sem sessão, a guarda global, em
+`router/index.ts`, leva qualquer outra a `/login?redirect=`, com o caminho pedido, e o login volta a ele quando é do próprio
+front (D60). Endereço desconhecido leva a `/tickets`. O 401 do login e o 409 do cadastro mostram o `detail` da API; o 400, cada
+mensagem ao lado do seu campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem separa esses casos é o
+`lerErroDeFormulario`, em `api/erros.ts`, e por isso nenhuma tela importa o Axios.
 
 O estilo é CSS próprio (D66). O `assets/main.css` tem as cores e os espaços em variáveis e o estilo que se repete: título,
 rótulo, campo, botão, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos. O que é só do
-cabeçalho, do selo, da lista, da busca, dos filtros ou da paginação fica no `<style scoped>` de cada um. Nenhuma cor é escrita
-fora das variáveis.
+cabeçalho, do selo, da lista, da busca, dos filtros, da paginação ou do detalhe fica no `<style scoped>` de cada um. Nenhuma cor
+é escrita fora das variáveis.
 
 A lista mostra número, título, status, prioridade, responsável e prazo de cada chamado, na ordem da API, e o atendente vê também
-o solicitante (RF-04). Ela ainda não tem link para o detalhe. Quem busca os dados é o
-`composables/useListaDeTickets.ts`, pela função de `api/tickets.ts`, e a tela mostra carregando, vazio, erro ou a tabela, que
-vira blocos até 56rem de largura (D69).
+o solicitante (RF-04). O título é o link para o detalhe. Quem busca os dados é o `composables/useListaDeTickets.ts`, pela função
+de `api/tickets.ts`, e a tela mostra carregando, vazio, erro ou a tabela, que vira blocos até 56rem de largura (D69).
 
 A página da lista fica na URL, em `?pagina=`, e a inválida conta como 1 (D65). A `PaginacaoDaLista`, em `components/`, mostra a
 página atual, o total e os botões Anterior e Próxima. Além da última página, a tela vai para a última, sem deixar a que não
@@ -78,6 +77,12 @@ filtros e volta à página 1, e o campo vazio a tira da URL. O componente guarda
 a busca da URL muda, como no Voltar do navegador. O front não limita o tamanho: acima de 120 caracteres, a API recusa com 400, e
 a mensagem dela aparece ao lado do campo, sem lista nem paginação.
 
+O detalhe, na `DetalheDoTicketView`, mostra todos os campos do `TicketResponse` e os comentários na ordem da API (RF-05), com as
+quebras de linha que a pessoa digitou. Sem comentários, avisa que não há nenhum. A rota só aceita número e o entrega à tela
+convertido: `/tickets/abc` conta como endereço desconhecido. Quem busca os dados é o `composables/useDetalheDoTicket.ts`, de novo
+a cada troca do número. Todo 404 vira `Chamado não encontrado.`, com ou sem `detail`, e por isso o chamado de outra pessoa e o
+que não existe têm o mesmo texto (RN-07). Quem reconhece o 404 é o `ehNaoEncontrado`, em `api/erros.ts`.
+
 Os textos de status, prioridade e módulo ficam em
 `textos/chamado.ts`, e o `type-check` acusa o valor que ficar sem texto. O `formatarData`, em `textos/data.ts`, mostra a data da
 API no fuso do navegador, em `pt-BR`. O `SeloDeStatus` mostra o status numa cor neutra e, no chamado atrasado, a palavra
@@ -93,10 +98,10 @@ recusa esse token com 401, o interceptor de resposta apaga a sessão, leva ao lo
 chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. No GitHub Actions, o job `front` testa e
 compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em modo estrito.
 
-A Entrega 7, front: telas, foi dividida em treze passos, e os sete primeiros estão prontos. Requisitos na versão 1.5 e
+A Entrega 7, front: telas, foi dividida em treze passos, e os oito primeiros estão prontos. Requisitos na versão 1.5 e
 setenta decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 7.8, ver o detalhe.
+**Próximo passo:** 7.9, abrir chamado.
 
 ## Entregas
 
@@ -1001,7 +1006,7 @@ API, e é ela que continua validando os dados.
 | 7.5 | Paginar a lista | `PRONTO` |
 | 7.6 | Filtrar a lista | `PRONTO` |
 | 7.7 | Buscar na lista | `PRONTO` |
-| 7.8 | Ver o detalhe | `PENDENTE` |
+| 7.8 | Ver o detalhe | `PRONTO` |
 | 7.9 | Abrir chamado | `PENDENTE` |
 | 7.10 | Comentar | `PENDENTE` |
 | 7.11 | Assumir e mudar o status | `PENDENTE` |
@@ -1228,3 +1233,11 @@ API, e é ela que continua validando os dados.
 6. Decisão tomada no caminho está em `decisoes.md`, com o porquê.
 7. O `README.md`, quando existir, continua verdadeiro.
 8. Status `PRONTO` com a data aqui, e "Estado atual" reescrito, sem acumular parágrafo.
+
+## Melhorias
+
+Ideias para depois das entregas. Nenhuma faz parte de um passo nem bloqueia o próximo.
+
+- **Recarregar o detalhe quando outra pessoa entra em outra aba.** A lista já faz isso (D70), mas o detalhe continua mostrando o
+  chamado da pessoa anterior até alguém recarregar a página (RN-07). O `useDetalheDoTicket` passaria a acompanhar também a
+  sessão, como o `useListaDeTickets`, com um teste da troca de pessoa e a D70 estendida ao detalhe.

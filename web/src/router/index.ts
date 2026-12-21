@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import { useSessaoStore } from '@/stores/sessao'
 import CadastroView from '@/views/CadastroView.vue'
+import DetalheDoTicketView from '@/views/DetalheDoTicketView.vue'
 import LoginView from '@/views/LoginView.vue'
 import TicketsView from '@/views/TicketsView.vue'
 
@@ -12,6 +13,13 @@ const router = createRouter({
     { path: '/login', component: LoginView, meta: { publica: true } },
     { path: '/cadastro', component: CadastroView, meta: { publica: true } },
     { path: '/tickets', component: TicketsView },
+    {
+      // Sem o \d+, /tickets/abc abriria o detalhe em vez de contar como endereço desconhecido.
+      path: '/tickets/:id(\\d+)',
+      component: DetalheDoTicketView,
+      // O parâmetro do endereço é sempre texto, e a tela recebe o número já convertido.
+      props: (rota) => ({ id: Number(rota.params.id) }),
+    },
     { path: '/:caminho(.*)*', redirect: '/tickets' },
   ],
 })
