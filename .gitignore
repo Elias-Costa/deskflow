@@ -13,10 +13,11 @@ coverage/
 *.tsbuildinfo
 .eslintcache
 
-# Segredos (o .env.example, sem valores reais, vai para o repositório)
+# Segredos (o .env.example, sem valores reais, e o web/.env.development, só com o endereço da API, vão para o repositório)
 .env
 .env.*
 !.env.example
+!web/.env.development
 
 # Editores e ferramentas
 .vs/
