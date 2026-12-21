@@ -24,6 +24,31 @@ export interface CadastrarRequest {
   senha: string
 }
 
+export interface PessoaResponse {
+  id: string
+  nome: string
+}
+
+export interface TicketResumoResponse {
+  id: number
+  titulo: string
+  status: StatusTicket
+  prioridade: Prioridade
+  solicitante: PessoaResponse
+  // Nulo enquanto ninguém assumiu o chamado.
+  responsavel: PessoaResponse | null
+  prazo: string
+  atrasado: boolean
+}
+
+export interface ListaDeTicketsResponse {
+  itens: TicketResumoResponse[]
+  total: number
+  pagina: number
+  tamanhoPagina: number
+  totalPaginas: number
+}
+
 export interface ProblemDetails {
   // Falta no 400 de validação, que explica o erro campo a campo em errors.
   detail?: string

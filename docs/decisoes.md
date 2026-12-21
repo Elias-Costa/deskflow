@@ -85,6 +85,7 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D67 | O cliente que abre o painel vai para os chamados | Decidida |
 | D68 | A busca só dispara com Enter ou com o botão | Decidida |
 | D69 | Em tela estreita, a tabela de chamados vira blocos | Decidida |
+| D70 | A lista recarrega quando outra pessoa entra em outra aba | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -828,3 +829,14 @@ linha, cada um com o seu nome.
 
 **Custo aceito:** uma *media query* e o nome do dado repetido no HTML de cada célula. **Descartada:** deixar a tabela rolar para
 o lado, com uma linha de CSS, mas que esconderia à direita justamente o prazo e o atraso.
+
+## D70: a lista recarrega quando outra pessoa entra em outra aba
+
+**21/12/2026, decidida.** RN-07 e RF-04. Completa a D63. Quando a sessão passa a ser de outra pessoa, a lista de chamados busca os
+dados de novo, com o token dela. Vale para a lista; as outras telas de chamado não foram discutidas.
+
+**Por quê:** a store relê a sessão e o cabeçalho troca de nome, mas a tela continua montada, com os chamados da pessoa anterior
+até alguém recarregar a página.
+
+**Custo aceito:** o composable da lista passa a acompanhar também a sessão, além da URL. **Descartada:** deixar a lista como está
+até recarregar a página, sem código a mais, mas com os chamados de uma pessoa debaixo do nome de outra.

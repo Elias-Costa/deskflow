@@ -1,5 +1,107 @@
+<script setup lang="ts">
+import SeloDeStatus from '@/components/SeloDeStatus.vue'
+import { useListaDeTickets } from '@/composables/useListaDeTickets'
+import { useSessaoStore } from '@/stores/sessao'
+import { textoDaPrioridade } from '@/textos/chamado'
+import { formatarData } from '@/textos/data'
+
+const sessao = useSessaoStore()
+const { tickets, carregando, mensagem } = useListaDeTickets()
+</script>
+
 <template>
   <main>
     <h1>Chamados</h1>
+
+    <p v-if="carregando">Carregando chamados...</p>
+    <p v-else-if="mensagem" role="alert">{{ mensagem }}</p>
+    <p v-else-if="tickets.length === 0">Nenhum chamado encontrado.</p>
+
+    <table v-else>
+      <thead>
+        <tr>
+          <th scope="col">Número</th>
+          <th scope="col">Título</th>
+          <th scope="col">Status</th>
+          <th scope="col">Prioridade</th>
+          <th v-if="sessao.ehAtendente" scope="col">Solicitante</th>
+          <th scope="col">Responsável</th>
+          <th scope="col">Prazo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- O data-nome repete o nome da coluna porque, em tela estreita, o cabeçalho some e o CSS mostra o nome em cada dado. -->
+        <tr v-for="ticket in tickets" :key="ticket.id">
+          <td data-nome="Número">{{ ticket.id }}</td>
+          <td data-nome="Título" class="texto-livre">{{ ticket.titulo }}</td>
+          <td data-nome="Status"><SeloDeStatus :status="ticket.status" :atrasado="ticket.atrasado" /></td>
+          <td data-nome="Prioridade">{{ textoDaPrioridade[ticket.prioridade] }}</td>
+          <td v-if="sessao.ehAtendente" data-nome="Solicitante" class="texto-livre">{{ ticket.solicitante.nome }}</td>
+          <td data-nome="Responsável" class="texto-livre">{{ ticket.responsavel?.nome ?? 'Sem responsável' }}</td>
+          <td data-nome="Prazo">{{ formatarData(ticket.prazo) }}</td>
+        </tr>
+      </tbody>
+    </table>
   </main>
 </template>
+
+<style scoped>
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--cor-superficie);
+}
+
+th,
+td {
+  padding: var(--espaco-pequeno);
+  border-bottom: 1px solid var(--cor-borda);
+  text-align: left;
+  vertical-align: top;
+}
+
+/* O título e os nomes são digitados por alguém e podem vir sem nenhum espaço. Sem a quebra, eles alargariam a tela. O mínimo
+   impede que a coluna encolha até partir um nome comum no meio. */
+.texto-livre {
+  min-width: 7rem;
+  overflow-wrap: anywhere;
+}
+
+/* Abaixo desta largura, as sete colunas não cabem lado a lado, e cada chamado vira um bloco. */
+@media (max-width: 56rem) {
+  thead {
+    display: none;
+  }
+
+  table,
+  tbody,
+  tr {
+    display: block;
+  }
+
+  table {
+    background: none;
+  }
+
+  tr {
+    margin-bottom: var(--espaco-medio);
+    padding: var(--espaco-pequeno);
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--raio);
+    background: var(--cor-superficie);
+  }
+
+  td {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: var(--espaco-pequeno);
+    padding: calc(var(--espaco-pequeno) / 2) 0;
+    border-bottom: none;
+  }
+
+  td::before {
+    content: attr(data-nome);
+    font-weight: 600;
+  }
+}
+</style>

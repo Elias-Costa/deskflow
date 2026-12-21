@@ -1,11 +1,14 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
+import { listarTickets } from '@/api/tickets'
 import App from '@/App.vue'
 import router from '@/router'
 import { useSessaoStore } from '@/stores/sessao'
 import type { AcessoResponse } from '@/types/api'
+
+vi.mock('@/api/tickets')
 
 const CHAVE = 'deskflow.sessao'
 
@@ -39,6 +42,8 @@ describe('sessão entre abas', () => {
   beforeEach(async () => {
     localStorage.clear()
     setActivePinia(createPinia())
+    // O App monta a tela de verdade, e a de chamados busca a lista ao abrir.
+    vi.mocked(listarTickets).mockResolvedValue({ itens: [], total: 0, pagina: 1, tamanhoPagina: 20, totalPaginas: 0 })
     await router.push('/login')
   })
 

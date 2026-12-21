@@ -46,8 +46,8 @@ resolução. Se o tratador falha, a falha vai para o log como erro, a resoluçã
 tentativa. A carga de desenvolvimento descarta os eventos dos exemplos (D57).
 
 O front fica em `web/`, criado pelo create-vue com TypeScript, Vue Router, Pinia e Vitest. Há três telas: a de login, em
-`/login`, e a de cadastro, em `/cadastro`, com um link de cada uma para a outra, e uma provisória em `/tickets`, só com o
-título. As duas primeiras são as públicas, marcadas com `meta.publica`: sem sessão, a guarda global, em `router/index.ts`, leva
+`/login`, e a de cadastro, em `/cadastro`, com um link de cada uma para a outra, e a lista de chamados, em `/tickets`. As duas
+primeiras são as públicas, marcadas com `meta.publica`: sem sessão, a guarda global, em `router/index.ts`, leva
 qualquer outra a `/login?redirect=`, com o caminho pedido, e o login volta a ele quando é do próprio front (D60). Endereço
 desconhecido leva a `/tickets`. O 401 do login e o 409 do cadastro mostram o `detail` da API; o 400, cada mensagem ao lado do
 seu campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem separa esses casos é o `lerErroDeFormulario`, em
@@ -55,27 +55,32 @@ seu campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem sep
 
 O estilo é CSS próprio (D66). O `assets/main.css` tem as cores e os espaços em variáveis e o estilo que se repete: título,
 rótulo, campo, botão, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos. O que é só do
-cabeçalho ou do selo fica no `<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
+cabeçalho, do selo ou da lista fica no `<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
 
-O que as telas de chamado vão mostrar já existe, mas nenhuma o usa ainda. Os textos de status, prioridade e módulo ficam em
+A lista mostra número, título, status, prioridade, responsável e prazo de cada chamado, na ordem da API, e o atendente vê também
+o solicitante (RF-04). Ela ainda traz só a primeira página, sem filtros, busca nem link para o detalhe. Quem busca os dados é o
+`composables/useListaDeTickets.ts`, pela função de `api/tickets.ts`, e a tela mostra carregando, vazio, erro ou a tabela, que
+vira blocos até 56rem de largura (D69).
+
+Os textos de status, prioridade e módulo ficam em
 `textos/chamado.ts`, e o `type-check` acusa o valor que ficar sem texto. O `formatarData`, em `textos/data.ts`, mostra a data da
 API no fuso do navegador, em `pt-BR`. O `SeloDeStatus` mostra o status numa cor neutra e, no chamado atrasado, a palavra
 Atrasado em vermelho (RF-04). Os testes do front rodam no fuso de São Paulo, fixado no `vitest.config.ts`.
 
 A store da sessão, em `stores/sessao.ts`, é a única que mexe no `localStorage`: guarda a resposta do login e do cadastro na
-chave `deskflow.sessao`, a lê de volta ao ser criada e a apaga ao sair (D59). O cabeçalho só aparece com sessão, com o nome de
+chave `deskflow.sessao`, a lê de volta ao ser criada e a apaga ao sair (D59). O `ehAtendente` dela diz se quem entrou é Agente ou
+Admin, e decide só o que a tela mostra: quem protege os dados é a API. O cabeçalho só aparece com sessão, com o nome de
 quem entrou e o botão Sair, que leva a `/login` sem avisar a API. Quando a sessão muda em outra aba, o `App.vue` manda a store
 relê-la e, se não sobrou nenhuma, leva ao login com a tela atual no `redirect` (D63). A instância do Axios, em `api/http.ts`, lê
 o endereço da API do `VITE_API_URL`, definido no `web/.env.development` (D58), e põe o token em toda requisição. Quando a API
 recusa esse token com 401, o interceptor de resposta apaga a sessão, leva ao login do mesmo jeito e repassa o erro a quem
-chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. Do RF-02, falta marcar o critério do token vencido, que
-espera a primeira tela que chama a API, no passo 7.4. No GitHub Actions, o job `front` testa e compila a cada push, ao lado do
-`back`, e o `build` inclui o `type-check`, em modo estrito.
+chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. No GitHub Actions, o job `front` testa e
+compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em modo estrito.
 
-A Entrega 7, front: telas, foi dividida em treze passos, e os três primeiros estão prontos. Requisitos na versão 1.5 e sessenta
-e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+A Entrega 7, front: telas, foi dividida em treze passos, e os quatro primeiros estão prontos. Requisitos na versão 1.5 e
+setenta decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 7.4, listar os chamados.
+**Próximo passo:** 7.5, paginar a lista.
 
 ## Entregas
 
@@ -976,7 +981,7 @@ API, e é ela que continua validando os dados.
 | 7.1 | Devolver o Id de quem entrou | `PRONTO` |
 | 7.2 | Dar estilo às telas de acesso | `PRONTO` |
 | 7.3 | Mostrar status, atraso e data | `PRONTO` |
-| 7.4 | Listar os chamados | `PENDENTE` |
+| 7.4 | Listar os chamados | `PRONTO` |
 | 7.5 | Paginar a lista | `PENDENTE` |
 | 7.6 | Filtrar a lista | `PENDENTE` |
 | 7.7 | Buscar na lista | `PENDENTE` |
@@ -1052,11 +1057,15 @@ API, e é ela que continua validando os dados.
   com `router.replace`: com `push`, o Voltar do navegador cairia de novo na página que não existe.
 - **Mudar só a query não monta a tela de novo:** o `onMounted` não roda outra vez, e o `watch` não roda na montagem sem
   `immediate`. Quem usa só um dos dois perde a primeira carga ou as seguintes.
+- **Recarregar quando a pessoa muda:** se outra pessoa entra em outra aba, a lista busca os dados de novo, e a da pessoa anterior
+  não fica na tela enquanto isso (D70). Quem saiu não conta como outra pessoa: sem sessão, o `App.vue` já leva ao login, e a
+  lista não chama a API.
 - **Testar os limites** (seção 7 dos requisitos): na primeira página, Anterior fica desabilitado; na última, Próxima; com uma
   página só ou nenhuma, os dois.
 - **Testar a tela:** Próxima muda a URL e pede a página 2; abrir `/tickets?pagina=2` já pede a 2; `?pagina=abc`, `0` e o
   parâmetro repetido pedem a 1; `?pagina=99` termina na última; e sem nenhum chamado, quando `totalPaginas` é 0, a tela mostra o
   vazio, em vez de pedir a página 0.
+- **Testar a troca de pessoa:** a sessão de outra pessoa faz a lista ser pedida de novo e trocar; sair não a pede.
 - **Não faz parte:** escolher o tamanho da página. A tela usa o padrão da API, 20.
 - **Pronto quando:** o Voltar do navegador retorna à página anterior da lista. Os 14 chamados de exemplo cabem numa página: abra
   mais sete pelo arquivo `.http` para conferir.

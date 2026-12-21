@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 import { useSessaoStore } from '@/stores/sessao'
-import type { AcessoResponse } from '@/types/api'
+import type { AcessoResponse, Perfil } from '@/types/api'
 
 const CHAVE = 'deskflow.sessao'
 
@@ -60,6 +60,22 @@ describe('sessão', () => {
     expect(sessao.estaAutenticado).toBe(false)
     expect(sessao.acesso).toBeNull()
     expect(localStorage.getItem(CHAVE)).toBeNull()
+  })
+
+  it.each<{ perfil: Perfil; ehAtendente: boolean }>([
+    { perfil: 'Cliente', ehAtendente: false },
+    { perfil: 'Agente', ehAtendente: true },
+    { perfil: 'Admin', ehAtendente: true },
+  ])('diz se quem entrou como $perfil é atendente', ({ perfil, ehAtendente }) => {
+    const sessao = useSessaoStore()
+
+    sessao.entrar({ ...acesso, perfil })
+
+    expect(sessao.ehAtendente).toBe(ehAtendente)
+  })
+
+  it('não trata ninguém como atendente quando não há sessão', () => {
+    expect(useSessaoStore().ehAtendente).toBe(false)
   })
 
   it('trata um valor que não é JSON como falta de sessão', () => {

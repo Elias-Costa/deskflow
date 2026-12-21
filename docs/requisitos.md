@@ -135,7 +135,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 - [x] E-mail e senha corretos devolvem o token, o Id, o nome e o perfil.
 - [x] E-mail inexistente e senha errada devolvem **a mesma** resposta 401.
 - [x] Sem login, qualquer tela leva ao login e, depois de entrar, volta à tela pedida.
-- [ ] Se o token expirar durante o uso, a pessoa volta ao login.
+- [x] Se o token expirar durante o uso, a pessoa volta ao login.
 - [x] Sair apaga a sessão do navegador.
 
 ### RF-03: abrir chamado · Essencial
