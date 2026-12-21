@@ -55,7 +55,12 @@ seu campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem sep
 
 O estilo é CSS próprio (D66). O `assets/main.css` tem as cores e os espaços em variáveis e o estilo que se repete: título,
 rótulo, campo, botão, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos. O que é só do
-cabeçalho fica no `<style scoped>` dele. Nenhuma cor é escrita fora das variáveis.
+cabeçalho ou do selo fica no `<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
+
+O que as telas de chamado vão mostrar já existe, mas nenhuma o usa ainda. Os textos de status, prioridade e módulo ficam em
+`textos/chamado.ts`, e o `type-check` acusa o valor que ficar sem texto. O `formatarData`, em `textos/data.ts`, mostra a data da
+API no fuso do navegador, em `pt-BR`. O `SeloDeStatus` mostra o status numa cor neutra e, no chamado atrasado, a palavra
+Atrasado em vermelho (RF-04). Os testes do front rodam no fuso de São Paulo, fixado no `vitest.config.ts`.
 
 A store da sessão, em `stores/sessao.ts`, é a única que mexe no `localStorage`: guarda a resposta do login e do cadastro na
 chave `deskflow.sessao`, a lê de volta ao ser criada e a apaga ao sair (D59). O cabeçalho só aparece com sessão, com o nome de
@@ -67,10 +72,10 @@ chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. Do RF-02,
 espera a primeira tela que chama a API, no passo 7.4. No GitHub Actions, o job `front` testa e compila a cada push, ao lado do
 `back`, e o `build` inclui o `type-check`, em modo estrito.
 
-A Entrega 7, front: telas, foi dividida em treze passos, e os dois primeiros estão prontos. Requisitos na versão 1.5 e sessenta
+A Entrega 7, front: telas, foi dividida em treze passos, e os três primeiros estão prontos. Requisitos na versão 1.5 e sessenta
 e nove decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 7.3, mostrar status, atraso e data.
+**Próximo passo:** 7.4, listar os chamados.
 
 ## Entregas
 
@@ -970,7 +975,7 @@ API, e é ela que continua validando os dados.
 |---|---|---|
 | 7.1 | Devolver o Id de quem entrou | `PRONTO` |
 | 7.2 | Dar estilo às telas de acesso | `PRONTO` |
-| 7.3 | Mostrar status, atraso e data | `PENDENTE` |
+| 7.3 | Mostrar status, atraso e data | `PRONTO` |
 | 7.4 | Listar os chamados | `PENDENTE` |
 | 7.5 | Paginar a lista | `PENDENTE` |
 | 7.6 | Filtrar a lista | `PENDENTE` |

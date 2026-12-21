@@ -1,5 +1,11 @@
 export type Perfil = 'Cliente' | 'Agente' | 'Admin'
 
+export type StatusTicket = 'Aberto' | 'EmAtendimento' | 'AguardandoCliente' | 'Resolvido' | 'Fechado'
+
+export type Prioridade = 'Baixa' | 'Media' | 'Alta' | 'Critica'
+
+export type Modulo = 'Vendas' | 'Estoque' | 'Fiscal' | 'Financeiro' | 'ReceituarioAgronomico' | 'Outro'
+
 export interface AcessoResponse {
   token: string
   id: string
