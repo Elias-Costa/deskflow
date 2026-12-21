@@ -4,10 +4,10 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { RouterView } from 'vue-router'
 
-import { detalharTicket, listarTickets } from '@/api/tickets'
+import { comentarTicket, detalharTicket, listarTickets } from '@/api/tickets'
 import router from '@/router'
 import { useSessaoStore } from '@/stores/sessao'
-import type { TicketResponse } from '@/types/api'
+import type { ComentarioResponse, StatusTicket, TicketResponse } from '@/types/api'
 
 vi.mock('@/api/tickets')
 
@@ -38,6 +38,12 @@ const ticket: TicketResponse = {
   ],
 }
 
+const comentarioNovo: ComentarioResponse = {
+  autor: { id: '7d2e4b96-3c8f-4a15-b0d4-91e6f5a2c738', nome: 'Bruno Lima' },
+  texto: 'O erro voltou.',
+  comentadoEm: '2026-12-21T18:20:00+00:00',
+}
+
 // Monta a tela pela rota, e não direto, para conferir também que o número do endereço chega a ela.
 async function abrirTela(endereco = '/tickets/7') {
   await router.push(endereco)
@@ -53,6 +59,20 @@ function lerDados(tela: VueWrapper): Record<string, string> {
   )
 }
 
+function lerComentarios(tela: VueWrapper) {
+  return tela.findAll('ol > li').map((comentario) => ({
+    autor: comentario.get('.autor').text(),
+    data: comentario.get('.data').text(),
+    texto: comentario.get('.texto').element.textContent,
+  }))
+}
+
+async function comentar(tela: VueWrapper, texto: string) {
+  await tela.get('#comentario').setValue(texto)
+  await tela.get('form').trigger('submit')
+  await flushPromises()
+}
+
 describe('tela do chamado', () => {
   // O router é o mesmo em todos os testes. Sem desmontar, a tela de um teste reagiria à troca de endereço do seguinte.
   enableAutoUnmount(afterEach)
@@ -66,6 +86,7 @@ describe('tela do chamado', () => {
       nome: 'Bruno Lima',
       perfil: 'Cliente',
     })
+    vi.mocked(comentarTicket).mockReset()
     vi.mocked(detalharTicket).mockReset()
     vi.mocked(listarTickets).mockReset()
   })
@@ -148,13 +169,8 @@ describe('tela do chamado', () => {
     vi.mocked(detalharTicket).mockResolvedValue(ticket)
 
     const tela = await abrirTela()
-    const comentarios = tela.findAll('ol > li').map((comentario) => ({
-      autor: comentario.get('.autor').text(),
-      data: comentario.get('.data').text(),
-      texto: comentario.get('.texto').element.textContent,
-    }))
 
-    expect(comentarios).toEqual([
+    expect(lerComentarios(tela)).toEqual([
       {
         autor: 'Ana Souza',
         data: '21/12/2026, 11:00',
@@ -173,6 +189,80 @@ describe('tela do chamado', () => {
     expect(tela.text()).toContain('Nenhum comentário ainda.')
     expect(tela.find('ol').exists()).toBe(false)
     expect(tela.get('h1').text()).toBe('Receita sai sem o registro')
+  })
+
+  it('põe o comentário novo no fim da lista, sem buscar o chamado de novo', async () => {
+    // A tela acrescenta o comentário à lista que recebeu. Sem a cópia, ele ficaria também no chamado dos outros testes.
+    vi.mocked(detalharTicket).mockResolvedValue({ ...ticket, comentarios: [...ticket.comentarios] })
+    vi.mocked(comentarTicket).mockResolvedValue(comentarioNovo)
+    const tela = await abrirTela('/tickets/7')
+
+    await comentar(tela, '  O erro voltou.  ')
+
+    expect(vi.mocked(comentarTicket).mock.calls).toEqual([[7, { texto: '  O erro voltou.  ' }]])
+    expect(lerComentarios(tela).map((comentario) => comentario.autor)).toEqual([
+      'Ana Souza',
+      'Bruno Lima',
+      'Bruno Lima',
+    ])
+    expect(lerComentarios(tela)[2]).toEqual({
+      autor: 'Bruno Lima',
+      data: '21/12/2026, 15:20',
+      texto: 'O erro voltou.',
+    })
+    expect(tela.get<HTMLTextAreaElement>('#comentario').element.value).toBe('')
+    expect(detalharTicket).toHaveBeenCalledTimes(1)
+  })
+
+  it('troca o aviso de que não há comentários pelo primeiro', async () => {
+    vi.mocked(detalharTicket).mockResolvedValue({ ...ticket, comentarios: [] })
+    vi.mocked(comentarTicket).mockResolvedValue(comentarioNovo)
+    const tela = await abrirTela()
+
+    await comentar(tela, 'O erro voltou.')
+
+    expect(lerComentarios(tela)).toHaveLength(1)
+    expect(tela.text()).not.toContain('Nenhum comentário')
+  })
+
+  it('não põe o comentário em outro chamado quando a resposta chega depois da troca de endereço', async () => {
+    let responderAtrasada = (_comentario: ComentarioResponse) => {}
+    vi.mocked(comentarTicket).mockReturnValue(
+      new Promise((resolve) => {
+        responderAtrasada = resolve
+      }),
+    )
+    vi.mocked(detalharTicket).mockImplementation(async (id) => ({ ...ticket, id, comentarios: [] }))
+    const tela = await abrirTela('/tickets/7')
+    await comentar(tela, 'O erro voltou.')
+    await router.push('/tickets/8')
+    await flushPromises()
+
+    responderAtrasada(comentarioNovo)
+    await flushPromises()
+
+    expect(lerDados(tela).Número).toBe('8')
+    expect(lerComentarios(tela)).toEqual([])
+  })
+
+  it.each<StatusTicket>(['Aberto', 'EmAtendimento', 'AguardandoCliente', 'Resolvido'])(
+    'deixa comentar no chamado com status %s',
+    async (status) => {
+      vi.mocked(detalharTicket).mockResolvedValue({ ...ticket, status })
+
+      const tela = await abrirTela()
+
+      expect(tela.find('#comentario').exists()).toBe(true)
+    },
+  )
+
+  it('não mostra o formulário no chamado fechado, mas mostra os comentários que ele já tem', async () => {
+    vi.mocked(detalharTicket).mockResolvedValue({ ...ticket, status: 'Fechado' })
+
+    const tela = await abrirTela()
+
+    expect(tela.find('form').exists()).toBe(false)
+    expect(lerComentarios(tela)).toHaveLength(2)
   })
 
   it.each([

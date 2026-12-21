@@ -5,7 +5,7 @@ import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 
 import { entrar } from '@/api/auth'
 import { http } from '@/api/http'
-import { abrirTicket, detalharTicket, listarTickets } from '@/api/tickets'
+import { abrirTicket, comentarTicket, detalharTicket, listarTickets } from '@/api/tickets'
 import router from '@/router'
 import { useSessaoStore } from '@/stores/sessao'
 import type { AcessoResponse } from '@/types/api'
@@ -101,6 +101,14 @@ describe('chamadas à API', () => {
       modulo: 'Fiscal',
       prioridade: null,
     })
+  })
+
+  it('manda o comentário ao chamado pelo número', async () => {
+    await comentarTicket(7, { texto: 'O erro voltou.' })
+
+    expect(requisicaoEnviada?.method).toBe('post')
+    expect(requisicaoEnviada?.url).toBe('/api/tickets/7/comentarios')
+    expect(JSON.parse(requisicaoEnviada?.data)).toEqual({ texto: 'O erro voltou.' })
   })
 
   it('apaga a sessão e leva ao login, com a tela atual, quando a API recusa o token', async () => {

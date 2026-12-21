@@ -55,7 +55,7 @@ própria. Quem separa esses casos é o `lerErroDeFormulario`, em `api/erros.ts`,
 
 O estilo é CSS próprio (D66). O `assets/main.css` tem as cores e os espaços em variáveis e o estilo que se repete: título,
 rótulo, campo, botão, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos. O que é só do
-cabeçalho, do selo, da lista, da busca, dos filtros, da paginação, do detalhe ou da tela de abrir chamado fica no
+cabeçalho, do selo, da lista, da busca, dos filtros, da paginação, do detalhe, do comentário ou da tela de abrir chamado fica no
 `<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
 
 A lista mostra número, título, status, prioridade, responsável e prazo de cada chamado, na ordem da API, e o atendente vê também
@@ -89,6 +89,12 @@ Abrir chamado, na `NovoTicketView`, pede título, descrição, módulo e priorid
 botão fica desabilitado do envio até a tela trocar, para que dois cliques não abram dois chamados, e só o erro o libera, com o
 que foi digitado ainda nos campos.
 
+Comentar fica no detalhe, no `FormularioDeComentario`, em `components/` (RF-08). Ele chama a API e entrega à tela o comentário
+que veio no 201, e o `adicionarComentario`, do `useDetalheDoTicket`, o põe no fim da lista, sem buscar o chamado de novo. No
+sucesso, o campo fica vazio; no erro, o texto continua nele. Até a resposta, o botão fica desabilitado e o campo, só para
+leitura. Em chamado Fechado, o formulário não aparece (RN-06), e se outra pessoa o fechou com a tela aberta, a mensagem do 422
+aparece nele. Trocar de chamado desmonta o formulário, e a resposta que chega depois não entra na lista do outro.
+
 Os textos de status, prioridade e módulo ficam em
 `textos/chamado.ts`, e o `type-check` acusa o valor que ficar sem texto. O `formatarData`, em `textos/data.ts`, mostra a data da
 API no fuso do navegador, em `pt-BR`. O `SeloDeStatus` mostra o status numa cor neutra e, no chamado atrasado, a palavra
@@ -104,10 +110,10 @@ recusa esse token com 401, o interceptor de resposta apaga a sessão, leva ao lo
 chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. No GitHub Actions, o job `front` testa e
 compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em modo estrito.
 
-A Entrega 7, front: telas, foi dividida em treze passos, e os nove primeiros estão prontos. Requisitos na versão 1.5 e
+A Entrega 7, front: telas, foi dividida em treze passos, e os dez primeiros estão prontos. Requisitos na versão 1.5 e
 setenta decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 7.10, comentar.
+**Próximo passo:** 7.11, assumir e mudar o status.
 
 ## Entregas
 
@@ -1014,7 +1020,7 @@ API, e é ela que continua validando os dados.
 | 7.7 | Buscar na lista | `PRONTO` |
 | 7.8 | Ver o detalhe | `PRONTO` |
 | 7.9 | Abrir chamado | `PRONTO` |
-| 7.10 | Comentar | `PENDENTE` |
+| 7.10 | Comentar | `PRONTO` |
 | 7.11 | Assumir e mudar o status | `PENDENTE` |
 | 7.12 | Ver o painel | `PENDENTE` |
 | 7.13 | Fechar a entrega | `PENDENTE` |

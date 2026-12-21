@@ -73,6 +73,10 @@ export interface AbrirTicketRequest {
   prioridade: Prioridade | null
 }
 
+export interface ComentarRequest {
+  texto: string
+}
+
 export interface ListaDeTicketsResponse {
   itens: TicketResumoResponse[]
   total: number

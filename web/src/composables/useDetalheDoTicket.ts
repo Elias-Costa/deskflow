@@ -2,7 +2,7 @@ import { ref, watch } from 'vue'
 
 import { ehNaoEncontrado, lerErroDeFormulario } from '@/api/erros'
 import { detalharTicket } from '@/api/tickets'
-import type { TicketResponse } from '@/types/api'
+import type { ComentarioResponse, TicketResponse } from '@/types/api'
 
 export function useDetalheDoTicket(id: () => number) {
   const ticket = ref<TicketResponse | null>(null)
@@ -45,5 +45,10 @@ export function useDetalheDoTicket(id: () => number) {
     { immediate: true },
   )
 
-  return { ticket, carregando, mensagem }
+  // O comentário mais novo é sempre o último, como na ordem da API. Por isso não é preciso buscar o chamado de novo.
+  function adicionarComentario(comentario: ComentarioResponse) {
+    ticket.value?.comentarios.push(comentario)
+  }
+
+  return { ticket, carregando, mensagem, adicionarComentario }
 }

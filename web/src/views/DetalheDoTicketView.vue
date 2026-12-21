@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormularioDeComentario from '@/components/FormularioDeComentario.vue'
 import SeloDeStatus from '@/components/SeloDeStatus.vue'
 import { useDetalheDoTicket } from '@/composables/useDetalheDoTicket'
 import { textoDaPrioridade, textoDoModulo } from '@/textos/chamado'
@@ -8,7 +9,7 @@ const props = defineProps<{
   id: number
 }>()
 
-const { ticket, carregando, mensagem } = useDetalheDoTicket(() => props.id)
+const { ticket, carregando, mensagem, adicionarComentario } = useDetalheDoTicket(() => props.id)
 </script>
 
 <template>
@@ -74,6 +75,13 @@ const { ticket, carregando, mensagem } = useDetalheDoTicket(() => props.id)
           <p class="texto">{{ comentario.texto }}</p>
         </li>
       </ol>
+
+      <!-- Chamado fechado não recebe comentários (RN-06). -->
+      <FormularioDeComentario
+        v-if="ticket.status !== 'Fechado'"
+        :ticket-id="ticket.id"
+        @comentado="adicionarComentario"
+      />
     </template>
   </main>
 </template>
