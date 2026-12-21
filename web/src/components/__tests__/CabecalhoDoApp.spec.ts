@@ -21,7 +21,7 @@ describe('cabeçalho', () => {
   beforeEach(async () => {
     localStorage.clear()
     setActivePinia(createPinia())
-    await router.push('/tickets')
+    await router.push('/login')
   })
 
   it('não aparece sem sessão', () => {
@@ -41,6 +41,7 @@ describe('cabeçalho', () => {
   it('apaga a sessão e vai ao login ao sair', async () => {
     const sessao = useSessaoStore()
     sessao.entrar(acesso)
+    await router.push('/tickets')
     const cabecalho = montarCabecalho()
 
     await cabecalho.get('button').trigger('click')

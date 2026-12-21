@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { entrar } from '@/api/auth'
 import { lerErroDeFormulario } from '@/api/erros'
 import { useSessaoStore } from '@/stores/sessao'
 import type { AcessoResponse } from '@/types/api'
 
+const rota = useRoute()
 const router = useRouter()
 const sessao = useSessaoStore()
 
@@ -14,6 +15,18 @@ const email = ref('')
 const senha = ref('')
 const mensagem = ref('')
 const errosPorCampo = ref<Record<string, string[]>>({})
+
+function telaDepoisDeEntrar(): string {
+  // Vem da URL, que qualquer pessoa pode montar: é texto, lista quando o parâmetro se repete, ou nulo quando vem sem valor.
+  const redirect = rota.query.redirect
+
+  // Com duas barras no começo, o navegador entende o endereço de outro site.
+  if (typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
+    return redirect
+  }
+
+  return '/tickets'
+}
 
 async function enviar() {
   mensagem.value = ''
@@ -31,7 +44,7 @@ async function enviar() {
   }
 
   sessao.entrar(acesso)
-  await router.push('/tickets')
+  await router.push(telaDepoisDeEntrar())
 }
 </script>
 

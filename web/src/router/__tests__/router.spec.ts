@@ -1,0 +1,74 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+
+import router from '@/router'
+import { useSessaoStore } from '@/stores/sessao'
+import type { AcessoResponse } from '@/types/api'
+
+const acesso: AcessoResponse = {
+  token: 'token-de-teste',
+  nome: 'Ana Souza',
+  perfil: 'Cliente',
+}
+
+describe('rotas', () => {
+  beforeEach(async () => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    // O router é o mesmo em todos os testes. Sem isto, cada um começaria na tela em que o anterior parou.
+    await router.push('/login')
+  })
+
+  it('leva ao login, com a tela pedida, quem não tem sessão', async () => {
+    await router.push('/tickets')
+
+    expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/tickets')
+  })
+
+  it('guarda também os parâmetros da tela pedida', async () => {
+    await router.push('/tickets?pagina=2')
+
+    expect(router.currentRoute.value.path).toBe('/login')
+    expect(router.currentRoute.value.query.redirect).toBe('/tickets?pagina=2')
+  })
+
+  it('abre o cadastro sem sessão', async () => {
+    await router.push('/cadastro')
+
+    expect(router.currentRoute.value.fullPath).toBe('/cadastro')
+  })
+
+  it('abre a tela pedida quando há sessão', async () => {
+    useSessaoStore().entrar(acesso)
+
+    await router.push('/tickets')
+
+    expect(router.currentRoute.value.fullPath).toBe('/tickets')
+  })
+
+  it('leva um endereço desconhecido aos chamados', async () => {
+    useSessaoStore().entrar(acesso)
+
+    await router.push('/nao-existe')
+
+    expect(router.currentRoute.value.fullPath).toBe('/tickets')
+  })
+
+  it('leva um endereço desconhecido ao login quando não há sessão', async () => {
+    await router.push('/nao-existe')
+
+    expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/tickets')
+  })
+
+  it('volta a exigir login depois de sair', async () => {
+    const sessao = useSessaoStore()
+    sessao.entrar(acesso)
+    await router.push('/tickets')
+
+    sessao.sair()
+    await router.push('/login')
+    await router.push('/tickets')
+
+    expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/tickets')
+  })
+})

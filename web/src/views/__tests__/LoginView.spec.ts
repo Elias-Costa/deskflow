@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
 
@@ -42,6 +42,10 @@ describe('tela de login', () => {
     await router.push('/login')
   })
 
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('guarda a sessão e vai aos chamados quando a API aceita', async () => {
     vi.mocked(entrar).mockResolvedValue(acesso)
 
@@ -50,6 +54,31 @@ describe('tela de login', () => {
     expect(entrar).toHaveBeenCalledWith({ email: 'ana@empresa.com', senha: 'senha-de-teste' })
     expect(useSessaoStore().acesso).toEqual(acesso)
     expect(router.currentRoute.value.path).toBe('/tickets')
+  })
+
+  it('volta à tela pedida depois de entrar', async () => {
+    vi.mocked(entrar).mockResolvedValue(acesso)
+    await router.push({ path: '/login', query: { redirect: '/tickets?pagina=2' } })
+
+    await enviarLogin()
+
+    expect(router.currentRoute.value.fullPath).toBe('/tickets?pagina=2')
+  })
+
+  it.each([
+    { caso: 'é o endereço de outro site', redirect: 'https://exemplo.com' },
+    { caso: 'é o endereço de outro site sem o protocolo', redirect: '//exemplo.com' },
+    { caso: 'vem sem valor', redirect: null },
+    { caso: 'vem repetido', redirect: ['/tickets?pagina=2', '/tickets?pagina=3'] },
+  ])('vai aos chamados quando o redirect $caso', async ({ redirect }) => {
+    vi.mocked(entrar).mockResolvedValue(acesso)
+    await router.push({ path: '/login', query: { redirect } })
+    // O endereço da tela não basta: o router leva a /tickets o que não conhece, e isso esconderia um destino aceito por engano.
+    const push = vi.spyOn(router, 'push')
+
+    await enviarLogin()
+
+    expect(push).toHaveBeenCalledExactlyOnceWith('/tickets')
   })
 
   it('mostra a mensagem da API e não guarda nada quando o login está incorreto', async () => {
