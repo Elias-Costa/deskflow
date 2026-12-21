@@ -55,17 +55,23 @@ seu campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem sep
 
 O estilo é CSS próprio (D66). O `assets/main.css` tem as cores e os espaços em variáveis e o estilo que se repete: título,
 rótulo, campo, botão, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos. O que é só do
-cabeçalho, do selo, da lista ou da paginação fica no `<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
+cabeçalho, do selo, da lista, dos filtros ou da paginação fica no `<style scoped>` de cada um. Nenhuma cor é escrita fora das
+variáveis.
 
 A lista mostra número, título, status, prioridade, responsável e prazo de cada chamado, na ordem da API, e o atendente vê também
-o solicitante (RF-04). Ela ainda não tem filtros, busca nem link para o detalhe. Quem busca os dados é o
+o solicitante (RF-04). Ela ainda não tem busca nem link para o detalhe. Quem busca os dados é o
 `composables/useListaDeTickets.ts`, pela função de `api/tickets.ts`, e a tela mostra carregando, vazio, erro ou a tabela, que
 vira blocos até 56rem de largura (D69).
 
 A página da lista fica na URL, em `?pagina=`, e a inválida conta como 1 (D65). A `PaginacaoDaLista`, em `components/`, mostra a
 página atual, o total e os botões Anterior e Próxima. Além da última página, a tela vai para a última, sem deixar a que não
-existe no histórico do navegador (D27). O composable busca de novo quando a página muda ou quando a sessão passa a ser de outra
-pessoa (D70), e só a última chamada muda a tela: a resposta de um pedido antigo é descartada.
+existe no histórico do navegador (D27). O composable busca de novo quando a página ou um filtro muda ou quando a sessão passa a
+ser de outra pessoa (D70), e só a última chamada muda a tela: a resposta de um pedido antigo é descartada.
+
+Os filtros por status, prioridade, módulo e "Somente atrasados" ficam no `FiltrosDaLista`, em `components/`, e na URL, com os
+nomes da API. Valem assim que mudam e voltam à página 1, e mudar de página os mantém. O componente não guarda o valor: mostra o
+que o composable lê da URL e pede a mudança a ele, e por isso o Voltar do navegador muda os campos junto com a lista. O valor
+desconhecido ou repetido na URL não chega à API (D65).
 
 Os textos de status, prioridade e módulo ficam em
 `textos/chamado.ts`, e o `type-check` acusa o valor que ficar sem texto. O `formatarData`, em `textos/data.ts`, mostra a data da
@@ -82,10 +88,10 @@ recusa esse token com 401, o interceptor de resposta apaga a sessão, leva ao lo
 chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. No GitHub Actions, o job `front` testa e
 compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em modo estrito.
 
-A Entrega 7, front: telas, foi dividida em treze passos, e os cinco primeiros estão prontos. Requisitos na versão 1.5 e
+A Entrega 7, front: telas, foi dividida em treze passos, e os seis primeiros estão prontos. Requisitos na versão 1.5 e
 setenta decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 7.6, filtrar a lista.
+**Próximo passo:** 7.7, buscar na lista.
 
 ## Entregas
 
@@ -988,7 +994,7 @@ API, e é ela que continua validando os dados.
 | 7.3 | Mostrar status, atraso e data | `PRONTO` |
 | 7.4 | Listar os chamados | `PRONTO` |
 | 7.5 | Paginar a lista | `PRONTO` |
-| 7.6 | Filtrar a lista | `PENDENTE` |
+| 7.6 | Filtrar a lista | `PRONTO` |
 | 7.7 | Buscar na lista | `PENDENTE` |
 | 7.8 | Ver o detalhe | `PENDENTE` |
 | 7.9 | Abrir chamado | `PENDENTE` |

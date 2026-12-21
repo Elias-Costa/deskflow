@@ -5,18 +5,31 @@ import type { LocationQueryValue } from 'vue-router'
 import { lerErroDeFormulario } from '@/api/erros'
 import { listarTickets } from '@/api/tickets'
 import { useSessaoStore } from '@/stores/sessao'
-import type { ListaDeTicketsResponse, TicketResumoResponse } from '@/types/api'
+import { textoDaPrioridade, textoDoModulo, textoDoStatus } from '@/textos/chamado'
+import type { FiltrosDeTickets, ListaDeTicketsResponse, TicketResumoResponse } from '@/types/api'
 
 // O maior int do .NET. Acima dele, a API responde 400 em vez de dizer qual é a última página.
 const MAIOR_PAGINA = 2_147_483_647
 
 // Vem da URL, que qualquer pessoa pode editar: é texto, lista quando o parâmetro se repete, ou nulo quando vem sem valor.
-function lerPagina(valor: LocationQueryValue | LocationQueryValue[] | undefined): number {
+type ValorDaUrl = LocationQueryValue | LocationQueryValue[] | undefined
+
+function lerPagina(valor: ValorDaUrl): number {
   if (typeof valor !== 'string' || !/^[1-9][0-9]*$/.test(valor)) {
     return 1
   }
 
   return Math.min(Number(valor), MAIOR_PAGINA)
+}
+
+// As chaves dos textos são todos os valores que existem. O que não está nelas a API recusaria com 400, e conta como sem filtro.
+function lerOpcao<Opcao extends string>(valor: ValorDaUrl, textos: Record<Opcao, string>): Opcao | undefined {
+  // O operador in aceitaria também os nomes que todo objeto do JavaScript tem, como "constructor".
+  if (typeof valor !== 'string' || !Object.hasOwn(textos, valor)) {
+    return undefined
+  }
+
+  return valor as Opcao
 }
 
 export function useListaDeTickets() {
@@ -31,19 +44,26 @@ export function useListaDeTickets() {
   const mensagem = ref('')
 
   const pagina = computed(() => lerPagina(rota.query.pagina))
+  const filtros = computed<FiltrosDeTickets>(() => ({
+    status: lerOpcao(rota.query.status, textoDoStatus),
+    prioridade: lerOpcao(rota.query.prioridade, textoDaPrioridade),
+    modulo: lerOpcao(rota.query.modulo, textoDoModulo),
+    somenteAtrasados: rota.query.somenteAtrasados === 'true',
+  }))
   const idDaPessoa = computed(() => sessao.acesso?.id)
 
-  // Mudar só a query não monta a tela de novo, e por isso a carga acompanha a página. O immediate faz a primeira, que o watch
-  // sozinho não faria.
+  // Mudar só a query não monta a tela de novo, e por isso a carga acompanha a página e os filtros. O immediate faz a primeira,
+  // que o watch sozinho não faria.
   watch(
-    [pagina, idDaPessoa],
-    async ([paginaPedida, idAtual], [, idAnterior], aoSerSubstituida) => {
+    [pagina, filtros, idDaPessoa],
+    async ([paginaPedida, filtrosPedidos, idAtual], [, , idAnterior], aoSerSubstituida) => {
       // Quem saiu não é outra pessoa: a tela já está a caminho do login, e a chamada iria sem token.
       if (!sessao.estaAutenticado) {
         return
       }
 
-      // A resposta de um pedido antigo pode chegar depois da do novo e pôr na tela os chamados de outra página ou de outra pessoa.
+      // A resposta de um pedido antigo pode chegar depois da do novo e pôr na tela os chamados de outra página, de outro filtro ou
+      // de outra pessoa.
       let substituida = false
       aoSerSubstituida(() => {
         substituida = true
@@ -57,7 +77,7 @@ export function useListaDeTickets() {
 
       let lista: ListaDeTicketsResponse
       try {
-        lista = await listarTickets(paginaPedida)
+        lista = await listarTickets(paginaPedida, filtrosPedidos)
       } catch (erro) {
         if (!substituida) {
           mensagem.value = lerErroDeFormulario(erro).mensagem
@@ -72,7 +92,7 @@ export function useListaDeTickets() {
 
       if (lista.totalPaginas > 0 && paginaPedida > lista.totalPaginas) {
         // Com o push, o Voltar do navegador cairia de novo na página que não existe. A troca da URL já faz a nova carga.
-        await router.replace({ query: { pagina: lista.totalPaginas } })
+        await router.replace({ query: { ...rota.query, pagina: lista.totalPaginas } })
         return
       }
 
@@ -84,8 +104,21 @@ export function useListaDeTickets() {
   )
 
   async function irPara(novaPagina: number) {
-    await router.push({ query: { pagina: novaPagina } })
+    await router.push({ query: { ...rota.query, pagina: novaPagina } })
   }
 
-  return { tickets, pagina, totalPaginas, carregando, mensagem, irPara }
+  // Quem muda o filtro só muda a URL, e a carga vem da mudança dela. O undefined tira o parâmetro da URL, e sem a página a lista
+  // volta à primeira.
+  async function filtrar(novosFiltros: FiltrosDeTickets) {
+    await router.push({
+      query: {
+        ...rota.query,
+        ...novosFiltros,
+        somenteAtrasados: novosFiltros.somenteAtrasados ? 'true' : undefined,
+        pagina: undefined,
+      },
+    })
+  }
+
+  return { tickets, pagina, filtros, totalPaginas, carregando, mensagem, irPara, filtrar }
 }

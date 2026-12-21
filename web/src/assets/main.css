@@ -60,11 +60,13 @@ label {
 
 /* O navegador dá a campo e botão uma fonte própria e menor. Abaixo de 16 px, o Safari do iPhone amplia a tela ao focar o campo. */
 input,
+select,
 button {
   font: inherit;
 }
 
-input {
+input,
+select {
   padding: var(--espaco-pequeno);
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio);

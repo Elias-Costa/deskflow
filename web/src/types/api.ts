@@ -49,6 +49,14 @@ export interface ListaDeTicketsResponse {
   totalPaginas: number
 }
 
+export interface FiltrosDeTickets {
+  // Sem valor, a lista não é filtrada por ele.
+  status?: StatusTicket
+  prioridade?: Prioridade
+  modulo?: Modulo
+  somenteAtrasados: boolean
+}
+
 export interface ProblemDetails {
   // Falta no 400 de validação, que explica o erro campo a campo em errors.
   detail?: string

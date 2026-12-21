@@ -5,6 +5,7 @@ import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 
 import { entrar } from '@/api/auth'
 import { http } from '@/api/http'
+import { listarTickets } from '@/api/tickets'
 import router from '@/router'
 import { useSessaoStore } from '@/stores/sessao'
 import type { AcessoResponse } from '@/types/api'
@@ -63,6 +64,18 @@ describe('chamadas à API', () => {
     // Sem esta linha, o teste passaria mesmo que a requisição nem chegasse a sair.
     expect(requisicaoEnviada).toBeDefined()
     expect(requisicaoEnviada?.headers.has('Authorization')).toBe(false)
+  })
+
+  it('manda os filtros da lista com os nomes da API, sem os que ficaram em branco', async () => {
+    await listarTickets(2, { status: 'EmAtendimento', modulo: 'Fiscal', somenteAtrasados: true })
+
+    const [, query] = http.getUri(requisicaoEnviada).split('?')
+    expect(query).toBe('pagina=2&status=EmAtendimento&modulo=Fiscal&somenteAtrasados=true')
+
+    await listarTickets(1, { status: undefined, somenteAtrasados: false })
+
+    const [, querySemFiltro] = http.getUri(requisicaoEnviada).split('?')
+    expect(querySemFiltro).toBe('pagina=1&somenteAtrasados=false')
   })
 
   it('apaga a sessão e leva ao login, com a tela atual, quando a API recusa o token', async () => {

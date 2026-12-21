@@ -7,7 +7,7 @@ import { listarTickets } from '@/api/tickets'
 import router from '@/router'
 import { useSessaoStore } from '@/stores/sessao'
 import TicketsView from '@/views/TicketsView.vue'
-import type { ListaDeTicketsResponse, Perfil, TicketResumoResponse } from '@/types/api'
+import type { FiltrosDeTickets, ListaDeTicketsResponse, Perfil, TicketResumoResponse } from '@/types/api'
 
 vi.mock('@/api/tickets')
 
@@ -66,6 +66,23 @@ function responderComPaginas(totalPaginas: number) {
 
 function paginasPedidas(): number[] {
   return vi.mocked(listarTickets).mock.calls.map(([pagina]) => pagina)
+}
+
+function ultimosFiltrosPedidos(): FiltrosDeTickets | undefined {
+  return vi.mocked(listarTickets).mock.lastCall?.[1]
+}
+
+async function filtrarPor(tela: VueWrapper, campo: keyof FiltrosDeTickets, valor: string | boolean) {
+  await tela.get(`#${campo}`).setValue(valor)
+  await flushPromises()
+}
+
+function valorDaLista(tela: VueWrapper, campo: 'status' | 'prioridade' | 'modulo'): string {
+  return tela.get<HTMLSelectElement>(`#${campo}`).element.value
+}
+
+function somenteAtrasadosMarcado(tela: VueWrapper): boolean {
+  return tela.get<HTMLInputElement>('#somenteAtrasados').element.checked
 }
 
 function numerosNaTela(tela: VueWrapper): string[] {
@@ -376,5 +393,166 @@ describe('tela de chamados', () => {
     await flushPromises()
 
     expect(paginasPedidas()).toEqual([1])
+  })
+
+  it('pede a lista sem filtro quando a URL não traz nenhum', async () => {
+    responderComPaginas(1)
+
+    await abrirTela('/tickets')
+
+    expect(ultimosFiltrosPedidos()).toEqual({ somenteAtrasados: false })
+  })
+
+  it.each<{ campo: keyof FiltrosDeTickets; valor: string | boolean; filtros: FiltrosDeTickets }>([
+    { campo: 'status', valor: 'EmAtendimento', filtros: { status: 'EmAtendimento', somenteAtrasados: false } },
+    { campo: 'prioridade', valor: 'Critica', filtros: { prioridade: 'Critica', somenteAtrasados: false } },
+    {
+      campo: 'modulo',
+      valor: 'ReceituarioAgronomico',
+      filtros: { modulo: 'ReceituarioAgronomico', somenteAtrasados: false },
+    },
+    { campo: 'somenteAtrasados', valor: true, filtros: { somenteAtrasados: true } },
+  ])('filtra por $campo assim que ele muda', async ({ campo, valor, filtros }) => {
+    responderComPaginas(1)
+    const tela = await abrirTela()
+
+    await filtrarPor(tela, campo, valor)
+
+    expect(paginasPedidas()).toEqual([1, 1])
+    expect(ultimosFiltrosPedidos()).toEqual(filtros)
+    expect(router.currentRoute.value.fullPath).toBe(`/tickets?${campo}=${valor}`)
+  })
+
+  it('soma os filtros e tira da URL só o que a pessoa limpa', async () => {
+    responderComPaginas(1)
+    const tela = await abrirTela()
+
+    await filtrarPor(tela, 'status', 'Aberto')
+    await filtrarPor(tela, 'prioridade', 'Alta')
+    await filtrarPor(tela, 'modulo', 'Fiscal')
+    await filtrarPor(tela, 'somenteAtrasados', true)
+    expect(ultimosFiltrosPedidos()).toEqual({
+      status: 'Aberto',
+      prioridade: 'Alta',
+      modulo: 'Fiscal',
+      somenteAtrasados: true,
+    })
+
+    await filtrarPor(tela, 'status', '')
+    await filtrarPor(tela, 'somenteAtrasados', false)
+    expect(ultimosFiltrosPedidos()).toEqual({ prioridade: 'Alta', modulo: 'Fiscal', somenteAtrasados: false })
+    expect(router.currentRoute.value.query).toEqual({ prioridade: 'Alta', modulo: 'Fiscal' })
+  })
+
+  it('volta à primeira página, com um pedido só, ao mudar um filtro', async () => {
+    responderComPaginas(3)
+    const tela = await abrirTela('/tickets?pagina=3')
+
+    await filtrarPor(tela, 'status', 'Aberto')
+
+    expect(paginasPedidas()).toEqual([3, 1])
+    expect(router.currentRoute.value.fullPath).toBe('/tickets?status=Aberto')
+  })
+
+  it('mantém os filtros ao mudar de página', async () => {
+    responderComPaginas(3)
+    const tela = await abrirTela('/tickets?status=Aberto&somenteAtrasados=true')
+
+    await clicarEm(tela, 'Próxima')
+
+    expect(paginasPedidas()).toEqual([1, 2])
+    expect(ultimosFiltrosPedidos()).toEqual({ status: 'Aberto', somenteAtrasados: true })
+    expect(router.currentRoute.value.query).toEqual({ status: 'Aberto', somenteAtrasados: 'true', pagina: '2' })
+  })
+
+  it('mantém os filtros ao ir para a última página quando a da URL passa dela', async () => {
+    responderComPaginas(3)
+
+    await abrirTela('/tickets?status=Aberto&pagina=99')
+
+    expect(paginasPedidas()).toEqual([99, 3])
+    expect(ultimosFiltrosPedidos()).toEqual({ status: 'Aberto', somenteAtrasados: false })
+    expect(router.currentRoute.value.query).toEqual({ status: 'Aberto', pagina: '3' })
+  })
+
+  it('abre com os filtros que estão na URL', async () => {
+    responderComPaginas(1)
+
+    const tela = await abrirTela('/tickets?status=Resolvido&prioridade=Media&modulo=Outro&somenteAtrasados=true')
+
+    expect(ultimosFiltrosPedidos()).toEqual({
+      status: 'Resolvido',
+      prioridade: 'Media',
+      modulo: 'Outro',
+      somenteAtrasados: true,
+    })
+    expect(valorDaLista(tela, 'status')).toBe('Resolvido')
+    expect(valorDaLista(tela, 'prioridade')).toBe('Media')
+    expect(valorDaLista(tela, 'modulo')).toBe('Outro')
+    expect(somenteAtrasadosMarcado(tela)).toBe(true)
+  })
+
+  it.each([
+    { caso: 'o status não existe', query: 'status=abc' },
+    { caso: 'o status vem em minúsculas', query: 'status=aberto' },
+    { caso: 'o status vem vazio', query: 'status=' },
+    { caso: 'o status vem sem valor', query: 'status' },
+    { caso: 'o status vem repetido', query: 'status=Aberto&status=Fechado' },
+    { caso: 'o status tem o nome de algo que todo objeto do JavaScript tem', query: 'status=constructor' },
+    { caso: 'a prioridade não existe', query: 'prioridade=Urgente' },
+    { caso: 'o módulo não existe', query: 'modulo=Compras' },
+    { caso: 'o somente atrasados não é true', query: 'somenteAtrasados=abc' },
+    { caso: 'o somente atrasados vem repetido', query: 'somenteAtrasados=true&somenteAtrasados=true' },
+  ])('ignora o filtro da URL quando $caso', async ({ query }) => {
+    responderComPaginas(1)
+
+    const tela = await abrirTela(`/tickets?${query}`)
+
+    expect(ultimosFiltrosPedidos()).toEqual({ somenteAtrasados: false })
+    expect(valorDaLista(tela, 'status')).toBe('')
+    expect(valorDaLista(tela, 'prioridade')).toBe('')
+    expect(valorDaLista(tela, 'modulo')).toBe('')
+    expect(somenteAtrasadosMarcado(tela)).toBe(false)
+  })
+
+  it('fica com a lista do último filtro quando a do anterior chega depois', async () => {
+    responderComPaginas(1)
+    const tela = await abrirTela()
+    let responderAtrasada = (_lista: ListaDeTicketsResponse) => {}
+    vi.mocked(listarTickets)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          responderAtrasada = resolve
+        }),
+      )
+      .mockResolvedValueOnce(listaCom({ ...ticket, id: 42 }))
+    await filtrarPor(tela, 'status', 'Aberto')
+    await filtrarPor(tela, 'prioridade', 'Alta')
+
+    responderAtrasada(listaCom(ticket))
+    await flushPromises()
+
+    expect(ultimosFiltrosPedidos()).toEqual({ status: 'Aberto', prioridade: 'Alta', somenteAtrasados: false })
+    expect(numerosNaTela(tela)).toEqual(['42'])
+  })
+
+  it('devolve os campos ao filtro anterior com o Voltar do navegador', async () => {
+    responderComPaginas(1)
+    const tela = await abrirTela('/tickets?status=Aberto')
+    await filtrarPor(tela, 'status', 'Fechado')
+
+    router.back()
+
+    await vi.waitFor(() => expect(valorDaLista(tela, 'status')).toBe('Aberto'))
+    expect(ultimosFiltrosPedidos()).toEqual({ status: 'Aberto', somenteAtrasados: false })
+  })
+
+  it('deixa os filtros na tela quando nenhum chamado atende a eles', async () => {
+    responderComPaginas(0)
+
+    const tela = await abrirTela('/tickets?status=Fechado')
+
+    expect(tela.text()).toContain('Nenhum chamado encontrado.')
+    expect(valorDaLista(tela, 'status')).toBe('Fechado')
   })
 })

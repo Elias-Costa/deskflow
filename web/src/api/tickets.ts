@@ -1,8 +1,9 @@
 import { http } from '@/api/http'
-import type { ListaDeTicketsResponse } from '@/types/api'
+import type { FiltrosDeTickets, ListaDeTicketsResponse } from '@/types/api'
 
-export async function listarTickets(pagina: number): Promise<ListaDeTicketsResponse> {
-  const resposta = await http.get<ListaDeTicketsResponse>('/api/tickets', { params: { pagina } })
+export async function listarTickets(pagina: number, filtros: FiltrosDeTickets): Promise<ListaDeTicketsResponse> {
+  // O Axios deixa fora da URL o filtro que está undefined.
+  const resposta = await http.get<ListaDeTicketsResponse>('/api/tickets', { params: { pagina, ...filtros } })
 
   return resposta.data
 }

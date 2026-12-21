@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FiltrosDaLista from '@/components/FiltrosDaLista.vue'
 import PaginacaoDaLista from '@/components/PaginacaoDaLista.vue'
 import SeloDeStatus from '@/components/SeloDeStatus.vue'
 import { useListaDeTickets } from '@/composables/useListaDeTickets'
@@ -7,12 +8,14 @@ import { textoDaPrioridade } from '@/textos/chamado'
 import { formatarData } from '@/textos/data'
 
 const sessao = useSessaoStore()
-const { tickets, pagina, totalPaginas, carregando, mensagem, irPara } = useListaDeTickets()
+const { tickets, pagina, filtros, totalPaginas, carregando, mensagem, irPara, filtrar } = useListaDeTickets()
 </script>
 
 <template>
   <main>
     <h1>Chamados</h1>
+
+    <FiltrosDaLista :filtros="filtros" @mudar="filtrar" />
 
     <p v-if="carregando">Carregando chamados...</p>
     <p v-else-if="mensagem" role="alert">{{ mensagem }}</p>
