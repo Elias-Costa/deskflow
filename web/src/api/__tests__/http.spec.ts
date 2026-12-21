@@ -5,7 +5,14 @@ import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 
 import { entrar } from '@/api/auth'
 import { http } from '@/api/http'
-import { abrirTicket, comentarTicket, detalharTicket, listarTickets } from '@/api/tickets'
+import {
+  abrirTicket,
+  alterarStatusDoTicket,
+  assumirTicket,
+  comentarTicket,
+  detalharTicket,
+  listarTickets,
+} from '@/api/tickets'
 import router from '@/router'
 import { useSessaoStore } from '@/stores/sessao'
 import type { AcessoResponse } from '@/types/api'
@@ -109,6 +116,23 @@ describe('chamadas à API', () => {
     expect(requisicaoEnviada?.method).toBe('post')
     expect(requisicaoEnviada?.url).toBe('/api/tickets/7/comentarios')
     expect(JSON.parse(requisicaoEnviada?.data)).toEqual({ texto: 'O erro voltou.' })
+  })
+
+  it('assume o chamado pela rota própria, sem corpo', async () => {
+    await assumirTicket(7)
+
+    expect(requisicaoEnviada?.method).toBe('post')
+    expect(requisicaoEnviada?.url).toBe('/api/tickets/7/assumir')
+    // Quem assume é a pessoa do token, e por isso nada vai no corpo.
+    expect(requisicaoEnviada?.data).toBeUndefined()
+  })
+
+  it('manda o status novo ao chamado pelo número', async () => {
+    await alterarStatusDoTicket(7, { status: 'AguardandoCliente' })
+
+    expect(requisicaoEnviada?.method).toBe('patch')
+    expect(requisicaoEnviada?.url).toBe('/api/tickets/7/status')
+    expect(JSON.parse(requisicaoEnviada?.data)).toEqual({ status: 'AguardandoCliente' })
   })
 
   it('apaga a sessão e leva ao login, com a tela atual, quando a API recusa o token', async () => {

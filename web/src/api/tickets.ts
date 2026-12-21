@@ -1,6 +1,7 @@
 import { http } from '@/api/http'
 import type {
   AbrirTicketRequest,
+  AlterarStatusRequest,
   ComentarioResponse,
   ComentarRequest,
   FiltrosDeTickets,
@@ -25,6 +26,14 @@ export async function abrirTicket(pedido: AbrirTicketRequest): Promise<TicketRes
   const resposta = await http.post<TicketResponse>('/api/tickets', pedido)
 
   return resposta.data
+}
+
+export async function assumirTicket(id: number): Promise<void> {
+  await http.post(`/api/tickets/${id}/assumir`)
+}
+
+export async function alterarStatusDoTicket(id: number, pedido: AlterarStatusRequest): Promise<void> {
+  await http.patch(`/api/tickets/${id}/status`, pedido)
 }
 
 export async function comentarTicket(id: number, pedido: ComentarRequest): Promise<ComentarioResponse> {

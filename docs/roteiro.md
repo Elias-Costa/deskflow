@@ -55,8 +55,8 @@ própria. Quem separa esses casos é o `lerErroDeFormulario`, em `api/erros.ts`,
 
 O estilo é CSS próprio (D66). O `assets/main.css` tem as cores e os espaços em variáveis e o estilo que se repete: título,
 rótulo, campo, botão, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos. O que é só do
-cabeçalho, do selo, da lista, da busca, dos filtros, da paginação, do detalhe, do comentário ou da tela de abrir chamado fica no
-`<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
+cabeçalho, do selo, da lista, da busca, dos filtros, da paginação, do detalhe, das ações, do comentário ou da tela de abrir
+chamado fica no `<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
 
 A lista mostra número, título, status, prioridade, responsável e prazo de cada chamado, na ordem da API, e o atendente vê também
 o solicitante (RF-04). O título é o link para o detalhe, e acima da busca fica o link para abrir chamado. Quem busca os dados é o
@@ -95,6 +95,13 @@ sucesso, o campo fica vazio; no erro, o texto continua nele. Até a resposta, o 
 leitura. Em chamado Fechado, o formulário não aparece (RN-06), e se outra pessoa o fechou com a tela aberta, a mensagem do 422
 aparece nele. Trocar de chamado desmonta o formulário, e a resposta que chega depois não entra na lista do outro.
 
+Assumir e mudar o status ficam no detalhe, no `AcoesDoTicket`, em `components/`, que mostra só ao atendente as ações da tabela do
+RF-07 no status atual. "Assumir para mim" aparece quando o Id do responsável não é o da sessão (D64). O componente só pede a ação:
+quem chama a API é o `useDetalheDoTicket`, que depois do 204 busca o chamado de novo, sem voltar ao carregando, para não perder um
+comentário começado. O 422 quer dizer que outra pessoa mudou o chamado antes: a tela mostra a mensagem da API e também busca de
+novo, e quem o reconhece é o `ehRegraViolada`, em `api/erros.ts`. Os outros erros só mostram a mensagem. Os botões ficam
+desabilitados até a nova busca terminar, e a resposta que chega depois de trocar de chamado é descartada.
+
 Os textos de status, prioridade e módulo ficam em
 `textos/chamado.ts`, e o `type-check` acusa o valor que ficar sem texto. O `formatarData`, em `textos/data.ts`, mostra a data da
 API no fuso do navegador, em `pt-BR`. O `SeloDeStatus` mostra o status numa cor neutra e, no chamado atrasado, a palavra
@@ -110,10 +117,10 @@ recusa esse token com 401, o interceptor de resposta apaga a sessão, leva ao lo
 chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. No GitHub Actions, o job `front` testa e
 compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em modo estrito.
 
-A Entrega 7, front: telas, foi dividida em treze passos, e os dez primeiros estão prontos. Requisitos na versão 1.5 e
+A Entrega 7, front: telas, foi dividida em treze passos, e os onze primeiros estão prontos. Requisitos na versão 1.5 e
 setenta decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 7.11, assumir e mudar o status.
+**Próximo passo:** 7.12, ver o painel.
 
 ## Entregas
 
@@ -1021,7 +1028,7 @@ API, e é ela que continua validando os dados.
 | 7.8 | Ver o detalhe | `PRONTO` |
 | 7.9 | Abrir chamado | `PRONTO` |
 | 7.10 | Comentar | `PRONTO` |
-| 7.11 | Assumir e mudar o status | `PENDENTE` |
+| 7.11 | Assumir e mudar o status | `PRONTO` |
 | 7.12 | Ver o painel | `PENDENTE` |
 | 7.13 | Fechar a entrega | `PENDENTE` |
 

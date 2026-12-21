@@ -4,7 +4,13 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { RouterView } from 'vue-router'
 
-import { comentarTicket, detalharTicket, listarTickets } from '@/api/tickets'
+import {
+  alterarStatusDoTicket,
+  assumirTicket,
+  comentarTicket,
+  detalharTicket,
+  listarTickets,
+} from '@/api/tickets'
 import router from '@/router'
 import { useSessaoStore } from '@/stores/sessao'
 import type { ComentarioResponse, StatusTicket, TicketResponse } from '@/types/api'
@@ -73,6 +79,22 @@ async function comentar(tela: VueWrapper, texto: string) {
   await flushPromises()
 }
 
+function lerAcoes(tela: VueWrapper): string[] {
+  return tela.findAll('[aria-label="Ações"] button').map((botao) => botao.text())
+}
+
+// Clica pelo próprio elemento, porque o trigger do Vue Test Utils ignora o botão desabilitado por conta dele.
+async function clicarEm(tela: VueWrapper, acao: string) {
+  const botao = tela.findAll<HTMLButtonElement>('[aria-label="Ações"] button').find((item) => item.text() === acao)
+  botao!.element.click()
+  await flushPromises()
+}
+
+// Imita o erro que as funções de api/ deixam passar. O Axios marca os seus com isAxiosError.
+function erroDaApi(status: number, detail: string) {
+  return { isAxiosError: true, response: { status, data: { detail } } }
+}
+
 describe('tela do chamado', () => {
   // O router é o mesmo em todos os testes. Sem desmontar, a tela de um teste reagiria à troca de endereço do seguinte.
   enableAutoUnmount(afterEach)
@@ -86,6 +108,8 @@ describe('tela do chamado', () => {
       nome: 'Bruno Lima',
       perfil: 'Cliente',
     })
+    vi.mocked(alterarStatusDoTicket).mockReset()
+    vi.mocked(assumirTicket).mockReset()
     vi.mocked(comentarTicket).mockReset()
     vi.mocked(detalharTicket).mockReset()
     vi.mocked(listarTickets).mockReset()
@@ -352,5 +376,251 @@ describe('tela do chamado', () => {
       1,
       { status: 'Resolvido', busca: 'receita', somenteAtrasados: false },
     ])
+  })
+
+  describe('ações do atendente', () => {
+    const emAberto: TicketResponse = { ...ticket, status: 'Aberto', responsavel: null, resolvidoEm: null }
+    const comAna: TicketResponse = { ...ticket, status: 'EmAtendimento', resolvidoEm: null }
+    const comCarla: TicketResponse = {
+      ...comAna,
+      responsavel: { id: 'c3b7e9d4-52a8-4f61-8e0b-6d9f1a7c2e35', nome: 'Carla Mendes' },
+    }
+
+    beforeEach(() => {
+      useSessaoStore().entrar({
+        token: 'token-de-teste',
+        id: '0f8a1c52-6b1d-4e0e-9a57-2c4b7d3e8f10',
+        nome: 'Ana Souza',
+        perfil: 'Agente',
+      })
+    })
+
+    it.each([
+      { acao: 'Assumir', atual: emAberto },
+      { acao: 'Assumir para mim', atual: comCarla },
+    ])('assume o chamado com $acao', async ({ acao, atual }) => {
+      vi.mocked(detalharTicket).mockResolvedValue(atual)
+      vi.mocked(assumirTicket).mockResolvedValue()
+      const tela = await abrirTela('/tickets/7')
+
+      await clicarEm(tela, acao)
+
+      expect(vi.mocked(assumirTicket).mock.calls).toEqual([[7]])
+      expect(alterarStatusDoTicket).not.toHaveBeenCalled()
+    })
+
+    it.each<{ acao: string; atual: StatusTicket; pedido: StatusTicket }>([
+      { acao: 'Fechar', atual: 'Aberto', pedido: 'Fechado' },
+      { acao: 'Aguardar cliente', atual: 'EmAtendimento', pedido: 'AguardandoCliente' },
+      { acao: 'Resolver', atual: 'EmAtendimento', pedido: 'Resolvido' },
+      { acao: 'Retomar atendimento', atual: 'AguardandoCliente', pedido: 'EmAtendimento' },
+      { acao: 'Resolver', atual: 'AguardandoCliente', pedido: 'Resolvido' },
+      { acao: 'Reabrir', atual: 'Resolvido', pedido: 'EmAtendimento' },
+      { acao: 'Fechar', atual: 'Resolvido', pedido: 'Fechado' },
+    ])('pede o status $pedido com $acao no chamado $atual', async ({ acao, atual, pedido }) => {
+      vi.mocked(detalharTicket).mockResolvedValue({ ...ticket, status: atual })
+      vi.mocked(alterarStatusDoTicket).mockResolvedValue()
+      const tela = await abrirTela('/tickets/7')
+
+      await clicarEm(tela, acao)
+
+      expect(vi.mocked(alterarStatusDoTicket).mock.calls).toEqual([[7, { status: pedido }]])
+      expect(assumirTicket).not.toHaveBeenCalled()
+    })
+
+    it('mostra o status, o responsável e as ações novos depois do sucesso', async () => {
+      vi.mocked(detalharTicket).mockResolvedValueOnce(emAberto).mockResolvedValueOnce(comAna)
+      vi.mocked(assumirTicket).mockResolvedValue()
+      const tela = await abrirTela()
+      expect(lerDados(tela).Responsável).toBe('Sem responsável')
+
+      await clicarEm(tela, 'Assumir')
+
+      expect(lerDados(tela).Status).toBe('Em atendimento')
+      expect(lerDados(tela).Responsável).toBe('Ana Souza')
+      expect(lerAcoes(tela)).toEqual(['Aguardar cliente', 'Resolver'])
+      expect(tela.find('[role="alert"]').exists()).toBe(false)
+    })
+
+    it('mantém o chamado na tela e o comentário começado enquanto busca de novo', async () => {
+      let responderBusca = (_ticket: TicketResponse) => {}
+      vi.mocked(detalharTicket)
+        .mockResolvedValueOnce(emAberto)
+        .mockReturnValueOnce(
+          new Promise((resolve) => {
+            responderBusca = resolve
+          }),
+        )
+      vi.mocked(assumirTicket).mockResolvedValue()
+      const tela = await abrirTela()
+      await tela.get('#comentario').setValue('Vou olhar agora.')
+
+      await clicarEm(tela, 'Assumir')
+
+      expect(detalharTicket).toHaveBeenCalledTimes(2)
+      expect(tela.text()).not.toContain('Carregando')
+      expect(tela.get('h1').text()).toBe('Receita sai sem o registro')
+
+      responderBusca(comAna)
+      await flushPromises()
+
+      expect(lerDados(tela).Status).toBe('Em atendimento')
+      expect(tela.get<HTMLTextAreaElement>('#comentario').element.value).toBe('Vou olhar agora.')
+    })
+
+    it.each([
+      {
+        caso: 'o resolveu',
+        novo: ticket,
+        recusa: 'Um chamado resolvido só pode ser fechado ou reaberto.',
+        acoes: ['Reabrir', 'Fechar'],
+      },
+      // Sem nenhuma ação para mostrar, a mensagem precisa continuar na tela.
+      {
+        caso: 'o fechou',
+        novo: { ...ticket, status: 'Fechado' as const },
+        recusa: 'Um chamado fechado não pode mais mudar de status.',
+        acoes: [],
+      },
+    ])('mostra a recusa da API e atualiza as ações quando outra pessoa $caso antes', async ({ novo, recusa, acoes }) => {
+      vi.mocked(detalharTicket).mockResolvedValueOnce(comAna).mockResolvedValueOnce(novo)
+      vi.mocked(alterarStatusDoTicket).mockRejectedValue(erroDaApi(422, recusa))
+      const tela = await abrirTela()
+
+      await clicarEm(tela, 'Aguardar cliente')
+
+      expect(tela.get('[role="alert"]').text()).toBe(recusa)
+      expect(lerAcoes(tela)).toEqual(acoes)
+      expect(tela.get('h1').text()).toBe('Receita sai sem o registro')
+    })
+
+    it.each([
+      {
+        caso: 'da API',
+        erro: erroDaApi(500, 'Ocorreu um erro inesperado.'),
+        esperada: 'Ocorreu um erro inesperado.',
+      },
+      {
+        caso: 'própria, quando ela não responde',
+        erro: { isAxiosError: true },
+        esperada: 'Não foi possível falar com o servidor. Tente de novo em instantes.',
+      },
+    ])('mostra a mensagem $caso, sem buscar de novo, e a apaga na tentativa seguinte', async ({ erro, esperada }) => {
+      vi.mocked(detalharTicket).mockResolvedValueOnce(comAna).mockResolvedValueOnce(ticket)
+      vi.mocked(alterarStatusDoTicket).mockRejectedValueOnce(erro).mockResolvedValueOnce()
+      const tela = await abrirTela()
+
+      await clicarEm(tela, 'Resolver')
+
+      expect(tela.get('[role="alert"]').text()).toBe(esperada)
+      expect(lerDados(tela).Status).toBe('Em atendimento')
+      expect(detalharTicket).toHaveBeenCalledTimes(1)
+
+      await clicarEm(tela, 'Resolver')
+
+      expect(tela.find('[role="alert"]').exists()).toBe(false)
+      expect(lerDados(tela).Status).toBe('Resolvido')
+    })
+
+    it('diz que a mudança foi feita quando só a nova busca falha', async () => {
+      vi.mocked(detalharTicket).mockResolvedValueOnce(comAna).mockRejectedValueOnce({ isAxiosError: true })
+      vi.mocked(alterarStatusDoTicket).mockResolvedValue()
+      const tela = await abrirTela()
+
+      await clicarEm(tela, 'Resolver')
+
+      expect(tela.get('[role="alert"]').text()).toBe(
+        'A mudança foi feita, mas não foi possível atualizar a tela. Recarregue a página.',
+      )
+      expect(tela.get('h1').text()).toBe('Receita sai sem o registro')
+    })
+
+    it('mantém a recusa da API na tela quando a nova busca também falha', async () => {
+      const recusa = 'Um chamado resolvido só pode ser fechado ou reaberto.'
+      vi.mocked(detalharTicket).mockResolvedValueOnce(comAna).mockRejectedValueOnce({ isAxiosError: true })
+      vi.mocked(alterarStatusDoTicket).mockRejectedValue(erroDaApi(422, recusa))
+      const tela = await abrirTela()
+
+      await clicarEm(tela, 'Aguardar cliente')
+
+      expect(tela.get('[role="alert"]').text()).toBe(recusa)
+    })
+
+    it('não repete a ação com um segundo clique antes de a tela mostrar o resultado', async () => {
+      let responderAcao = () => {}
+      let responderBusca = (_ticket: TicketResponse) => {}
+      vi.mocked(assumirTicket).mockReturnValue(
+        new Promise((resolve) => {
+          responderAcao = resolve
+        }),
+      )
+      vi.mocked(detalharTicket)
+        .mockResolvedValueOnce(emAberto)
+        .mockReturnValueOnce(
+          new Promise((resolve) => {
+            responderBusca = resolve
+          }),
+        )
+      const tela = await abrirTela()
+
+      await clicarEm(tela, 'Assumir')
+      await clicarEm(tela, 'Assumir')
+      await clicarEm(tela, 'Fechar')
+      responderAcao()
+      await flushPromises()
+      // A API já respondeu, mas os botões ainda são os do status antigo.
+      await clicarEm(tela, 'Assumir')
+
+      expect(assumirTicket).toHaveBeenCalledTimes(1)
+      expect(alterarStatusDoTicket).not.toHaveBeenCalled()
+
+      responderBusca(comAna)
+      await flushPromises()
+
+      expect(tela.findAll('[aria-label="Ações"] button:disabled')).toHaveLength(0)
+    })
+
+    it.each([
+      { caso: 'o sucesso', responder: (terminar: () => void) => terminar() },
+      {
+        caso: 'a recusa',
+        responder: (_terminar: () => void, recusar: (erro: unknown) => void) =>
+          recusar(erroDaApi(422, 'Um chamado resolvido só pode ser fechado ou reaberto.')),
+      },
+    ])('não leva $caso de uma ação a outro chamado quando a resposta chega depois da troca', async ({ responder }) => {
+      let terminar = () => {}
+      let recusar = (_erro: unknown) => {}
+      vi.mocked(alterarStatusDoTicket).mockReturnValue(
+        new Promise((resolve, reject) => {
+          terminar = resolve
+          recusar = reject
+        }),
+      )
+      vi.mocked(detalharTicket).mockImplementation(async (id) => ({ ...comAna, id }))
+      const tela = await abrirTela('/tickets/7')
+      await clicarEm(tela, 'Resolver')
+      await router.push('/tickets/8')
+      await flushPromises()
+      expect(tela.findAll('[aria-label="Ações"] button:disabled')).toHaveLength(0)
+
+      responder(terminar, recusar)
+      await flushPromises()
+
+      expect(lerDados(tela).Número).toBe('8')
+      expect(tela.find('[role="alert"]').exists()).toBe(false)
+    })
+
+    it('não leva a mensagem de um chamado a outro', async () => {
+      vi.mocked(detalharTicket).mockImplementation(async (id) => ({ ...comAna, id }))
+      vi.mocked(alterarStatusDoTicket).mockRejectedValue({ isAxiosError: true })
+      const tela = await abrirTela('/tickets/7')
+      await clicarEm(tela, 'Resolver')
+      expect(tela.find('[role="alert"]').exists()).toBe(true)
+
+      await router.push('/tickets/8')
+      await flushPromises()
+
+      expect(tela.find('[role="alert"]').exists()).toBe(false)
+    })
   })
 })

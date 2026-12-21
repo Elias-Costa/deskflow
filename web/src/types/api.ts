@@ -73,6 +73,10 @@ export interface AbrirTicketRequest {
   prioridade: Prioridade | null
 }
 
+export interface AlterarStatusRequest {
+  status: StatusTicket
+}
+
 export interface ComentarRequest {
   texto: string
 }

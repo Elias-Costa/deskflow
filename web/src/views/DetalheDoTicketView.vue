@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcoesDoTicket from '@/components/AcoesDoTicket.vue'
 import FormularioDeComentario from '@/components/FormularioDeComentario.vue'
 import SeloDeStatus from '@/components/SeloDeStatus.vue'
 import { useDetalheDoTicket } from '@/composables/useDetalheDoTicket'
@@ -9,7 +10,8 @@ const props = defineProps<{
   id: number
 }>()
 
-const { ticket, carregando, mensagem, adicionarComentario } = useDetalheDoTicket(() => props.id)
+const { ticket, carregando, mensagem, executandoAcao, mensagemDaAcao, adicionarComentario, assumir, mudarStatus } =
+  useDetalheDoTicket(() => props.id)
 </script>
 
 <template>
@@ -59,6 +61,16 @@ const { ticket, carregando, mensagem, adicionarComentario } = useDetalheDoTicket
         </div>
       </dl>
 
+      <!-- Fica fora das ações porque o chamado que outra pessoa fechou não tem nenhuma, e a recusa ainda precisa aparecer. -->
+      <p v-if="mensagemDaAcao" role="alert">{{ mensagemDaAcao }}</p>
+      <AcoesDoTicket
+        :status="ticket.status"
+        :responsavel="ticket.responsavel"
+        :executando="executandoAcao"
+        @assumir="assumir"
+        @mudar-status="mudarStatus"
+      />
+
       <h2>Descrição</h2>
       <p class="descricao">{{ ticket.descricao }}</p>
 
@@ -91,6 +103,10 @@ const { ticket, carregando, mensagem, adicionarComentario } = useDetalheDoTicket
    alargariam a tela. */
 main {
   overflow-wrap: anywhere;
+}
+
+dl + [role='alert'] {
+  margin-top: var(--espaco-medio);
 }
 
 h2 {
