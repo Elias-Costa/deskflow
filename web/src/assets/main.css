@@ -6,6 +6,7 @@
   --cor-principal: #1d4ed8;
   --cor-principal-forte: #1e3a8a;
   --cor-texto-no-principal: #ffffff;
+  --cor-desabilitado: #7b8794;
   --cor-erro: #b42318;
   --cor-erro-fundo: #fdecea;
   --cor-selo: #dde2e8;
@@ -82,6 +83,12 @@ button {
 
 button:hover {
   background: var(--cor-principal-forte);
+}
+
+/* Vem depois do hover, que tem o mesmo peso, para que o botão desabilitado não mude de cor sob o mouse. */
+button:disabled {
+  background: var(--cor-desabilitado);
+  cursor: not-allowed;
 }
 
 .campo {

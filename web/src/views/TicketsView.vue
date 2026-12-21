@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PaginacaoDaLista from '@/components/PaginacaoDaLista.vue'
 import SeloDeStatus from '@/components/SeloDeStatus.vue'
 import { useListaDeTickets } from '@/composables/useListaDeTickets'
 import { useSessaoStore } from '@/stores/sessao'
@@ -6,7 +7,7 @@ import { textoDaPrioridade } from '@/textos/chamado'
 import { formatarData } from '@/textos/data'
 
 const sessao = useSessaoStore()
-const { tickets, carregando, mensagem } = useListaDeTickets()
+const { tickets, pagina, totalPaginas, carregando, mensagem, irPara } = useListaDeTickets()
 </script>
 
 <template>
@@ -42,6 +43,9 @@ const { tickets, carregando, mensagem } = useListaDeTickets()
         </tr>
       </tbody>
     </table>
+
+    <!-- Continua na tela durante a carga: se saísse, quem usa o teclado perderia o foco do botão a cada página. -->
+    <PaginacaoDaLista v-if="totalPaginas > 0" :pagina="pagina" :total-paginas="totalPaginas" @mudar="irPara" />
   </main>
 </template>
 

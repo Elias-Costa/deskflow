@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { flushPromises, mount } from '@vue/test-utils'
-import type { DOMWrapper } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import type { DOMWrapper, VueWrapper } from '@vue/test-utils'
 
 import { listarTickets } from '@/api/tickets'
+import router from '@/router'
 import { useSessaoStore } from '@/stores/sessao'
 import TicketsView from '@/views/TicketsView.vue'
 import type { ListaDeTicketsResponse, Perfil, TicketResumoResponse } from '@/types/api'
@@ -34,11 +35,49 @@ function entrarComo(perfil: Perfil) {
   })
 }
 
-async function abrirTela() {
-  const tela = mount(TicketsView)
+function entrarComoOutraPessoa() {
+  useSessaoStore().entrar({
+    token: 'token-de-outra-pessoa',
+    id: 'c4a81e57-2f90-4d36-8b7e-6e1d9a3f5c02',
+    nome: 'Diego Rocha',
+    perfil: 'Cliente',
+  })
+}
+
+async function abrirTela(endereco = '/tickets') {
+  await router.push(endereco)
+  const tela = mount(TicketsView, { global: { plugins: [router] } })
   await flushPromises()
 
   return tela
+}
+
+// Responde como a API, que além da última página manda a lista vazia com o total de páginas certo. O número de cada chamado é o
+// da sua página, para o teste saber qual delas está na tela.
+function responderComPaginas(totalPaginas: number) {
+  vi.mocked(listarTickets).mockImplementation(async (pagina) => ({
+    itens: pagina > totalPaginas ? [] : [{ ...ticket, id: pagina }],
+    total: totalPaginas * 20,
+    pagina,
+    tamanhoPagina: 20,
+    totalPaginas,
+  }))
+}
+
+function paginasPedidas(): number[] {
+  return vi.mocked(listarTickets).mock.calls.map(([pagina]) => pagina)
+}
+
+function numerosNaTela(tela: VueWrapper): string[] {
+  return tela.findAll('[data-nome="Número"]').map((celula) => celula.text())
+}
+
+async function clicarEm(tela: VueWrapper, texto: string) {
+  await tela
+    .findAll('button')
+    .find((botao) => botao.text() === texto)!
+    .trigger('click')
+  await flushPromises()
 }
 
 // Lê cada célula junto com o nome que aparece ao lado dela em tela estreita, onde o cabeçalho da tabela some.
@@ -49,10 +88,14 @@ function lerLinha(linha: DOMWrapper<Element>): Record<string, string> {
 }
 
 describe('tela de chamados', () => {
+  // O router é o mesmo em todos os testes. Sem desmontar, a tela de um teste buscaria a lista de novo a cada página do seguinte.
+  enableAutoUnmount(afterEach)
+
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())
     entrarComo('Cliente')
+    vi.mocked(listarTickets).mockReset()
   })
 
   it('avisa que está carregando só até a API responder', async () => {
@@ -170,5 +213,168 @@ describe('tela de chamados', () => {
 
     expect(nomes).toEqual(colunas)
     expect(colunas.includes('Solicitante')).toBe(perfil !== 'Cliente')
+  })
+
+  it('pede a primeira página quando a URL não diz qual', async () => {
+    responderComPaginas(3)
+
+    const tela = await abrirTela('/tickets')
+
+    expect(paginasPedidas()).toEqual([1])
+    expect(tela.text()).toContain('Página 1 de 3')
+  })
+
+  it('abre direto na página que está na URL', async () => {
+    responderComPaginas(3)
+
+    const tela = await abrirTela('/tickets?pagina=2')
+
+    expect(paginasPedidas()).toEqual([2])
+    expect(numerosNaTela(tela)).toEqual(['2'])
+    expect(tela.text()).toContain('Página 2 de 3')
+  })
+
+  it('muda a URL e troca a lista ao ir para a próxima página e voltar', async () => {
+    responderComPaginas(3)
+    const tela = await abrirTela()
+
+    await clicarEm(tela, 'Próxima')
+    expect(router.currentRoute.value.fullPath).toBe('/tickets?pagina=2')
+    expect(numerosNaTela(tela)).toEqual(['2'])
+
+    await clicarEm(tela, 'Anterior')
+    expect(router.currentRoute.value.fullPath).toBe('/tickets?pagina=1')
+    expect(numerosNaTela(tela)).toEqual(['1'])
+    expect(paginasPedidas()).toEqual([1, 2, 1])
+  })
+
+  it('volta à página anterior da lista com o Voltar do navegador', async () => {
+    responderComPaginas(3)
+    const tela = await abrirTela('/tickets?pagina=2')
+    await clicarEm(tela, 'Próxima')
+
+    router.back()
+
+    await vi.waitFor(() => expect(numerosNaTela(tela)).toEqual(['2']))
+    expect(router.currentRoute.value.fullPath).toBe('/tickets?pagina=2')
+  })
+
+  it.each([
+    { caso: 'é um texto', query: 'pagina=abc' },
+    { caso: 'é zero', query: 'pagina=0' },
+    { caso: 'é negativa', query: 'pagina=-1' },
+    { caso: 'não é um número inteiro', query: 'pagina=1.5' },
+    { caso: 'vem sem valor', query: 'pagina' },
+    { caso: 'vem repetida', query: 'pagina=2&pagina=3' },
+  ])('pede a primeira página quando a da URL $caso', async ({ query }) => {
+    responderComPaginas(3)
+
+    await abrirTela(`/tickets?${query}`)
+
+    expect(paginasPedidas()).toEqual([1])
+  })
+
+  it('vai para a última página quando a da URL passa dela', async () => {
+    responderComPaginas(3)
+
+    const tela = await abrirTela('/tickets?pagina=99')
+
+    expect(paginasPedidas()).toEqual([99, 3])
+    expect(router.currentRoute.value.fullPath).toBe('/tickets?pagina=3')
+    expect(numerosNaTela(tela)).toEqual(['3'])
+  })
+
+  it('não pede à API um número de página que ela recusaria por ser grande demais', async () => {
+    responderComPaginas(3)
+
+    await abrirTela('/tickets?pagina=99999999999')
+
+    expect(paginasPedidas()).toEqual([2_147_483_647, 3])
+  })
+
+  it('não guarda no histórico do navegador a página que não existe', async () => {
+    responderComPaginas(3)
+    const tela = await abrirTela('/tickets?pagina=2')
+    await router.push('/tickets?pagina=99')
+    await flushPromises()
+    expect(numerosNaTela(tela)).toEqual(['3'])
+
+    router.back()
+
+    await vi.waitFor(() => expect(numerosNaTela(tela)).toEqual(['2']))
+  })
+
+  it('mostra o vazio, sem pedir a página 0 nem mostrar a paginação, quando não há nenhum chamado', async () => {
+    responderComPaginas(0)
+
+    const tela = await abrirTela('/tickets?pagina=2')
+
+    expect(paginasPedidas()).toEqual([2])
+    expect(tela.text()).toContain('Nenhum chamado encontrado.')
+    expect(tela.find('nav').exists()).toBe(false)
+  })
+
+  it('apaga o erro anterior ao mudar de página', async () => {
+    responderComPaginas(3)
+    const tela = await abrirTela()
+    vi.mocked(listarTickets).mockRejectedValueOnce({ isAxiosError: true })
+    await clicarEm(tela, 'Próxima')
+    expect(tela.find('[role="alert"]').exists()).toBe(true)
+
+    await clicarEm(tela, 'Próxima')
+
+    expect(tela.find('[role="alert"]').exists()).toBe(false)
+    expect(numerosNaTela(tela)).toEqual(['3'])
+  })
+
+  it('busca a lista de novo quando outra pessoa entra, sem deixar a anterior na tela', async () => {
+    responderComPaginas(3)
+    const tela = await abrirTela()
+    let responder = (_lista: ListaDeTicketsResponse) => {}
+    vi.mocked(listarTickets).mockReturnValueOnce(
+      new Promise((resolve) => {
+        responder = resolve
+      }),
+    )
+
+    entrarComoOutraPessoa()
+    await flushPromises()
+    expect(paginasPedidas()).toEqual([1, 1])
+    expect(tela.text()).toContain('Carregando')
+    expect(tela.find('table').exists()).toBe(false)
+    expect(tela.find('nav').exists()).toBe(false)
+
+    responder(listaCom({ ...ticket, id: 42 }))
+    await flushPromises()
+    expect(numerosNaTela(tela)).toEqual(['42'])
+  })
+
+  it('ignora a lista da pessoa anterior quando ela chega depois da troca', async () => {
+    let responderAtrasada = (_lista: ListaDeTicketsResponse) => {}
+    vi.mocked(listarTickets)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          responderAtrasada = resolve
+        }),
+      )
+      .mockResolvedValueOnce(listaCom({ ...ticket, id: 42 }))
+    const tela = await abrirTela()
+    entrarComoOutraPessoa()
+    await flushPromises()
+
+    responderAtrasada(listaCom(ticket))
+    await flushPromises()
+
+    expect(numerosNaTela(tela)).toEqual(['42'])
+  })
+
+  it('não busca a lista de novo quando a pessoa sai', async () => {
+    responderComPaginas(3)
+    await abrirTela()
+
+    useSessaoStore().sair()
+    await flushPromises()
+
+    expect(paginasPedidas()).toEqual([1])
   })
 })
