@@ -2,11 +2,22 @@ import { isAxiosError } from 'axios'
 
 import type { ProblemDetails } from '@/types/api'
 
-// Fica em api/ para que as telas não precisem conhecer o Axios. Não devolve nada quando a API nem chegou a responder.
-export function lerProblemDetails(erro: unknown): ProblemDetails | undefined {
-  if (!isAxiosError<ProblemDetails>(erro)) {
-    return undefined
+export interface ErroDeFormulario {
+  mensagem: string
+  errosPorCampo: Record<string, string[]>
+}
+
+// Fica em api/ para que as telas não precisem conhecer o Axios.
+export function lerErroDeFormulario(erro: unknown): ErroDeFormulario {
+  const problema = isAxiosError<ProblemDetails>(erro) ? erro.response?.data : undefined
+
+  if (problema?.errors) {
+    return { mensagem: '', errosPorCampo: problema.errors }
   }
 
-  return erro.response?.data
+  return {
+    // Não há detail quando a API nem chegou a responder.
+    mensagem: problema?.detail ?? 'Não foi possível falar com o servidor. Tente de novo em instantes.',
+    errosPorCampo: {},
+  }
 }

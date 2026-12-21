@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
 import { entrar } from '@/api/auth'
-import { lerProblemDetails } from '@/api/erros'
+import { lerErroDeFormulario } from '@/api/erros'
 import { useSessaoStore } from '@/stores/sessao'
 import type { AcessoResponse } from '@/types/api'
 
@@ -24,23 +24,14 @@ async function enviar() {
   try {
     acesso = await entrar({ email: email.value, senha: senha.value })
   } catch (erro) {
-    mostrarErro(erro)
+    const erroLido = lerErroDeFormulario(erro)
+    mensagem.value = erroLido.mensagem
+    errosPorCampo.value = erroLido.errosPorCampo
     return
   }
 
   sessao.entrar(acesso)
   await router.push('/tickets')
-}
-
-function mostrarErro(erro: unknown) {
-  const problema = lerProblemDetails(erro)
-
-  if (problema?.errors) {
-    errosPorCampo.value = problema.errors
-    return
-  }
-
-  mensagem.value = problema?.detail ?? 'Não foi possível falar com o servidor. Tente de novo em instantes.'
 }
 </script>
 
@@ -66,5 +57,7 @@ function mostrarErro(erro: unknown) {
 
       <button type="submit">Entrar</button>
     </form>
+
+    <p>Não tem conta? <RouterLink to="/cadastro">Cadastrar-se</RouterLink></p>
   </main>
 </template>
