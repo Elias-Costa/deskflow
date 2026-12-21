@@ -44,7 +44,7 @@ ao `ConviteParaPesquisaNoLog`, que registra no log o convite para a pesquisa de 
 resolução. Se o tratador falha, a falha vai para o log como erro, a resolução responde 204, e o convite se perde, sem nova
 tentativa. A carga de desenvolvimento descarta os eventos dos exemplos (D57).
 
-Da Entrega 6, front: acesso, dividida em dez passos, os oito primeiros estão prontos. O front existe em `web/`, criado pelo
+Da Entrega 6, front: acesso, dividida em dez passos, os nove primeiros estão prontos. O front existe em `web/`, criado pelo
 create-vue com TypeScript, Vue Router, Pinia e Vitest, e sem os exemplos do gerador: o `App.vue` só tem o cabeçalho e o
 `<RouterView />`. Há três telas, ainda sem estilo: a de login, em `/login`, e a de cadastro, em `/cadastro`, com um link de
 cada uma para a outra, e uma provisória em `/tickets`, só com o título. Login e cadastro são as telas públicas, marcadas com
@@ -57,13 +57,15 @@ nenhuma tela importa o Axios. O cabeçalho, em `components/CabecalhoDoApp.vue`, 
 o nome de quem entrou e o botão Sair, que apaga a sessão e leva a `/login`, sem avisar a API. A store da sessão, em
 `stores/sessao.ts`, guarda a resposta do login e do cadastro na chave `deskflow.sessao` do `localStorage`, a lê de volta ao ser
 criada e a apaga ao sair (D59). Um valor que não é JSON conta como sem sessão. A instância do Axios, em `api/http.ts`, lê o
-endereço da API do `VITE_API_URL`, definido no `web/.env.development` (D58), e põe o token da sessão em toda requisição. O
-`type-check` roda em modo estrito: o código e os testes herdam o `strict` do `@vue/tsconfig`, e os arquivos de configuração do
-Vite, do padrão do TypeScript 6. No GitHub Actions, o job `front` roda a cada push, ao lado do `back`, com o Node 24: instala,
-testa e compila, e o `build` inclui o `type-check`. Requisitos na versão 1.4 e sessenta e duas decisões confirmadas em
-[decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+endereço da API do `VITE_API_URL`, definido no `web/.env.development` (D58), e põe o token da sessão em toda requisição. Quando
+a API recusa esse token com 401, o interceptor de resposta apaga a sessão, leva a `/login?redirect=` com a tela atual e repassa
+o erro a quem chamou. O 401 das rotas de `/api/auth` é senha errada e fica de fora. O `type-check` roda em modo estrito: o
+código e os testes herdam o `strict` do `@vue/tsconfig`, e os arquivos de configuração do Vite, do padrão do TypeScript 6. No
+GitHub Actions, o job `front` roda a cada push, ao lado do `back`, com o Node 24: instala, testa e compila, e o `build` inclui
+o `type-check`. Requisitos na versão 1.4 e sessenta e duas decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o
+próximo passo.
 
-**Próximo passo:** 6.9, voltar ao login quando o token vence.
+**Próximo passo:** 6.10, fechar a entrega.
 
 ## Entregas
 
@@ -814,7 +816,7 @@ CORS existem desde a Entrega 4. A única tela protegida é uma provisória em `/
 | 6.6 | Cadastrar-se | `PRONTO` |
 | 6.7 | Sair | `PRONTO` |
 | 6.8 | Exigir login nas telas | `PRONTO` |
-| 6.9 | Voltar ao login quando o token vence | `PENDENTE` |
+| 6.9 | Voltar ao login quando o token vence | `PRONTO` |
 | 6.10 | Fechar a entrega | `PENDENTE` |
 
 ### 6.1 Criar o projeto do front
