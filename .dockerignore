@@ -1,0 +1,11 @@
+# Segredo não entra no contexto do build.
+**/.env
+**/.env.*
+
+# O obj/ do Windows guarda caminhos que não existem no contêiner.
+**/bin/
+**/obj/
+
+# A imagem da API não usa.
+.git/
+web/
