@@ -2,6 +2,7 @@ using DeskFlow.Application.Common;
 using DeskFlow.Application.Usuarios;
 using DeskFlow.Domain.Common;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.EntityFrameworkCore;
 
 namespace DeskFlow.Api.Erros;
 
@@ -20,6 +21,10 @@ public sealed class GlobalExceptionHandler(
             AcessoNegadoException => (StatusCodes.Status403Forbidden, exception.Message),
             NaoEncontradoException => (StatusCodes.Status404NotFound, exception.Message),
             ConflitoException => (StatusCodes.Status409Conflict, exception.Message),
+            // Só o chamado tem a versão que causa esta exceção (RNF-10). A mensagem dela é do EF Core, em inglês.
+            DbUpdateConcurrencyException => (
+                StatusCodes.Status409Conflict,
+                "Outra pessoa alterou o chamado ao mesmo tempo. Confira como ele está agora e tente novamente."),
             DomainException => (StatusCodes.Status422UnprocessableEntity, exception.Message),
             // O erro é de quem enviou. Sem este caso, ele sairia como defeito do sistema e encheria o log de alarme falso.
             BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } =>

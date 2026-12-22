@@ -25,12 +25,14 @@ exigem e de onde o `UsuarioDoToken` lê quem é a pessoa. O cadastro cria sempre
 Assumir, mudar o status e ver o painel são só do atendente, definido em `Perfil.EhAtendente()`: a policy
 `Politicas.Atendente` confere na rota, e `ExigirAtendente()`, de novo no caso de uso. O cliente só lista, vê e comenta os
 chamados que abriu: no `TicketService`, todo chamado lido sai de `TicketsVisiveis()`, e o de outra pessoa recebe o mesmo 404
-do inexistente. O CORS libera só as origens de `Cors:Origens`: em desenvolvimento, `http://localhost:5173`, e nos outros
-ambientes, nenhuma até alguém configurar.
+do inexistente. Se outra pessoa altera o chamado entre a leitura e a gravação de quem o assume ou muda o status, a coluna
+`rowversion` `Versao` faz a segunda mudança receber 409, e comentar não a confere (RNF-10, D82, D83). O CORS
+libera só as origens de `Cors:Origens`: em desenvolvimento, `http://localhost:5173`, e nos outros ambientes, nenhuma até alguém
+configurar.
 
 Os dados ficam no SQL Server 2022, que sobe com `docker compose up -d db` e a senha no `.env`. O `docker compose ps` o mostra como
 `healthy` quando ele já responde a uma consulta (RNF-20, D79). A connection string `Default` e
-a chave do token, `Jwt:Chave`, vêm dos user-secrets, e o esquema, de cinco migrations. Sem a chave, a API não inicia em nenhum
+a chave do token, `Jwt:Chave`, vêm dos user-secrets, e o esquema, de seis migrations. Sem a chave, a API não inicia em nenhum
 ambiente. Ao iniciar em `Development`, ela aplica as migrations e, num banco vazio, cria um usuário de cada perfil, com a senha
 pública `CargaDeDesenvolvimento.SenhaDeExemplo`, e 14 chamados de exemplo: por isso, rodá-la exige o banco no ar. Um banco de
 desenvolvimento criado antes do passo 4.2 precisa ser recriado com `docker compose down -v`. A documentação fica em
@@ -142,10 +144,10 @@ apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo 
 Requisitos na versão 1.6 e cento e uma decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 10, Melhorias, foi dividida em dez passos, e nenhum foi feito ainda. Depois dela vem a
+A Entrega 10, Melhorias, foi dividida em dez passos, e o 10.1 está pronto. Depois dela vem a
 Entrega 11, Visual, já dividida em onze (D97).
 
-**Próximo passo:** 10.1, recusar a mudança simultânea no chamado.
+**Próximo passo:** 10.2, tratar o 409 na tela do chamado.
 
 ## Entregas
 
@@ -1469,7 +1471,7 @@ Um commit por passo. Os passos do back só terminam com `dotnet build` sem aviso
 
 | # | Passo | Status |
 |---|---|---|
-| 10.1 | Recusar a mudança simultânea no chamado | `PENDENTE` |
+| 10.1 | Recusar a mudança simultânea no chamado | `PRONTO` |
 | 10.2 | Tratar o 409 na tela do chamado | `PENDENTE` |
 | 10.3 | Alterar o perfil no domínio | `PENDENTE` |
 | 10.4 | Listar os usuários na API | `PENDENTE` |

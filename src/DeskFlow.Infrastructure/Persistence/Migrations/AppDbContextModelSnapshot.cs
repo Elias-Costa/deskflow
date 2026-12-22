@@ -101,6 +101,11 @@ namespace DeskFlow.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(120)")
                         .UseCollation("Latin1_General_100_CI_AS");
 
+                    b.Property<byte[]>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Modulo");

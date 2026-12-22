@@ -21,6 +21,10 @@ public sealed class TicketConfiguration : IEntityTypeConfiguration<Ticket>
         builder.Property(ticket => ticket.Status).HasConversion<string>().HasMaxLength(30);
         builder.Property(ticket => ticket.Modulo).HasConversion<string>().HasMaxLength(30);
 
+        // O SQL Server troca este valor a cada mudança na linha. O EF Core só grava se ele ainda for o que foi lido, e por isso
+        // quem chega depois de outra pessoa é recusado (RNF-10). Só existe aqui porque nenhuma regra do chamado o usa.
+        builder.Property<byte[]>("Versao").IsRowVersion();
+
         // Um por filtro da lista (RNF-11). O da prioridade inclui o prazo, na ordem da lista: quem filtra por prioridade já
         // recebe os chamados ordenados, e o banco não precisa ordená-los de novo (RF-04). Ele não serve ao filtro de atrasados,
         // que procura pelo prazo em qualquer prioridade: por isso o prazo tem também o seu.
