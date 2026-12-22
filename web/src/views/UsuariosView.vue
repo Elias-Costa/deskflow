@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import PerfilDoUsuario from '@/components/PerfilDoUsuario.vue'
 import { useUsuarios } from '@/composables/useUsuarios'
+import { useSessaoStore } from '@/stores/sessao'
 import { textoDoPerfil } from '@/textos/usuario'
 
-const { usuarios, carregando, mensagem } = useUsuarios()
+const sessao = useSessaoStore()
+const { usuarios, carregando, mensagem, trocarPerfil } = useUsuarios()
 </script>
 
 <template>
@@ -26,7 +29,11 @@ const { usuarios, carregando, mensagem } = useUsuarios()
         <tr v-for="usuario in usuarios" :key="usuario.id">
           <td data-nome="Nome" class="texto-livre">{{ usuario.nome }}</td>
           <td data-nome="E-mail" class="texto-livre">{{ usuario.email }}</td>
-          <td data-nome="Perfil">{{ textoDoPerfil[usuario.perfil] }}</td>
+          <td data-nome="Perfil">
+            <!-- Ninguém altera o próprio perfil (RN-09). Compara o Id porque duas pessoas podem ter o mesmo nome. -->
+            <template v-if="usuario.id === sessao.acesso?.id">{{ textoDoPerfil[usuario.perfil] }}</template>
+            <PerfilDoUsuario v-else :usuario="usuario" @alterado="(perfil) => trocarPerfil(usuario.id, perfil)" />
+          </td>
         </tr>
       </tbody>
     </table>

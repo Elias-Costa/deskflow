@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { lerErroDeFormulario } from '@/api/erros'
 import { listarUsuarios } from '@/api/usuarios'
 import { useSessaoStore } from '@/stores/sessao'
-import type { UsuarioResponse } from '@/types/api'
+import type { Perfil, UsuarioResponse } from '@/types/api'
 
 export function useUsuarios() {
   const router = useRouter()
@@ -64,5 +64,13 @@ export function useUsuarios() {
     { immediate: true },
   )
 
-  return { usuarios, carregando, mensagem }
+  // A API responde sem corpo, e a linha já sabe o perfil que salvou. Por isso não é preciso buscar a lista de novo.
+  function trocarPerfil(id: string, perfil: Perfil) {
+    const usuario = usuarios.value.find((pessoa) => pessoa.id === id)
+    if (usuario) {
+      usuario.perfil = perfil
+    }
+  }
+
+  return { usuarios, carregando, mensagem, trocarPerfil }
 }

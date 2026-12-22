@@ -5,7 +5,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { RouterView } from 'vue-router'
 
 import { listarTickets } from '@/api/tickets'
-import { listarUsuarios } from '@/api/usuarios'
+import { alterarPerfilDoUsuario, listarUsuarios } from '@/api/usuarios'
 import router from '@/router'
 import { useSessaoStore } from '@/stores/sessao'
 import type { AcessoResponse, UsuarioResponse } from '@/types/api'
@@ -61,8 +61,20 @@ function segurarProximaResposta() {
   return (lista: UsuarioResponse[]) => responder(lista)
 }
 
+// O texto de um seletor junta todas as opções. O que a pessoa lê nele é só a escolhida.
 function lerLinhas(tela: VueWrapper): string[][] {
-  return tela.findAll('tbody tr').map((linha) => linha.findAll('td').map((dado) => dado.text()))
+  return tela.findAll('tbody tr').map((linha) =>
+    linha.findAll('td').map((dado) => {
+      const seletor = dado.find('select')
+
+      return seletor.exists() ? seletor.element.selectedOptions[0]!.text : dado.text()
+    }),
+  )
+}
+
+// A tabela segue a ordem da API: Ana, Bruno e Carla.
+function linhaDe(tela: VueWrapper, posicao: number) {
+  return tela.findAll('tbody tr')[posicao]!
 }
 
 describe('tela de usuários', () => {
@@ -75,6 +87,7 @@ describe('tela de usuários', () => {
     await router.push('/login')
     useSessaoStore().entrar(carla)
     vi.mocked(listarUsuarios).mockReset()
+    vi.mocked(alterarPerfilDoUsuario).mockReset()
     // Quem deixa de poder ver os usuários vai aos chamados, e a tela deles busca a lista ao abrir.
     vi.mocked(listarTickets).mockResolvedValue({ itens: [], total: 0, pagina: 1, tamanhoPagina: 20, totalPaginas: 0 })
   })
@@ -104,6 +117,43 @@ describe('tela de usuários', () => {
       ['Bruno Lima', 'bruno@empresa.com', 'Cliente'],
       ['Carla Mendes', 'carla@empresa.com', 'Admin'],
     ])
+  })
+
+  it('deixa alterar o perfil dos outros, e o de quem entrou é só texto', async () => {
+    vi.mocked(listarUsuarios).mockResolvedValue(usuarios)
+
+    const tela = await abrirTela()
+
+    expect(tela.findAll('select').map((seletor) => seletor.attributes('aria-label'))).toEqual([
+      'Perfil de Ana Souza',
+      'Perfil de Bruno Lima',
+    ])
+    expect(linhaDe(tela, 2).find('button').exists()).toBe(false)
+  })
+
+  it('altera só o perfil da linha salva, sem buscar a lista de novo', async () => {
+    // Uma cópia, porque a tela muda o perfil na lista que recebeu.
+    vi.mocked(listarUsuarios).mockResolvedValue(structuredClone(usuarios))
+    vi.mocked(alterarPerfilDoUsuario)
+      .mockResolvedValueOnce()
+      .mockRejectedValueOnce({ isAxiosError: true })
+    const tela = await abrirTela()
+    const linhaDoBruno = linhaDe(tela, 1)
+
+    await linhaDoBruno.get('select').setValue('Agente')
+    await linhaDoBruno.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(vi.mocked(alterarPerfilDoUsuario).mock.calls).toEqual([[usuarios[1]!.id, { perfil: 'Agente' }]])
+    expect(lerLinhas(tela).map((linha) => linha[2])).toEqual(['Agente', 'Agente', 'Admin'])
+    expect(listarUsuarios).toHaveBeenCalledOnce()
+
+    // A recusa seguinte volta ao último perfil gravado, e não ao que veio na lista.
+    await linhaDoBruno.get('select').setValue('Admin')
+    await linhaDoBruno.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(lerLinhas(tela).map((linha) => linha[2])).toEqual(['Agente', 'Agente', 'Admin'])
   })
 
   it('mostra a mensagem da API, e nenhuma pessoa, quando ela recusa', async () => {

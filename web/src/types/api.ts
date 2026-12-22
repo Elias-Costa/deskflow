@@ -116,6 +116,10 @@ export interface UsuarioResponse {
   perfil: Perfil
 }
 
+export interface AlterarPerfilRequest {
+  perfil: Perfil
+}
+
 export interface ProblemDetails {
   // Falta no 400 de validação, que explica o erro campo a campo em errors.
   detail?: string

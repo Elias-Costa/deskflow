@@ -75,8 +75,8 @@ campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem separa 
 
 O estilo é CSS próprio (D66). O `assets/main.css` tem as cores e os espaços em variáveis e o estilo que se repete: título,
 rótulo, campo, botão, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos. O que é só do
-cabeçalho, do selo, da lista, da busca, dos filtros, da paginação, do detalhe, das ações, do comentário, da tela de abrir
-chamado, do painel ou da de usuários fica no `<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
+cabeçalho, do selo, da lista, da busca, dos filtros, da paginação, do detalhe, das ações, do comentário, do perfil, da tela de
+abrir chamado, do painel ou da de usuários fica no `<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
 
 A lista mostra número, título, status, prioridade, responsável e prazo de cada chamado, na ordem da API, e o atendente vê também
 o solicitante (RF-04). O título é o link para o detalhe, e acima da busca fica o link para abrir chamado. Quem busca os dados é o
@@ -132,7 +132,12 @@ no lugar. Quem busca os números é o `composables/usePainel.ts`, uma vez, ao ab
 Os usuários, na `UsuariosView`, aparecem com nome, e-mail e perfil, na ordem da API (RF-11), numa tabela que vira blocos até 40rem de
 largura. Quem busca a lista é o `composables/useUsuarios.ts`, de novo quando a sessão passa a ser de outro Admin. Se quem entrou em
 outra aba não é Admin, mesmo sendo a mesma pessoa com o perfil novo, a lista sai da tela e ela vai a `/tickets` (D92). A resposta
-pedida pela pessoa anterior é descartada. A tela ainda não altera o perfil.
+pedida pela pessoa anterior é descartada.
+
+Alterar o perfil fica em cada linha, no `PerfilDoUsuario`, em `components/`, com um seletor e o botão Salvar (D87). A linha de quem
+entrou mostra só o texto (RN-09). O componente chama a API e, depois do 204, avisa a tela, e o `trocarPerfil`, do `useUsuarios`,
+põe o perfil novo na lista, sem buscá-la de novo. A linha diz que ele vale no próximo login da pessoa. No erro, mostra a mensagem, e o
+seletor volta ao perfil gravado. Até a resposta, o seletor e o botão da linha ficam desabilitados.
 
 Os textos de status, prioridade e módulo ficam em
 `textos/chamado.ts`, os de perfil, em `textos/usuario.ts`, e o `type-check` acusa o valor que ficar sem texto. O `formatarData`, em `textos/data.ts`, mostra a data da
@@ -156,10 +161,10 @@ apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo 
 Requisitos na versão 1.7 e cento e duas decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 10, Melhorias, foi dividida em dez passos, e do 10.1 ao 10.6 estão prontos. Depois dela vem a
+A Entrega 10, Melhorias, foi dividida em dez passos, e do 10.1 ao 10.7 estão prontos. Depois dela vem a
 Entrega 11, Visual, já dividida em onze (D97).
 
-**Próximo passo:** 10.7, alterar o perfil na tela.
+**Próximo passo:** 10.8, recarregar o detalhe quando a pessoa muda.
 
 ## Entregas
 
@@ -1489,7 +1494,7 @@ Um commit por passo. Os passos do back só terminam com `dotnet build` sem aviso
 | 10.4 | Listar os usuários na API | `PRONTO` |
 | 10.5 | Alterar o perfil na API | `PRONTO` |
 | 10.6 | Ver os usuários na tela | `PRONTO` |
-| 10.7 | Alterar o perfil na tela | `PENDENTE` |
+| 10.7 | Alterar o perfil na tela | `PRONTO` |
 | 10.8 | Recarregar o detalhe quando a pessoa muda | `PENDENTE` |
 | 10.9 | Atualizar o painel quando a pessoa muda | `PENDENTE` |
 | 10.10 | Fechar a entrega | `PENDENTE` |
