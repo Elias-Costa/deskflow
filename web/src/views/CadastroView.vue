@@ -48,7 +48,7 @@ async function enviar() {
 <template>
   <main class="tela-de-acesso">
     <!-- Não é título: o h1 é o da tela. Quem já entrou também pode abrir esta tela, e aí o nome já está no cabeçalho. -->
-    <p v-if="!sessao.estaAutenticado" class="nome-do-sistema">DeskFlow</p>
+    <p v-if="!sessao.estaAutenticado" class="marca nome-do-sistema">DeskFlow</p>
 
     <div class="bloco">
       <h1 tabindex="-1">Cadastrar-se</h1>

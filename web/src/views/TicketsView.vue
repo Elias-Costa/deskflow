@@ -57,12 +57,16 @@ async function limpar() {
       <RouterLink to="/tickets/novo" class="botao principal">Abrir chamado</RouterLink>
     </div>
 
-    <BuscaDaLista ref="busca" :filtros="filtros" :erros="errosPorCampo.busca" @mudar="filtrar" />
-    <FiltrosDaLista :filtros="filtros" :tem-filtro-ativo="temFiltroAtivo" @mudar="filtrar" @limpar="limpar" />
+    <div class="consulta">
+      <BuscaDaLista ref="busca" :filtros="filtros" :erros="errosPorCampo.busca" @mudar="filtrar" />
+      <FiltrosDaLista :filtros="filtros" :tem-filtro-ativo="temFiltroAtivo" @mudar="filtrar" @limpar="limpar" />
+    </div>
 
-    <!-- Fica na tela mesmo sem texto: o leitor de tela só avisa a mudança num elemento que já estava lá. -->
-    <p role="status">{{ aviso }}</p>
-    <button v-if="listaVazia && temFiltroAtivo" type="button" @click="limpar">Limpar filtros</button>
+    <div class="aviso">
+      <!-- Fica na tela mesmo sem texto: o leitor de tela só avisa a mudança num elemento que já estava lá. -->
+      <p role="status">{{ aviso }}</p>
+      <button v-if="listaVazia && temFiltroAtivo" type="button" @click="limpar">Limpar filtros</button>
+    </div>
     <p v-if="mensagem" role="alert">{{ mensagem }}</p>
 
     <table v-if="temResposta && !listaVazia">
@@ -80,8 +84,8 @@ async function limpar() {
       <tbody>
         <!-- O data-nome repete o nome da coluna porque, em tela estreita, o cabeçalho some e o CSS mostra o nome em cada dado. -->
         <tr v-for="ticket in tickets" :key="ticket.id">
-          <td data-nome="Número">{{ ticket.id }}</td>
-          <td data-nome="Título" class="texto-livre">
+          <td data-nome="Número" class="numero secundario">{{ ticket.id }}</td>
+          <td data-nome="Título" class="titulo texto-livre">
             <RouterLink :to="`/tickets/${ticket.id}`">{{ ticket.titulo }}</RouterLink>
           </td>
           <td data-nome="Status"><SeloDeStatus :status="ticket.status" :atrasado="ticket.atrasado" /></td>
@@ -111,15 +115,30 @@ async function limpar() {
   justify-content: space-between;
   align-items: center;
   gap: var(--espaco-pequeno) var(--espaco-medio);
-  margin-bottom: var(--espaco-medio);
+  margin-bottom: var(--espaco-largo);
 }
 
 .topo h1 {
   margin: 0;
 }
 
+.consulta {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: var(--espaco-largo);
+}
+
+.aviso {
+  color: var(--cor-texto-secundario);
+  text-align: center;
+}
+
+.aviso p {
+  margin: var(--espaco-grande) 0 var(--espaco-medio);
+}
+
 /* Sem texto, a margem abriria um vão entre os filtros e a tabela. */
-[role='status']:empty {
+.aviso p:empty {
   margin: 0;
 }
 
@@ -127,8 +146,44 @@ async function limpar() {
   color: var(--cor-texto-secundario);
 }
 
+/* Com todos os algarismos da mesma largura, os números e as datas de cada linha ficam alinhados com os da linha de cima. */
+.numero,
+.prazo {
+  font-variant-numeric: tabular-nums;
+}
+
 /* A data e a hora em duas linhas dobrariam a altura de todas as linhas da tabela. */
 .prazo {
   white-space: nowrap;
+}
+
+/* O link ocupa a célula inteira, para que o clique não precise acertar as letras. */
+.titulo a {
+  display: block;
+  margin: -0.625rem -0.75rem;
+  padding: 0.625rem 0.75rem;
+  color: var(--cor-texto);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Para dentro, porque o contorno cairia sobre as linhas da tabela. */
+.titulo a:focus-visible {
+  outline-offset: -2px;
+}
+
+tr:hover .titulo a {
+  color: var(--cor-principal);
+}
+
+.titulo a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 60rem) {
+  .titulo a {
+    margin: 0;
+    padding: 0;
+  }
 }
 </style>

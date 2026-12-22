@@ -23,6 +23,8 @@ nav {
   justify-content: center;
   align-items: center;
   gap: var(--espaco-medio);
-  margin-top: var(--espaco-medio);
+  margin-top: var(--espaco-largo);
+  color: var(--cor-texto-secundario);
+  font-size: var(--texto-pequeno);
 }
 </style>

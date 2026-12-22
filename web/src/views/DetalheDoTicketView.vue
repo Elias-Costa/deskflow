@@ -79,7 +79,7 @@ watch(
       <!-- A ordem aqui é a da tela estreita, que o teclado e o leitor de tela também seguem: o status e as ações vêm antes da
            conversa, que pode ser longa. Na tela larga, só o CSS muda o lugar de cada parte. -->
       <div class="colunas">
-        <div class="situacao">
+        <div class="situacao bloco">
           <!-- O nome do grupo é o próprio status, para que o leitor de tela o leia ao receber o foco. -->
           <div
             ref="statusAtual"
@@ -144,11 +144,11 @@ watch(
 
         <div class="conversa">
           <h2>Descrição</h2>
-          <p class="descricao">{{ ticket.descricao }}</p>
+          <p class="descricao bloco">{{ ticket.descricao }}</p>
 
           <h2>Comentários</h2>
-          <p v-if="ticket.comentarios.length === 0">Nenhum comentário ainda.</p>
-          <ol v-else>
+          <p v-if="ticket.comentarios.length === 0" class="sem-comentarios">Nenhum comentário ainda.</p>
+          <ol v-else class="bloco">
             <!-- O comentário não tem Id na resposta. A posição serve de chave porque nenhum é editado, apagado nem muda de lugar
                  (RN-06). -->
             <li v-for="(comentario, posicao) in ticket.comentarios" :key="posicao">
@@ -181,10 +181,25 @@ main {
   overflow-wrap: anywhere;
 }
 
-/* Como bloco, o link tem a altura da linha, de 24 px, e não só a das letras. */
+/* Como bloco, o link tem a altura da linha, e não só a das letras. */
 .voltar {
   display: inline-block;
-  margin-bottom: var(--espaco-pequeno);
+  margin-bottom: 0.75rem;
+  padding: var(--espaco-minimo) 0;
+  color: var(--cor-texto-secundario);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.voltar:hover {
+  color: var(--cor-principal);
+}
+
+/* O texto vazio depois da barra esconde a seta do leitor de tela. */
+.voltar::before {
+  margin-right: 0.375rem;
+  content: '←' / '';
 }
 
 /* O minmax com 0 impede que o conteúdo alargue a coluna. */
@@ -196,7 +211,7 @@ main {
 
 @media (min-width: 56rem) {
   .colunas {
-    grid-template-columns: minmax(0, 1fr) 20rem;
+    grid-template-columns: minmax(0, 1fr) 21rem;
     align-items: start;
   }
 
@@ -211,16 +226,25 @@ main {
   }
 }
 
-.status-atual + [role='alert'],
-.acoes + dl,
-.status-atual + dl {
-  margin-top: var(--espaco-medio);
+/* O gap separa as partes sem depender de quais aparecem: o erro e as ações nem sempre estão na tela. */
+.situacao {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.situacao [role='alert'] {
+  margin: 0;
+}
+
+.situacao > dl {
+  padding-top: var(--espaco-medio);
+  border-top: 1px solid var(--cor-borda);
 }
 
 h2 {
-  margin: var(--espaco-grande) 0 var(--espaco-pequeno);
+  margin: var(--espaco-grande) 0 0.75rem;
   font-size: var(--texto-secao);
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 /* A distância até o que vem antes já é a das colunas. */
@@ -228,25 +252,27 @@ h2:first-child {
   margin-top: 0;
 }
 
-dl,
-.descricao,
-li {
+dl {
   margin: 0;
-  padding: var(--espaco-medio);
-  border: 1px solid var(--cor-borda);
-  border-radius: var(--raio);
-  background: var(--cor-superficie);
+  font-size: var(--texto-pequeno);
 }
 
 dl > div {
   display: grid;
-  grid-template-columns: 7rem 1fr;
+  grid-template-columns: 6.5rem 1fr;
   gap: var(--espaco-pequeno);
-  padding: calc(var(--espaco-pequeno) / 2) 0;
+  padding: 0.3125rem 0;
 }
 
 dt {
-  font-weight: 600;
+  color: var(--cor-texto-secundario);
+}
+
+/* O nome fica em cima para que o status e o atraso caibam na mesma linha. */
+.status-atual dl > div {
+  grid-template-columns: 1fr;
+  gap: var(--espaco-minimo);
+  padding: 0;
 }
 
 dd {
@@ -259,29 +285,45 @@ dd {
   white-space: pre-wrap;
 }
 
+.descricao,
+.texto,
+.sem-comentarios {
+  margin: 0;
+}
+
+.sem-comentarios {
+  color: var(--cor-texto-secundario);
+}
+
+/* O respiro de cima e de baixo é o de cada comentário, para que a linha entre dois fique no meio deles. */
 ol {
   margin: 0;
-  padding: 0;
+  padding-block: 0;
   list-style: none;
 }
 
+li {
+  padding: 1.25rem 0;
+}
+
 li + li {
-  margin-top: var(--espaco-pequeno);
+  border-top: 1px solid var(--cor-borda);
 }
 
 .autoria {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  column-gap: var(--espaco-medio);
-  margin: 0 0 var(--espaco-pequeno);
+  align-items: baseline;
+  column-gap: var(--espaco-pequeno);
+  margin: 0 0 var(--espaco-minimo);
 }
 
 .autor {
   font-weight: 600;
 }
 
-.texto {
-  margin: 0;
+.data {
+  color: var(--cor-texto-secundario);
+  font-size: var(--texto-pequeno);
 }
 </style>

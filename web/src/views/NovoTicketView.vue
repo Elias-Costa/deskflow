@@ -56,7 +56,7 @@ async function enviar() {
   <main>
     <h1 tabindex="-1">Abrir chamado</h1>
 
-    <form ref="formulario" @submit.prevent="enviar">
+    <form ref="formulario" class="bloco" @submit.prevent="enviar">
       <p v-if="mensagem" role="alert">{{ mensagem }}</p>
 
       <CampoDoFormulario id="titulo" v-slot="{ atributos }" rotulo="Título" dica="De 5 a 120 caracteres." :erros="errosPorCampo.titulo">
@@ -91,8 +91,8 @@ async function enviar() {
 
 <style scoped>
 /* A descrição pede mais largura que um formulário curto, mas uma linha da largura da tela toda seria difícil de ler. */
-form {
-  max-width: 40rem;
+main {
+  max-width: 46rem;
 }
 
 .lado-a-lado {

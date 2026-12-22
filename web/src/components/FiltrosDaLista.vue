@@ -68,7 +68,7 @@ const somenteAtrasados = computed<boolean>({
       <label for="somenteAtrasados">Somente atrasados</label>
     </div>
 
-    <button v-if="temFiltroAtivo" type="button" class="limpar" @click="emit('limpar')">Limpar filtros</button>
+    <button v-if="temFiltroAtivo" type="button" class="limpar sem-borda" @click="emit('limpar')">Limpar filtros</button>
   </div>
 </template>
 
@@ -77,24 +77,32 @@ const somenteAtrasados = computed<boolean>({
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  column-gap: var(--espaco-medio);
+  gap: 0.75rem var(--espaco-medio);
 }
 
-/* Os três dividem a linha por igual e, quando não cabem com esta largura, passam para a de baixo. */
+/* Os três dividem a linha e, quando não cabem com esta largura, passam para a de baixo. O limite evita um seletor comprido demais
+   para o que está escrito nele. */
 .campo {
   flex: 1 1 11rem;
+  max-width: 15rem;
 }
 
-/* O respiro de cima e de baixo alinha a marcação com o texto dos campos ao lado, que têm o rótulo em cima. */
+/* A altura é a do campo ao lado, que tem o rótulo em cima: assim a marcação fica no meio dele. */
 .marcacao {
   display: flex;
   align-items: center;
   gap: var(--espaco-pequeno);
-  margin-bottom: var(--espaco-pequeno);
-  padding: calc(var(--espaco-pequeno) / 2) 0;
+  min-height: var(--altura-do-controle);
 }
 
 .limpar {
-  margin-bottom: var(--espaco-pequeno);
+  margin-left: auto;
+}
+
+/* Na tela estreita, os três ficam um embaixo do outro, e o limite deixaria um vão à direita. */
+@media (max-width: 30rem) {
+  .campo {
+    max-width: none;
+  }
 }
 </style>

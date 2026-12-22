@@ -98,11 +98,14 @@ function pedirMudanca(novoStatus: StatusTicket) {
 </template>
 
 <style scoped>
-/* Sem o wrap, três ações lado a lado alargariam a tela estreita. */
+/* Os botões dividem a linha por igual. Sem o wrap, três ações lado a lado alargariam a tela estreita. */
 .acoes {
   display: flex;
   flex-wrap: wrap;
   gap: var(--espaco-pequeno);
-  margin-top: var(--espaco-medio);
+}
+
+.acoes > button {
+  flex: 1 1 auto;
 }
 </style>

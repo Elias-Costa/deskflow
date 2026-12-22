@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 
+import SeloDeStatus from '@/components/SeloDeStatus.vue'
 import { usePainel } from '@/composables/usePainel'
 import { textoDoStatus } from '@/textos/chamado'
 
@@ -16,7 +17,7 @@ const { painel, carregando, mensagem } = usePainel()
 
     <dl v-else-if="painel">
       <div v-for="item in painel.porStatus" :key="item.status">
-        <dt>{{ textoDoStatus[item.status] }}</dt>
+        <dt><SeloDeStatus :status="item.status" :atrasado="false" /></dt>
         <dd>
           <!-- O número sozinho não diz aonde o link leva a quem usa leitor de tela. -->
           <RouterLink
@@ -26,7 +27,7 @@ const { painel, carregando, mensagem } = usePainel()
           >
         </dd>
       </div>
-      <div class="atrasados">
+      <div class="atrasados" :class="{ 'com-atraso': painel.atrasados > 0 }">
         <dt>Atrasados</dt>
         <dd>
           <RouterLink
@@ -41,12 +42,19 @@ const { painel, carregando, mensagem } = usePainel()
 </template>
 
 <style scoped>
-/* Cada linha recebe quantos blocos couberem: cinco na tela larga e dois em 375 px. */
+/* Cada linha recebe quantos blocos couberem, e em 375 px são dois. */
 dl {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   gap: var(--espaco-medio);
   margin: 0;
+}
+
+/* Os cinco status ficam numa linha só. Pela regra de cima, haveria lugar para um sexto bloco, que ficaria vazio. */
+@media (min-width: 56rem) {
+  dl {
+    grid-template-columns: repeat(5, 1fr);
+  }
 }
 
 /* O space-between deixa os números de uma linha na mesma altura, mesmo quando só um dos nomes ocupa duas linhas. */
@@ -55,14 +63,16 @@ dl > div {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: var(--espaco-medio);
+  gap: var(--espaco-medio);
+  padding: 1.25rem;
   border: 1px solid var(--cor-borda);
-  border-radius: var(--raio);
+  border-radius: var(--raio-do-bloco);
   background: var(--cor-superficie);
+  transition: border-color 120ms;
 }
 
 dl > div:hover {
-  background: var(--cor-sob-o-mouse);
+  border-color: var(--cor-principal);
 }
 
 /* Numa linha só dele, porque não é um sexto status: o chamado atrasado já está contado em um dos cinco. */
@@ -76,16 +86,57 @@ dt {
   font-weight: 600;
 }
 
-dd {
-  margin: 0;
-  font-size: 1.75rem;
-  line-height: 1.2;
+/* Na lista, o nome do status não quebra. Aqui, o bloco de 375 px é mais estreito que o nome mais comprido. */
+dt :deep(.status) {
+  align-items: baseline;
+  white-space: normal;
 }
 
-/* Estende o clique ao bloco inteiro: um número de um algarismo é mais estreito que os 24 px do alvo mínimo (RNF-26). */
+dd {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+dd a {
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.com-atraso dt,
+.com-atraso dd a {
+  color: var(--cor-atraso);
+}
+
+/* Estende o clique ao bloco inteiro: um número de um algarismo é mais estreito que os 24 px do alvo mínimo (RNF-26). A seta mostra
+   que o bloco leva a outra tela, e o texto vazio depois da barra a esconde do leitor de tela, que já lê o nome do link. */
 dd a::after {
   position: absolute;
   inset: 0;
-  content: '';
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 1.25rem;
+  border-radius: var(--raio-do-bloco);
+  color: var(--cor-texto-secundario);
+  content: '→' / '';
+  font-size: var(--texto-normal);
+  font-weight: 400;
+}
+
+dl > div:hover a::after {
+  color: var(--cor-principal);
+}
+
+/* O contorno fica no bloco, que é a área que o clique alcança, e não só em volta do número. */
+dd a:focus-visible {
+  outline: none;
+}
+
+dd a:focus-visible::after {
+  outline: 2px solid var(--cor-principal);
+  outline-offset: 2px;
 }
 </style>

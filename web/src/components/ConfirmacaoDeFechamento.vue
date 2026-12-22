@@ -40,21 +40,27 @@ function confirmar() {
 <style scoped>
 dialog {
   width: min(26rem, calc(100% - 2 * var(--espaco-medio)));
-  padding: var(--espaco-medio);
-  border: 1px solid var(--cor-borda);
-  border-radius: var(--raio);
+  padding: var(--espaco-largo);
+  border: none;
+  border-radius: var(--raio-do-bloco);
   background: var(--cor-superficie);
+  box-shadow: 0 1rem 3rem rgb(24 32 43 / 20%);
   color: var(--cor-texto);
+}
+
+dialog::backdrop {
+  background: rgb(24 32 43 / 40%);
 }
 
 h2 {
   margin: 0 0 var(--espaco-pequeno);
   font-size: var(--texto-secao);
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 p {
-  margin: 0 0 var(--espaco-medio);
+  margin: 0 0 var(--espaco-largo);
+  color: var(--cor-texto-secundario);
 }
 
 .botoes {

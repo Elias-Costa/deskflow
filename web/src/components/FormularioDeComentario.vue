@@ -81,11 +81,17 @@ async function enviar() {
 
 <style scoped>
 form {
-  margin-top: var(--espaco-medio);
+  margin-top: var(--espaco-largo);
+}
+
+.campo {
+  margin-bottom: 0.75rem;
 }
 
 [role='status'] {
   margin: var(--espaco-pequeno) 0 0;
+  color: var(--cor-texto-secundario);
+  font-size: var(--texto-pequeno);
 }
 
 [role='status']:empty {

@@ -41,10 +41,8 @@ const { usuarios, carregando, mensagem, trocarPerfil } = useUsuarios()
 </template>
 
 <style scoped>
-/* O seletor é mais alto que o texto. Pela linha de base, o nome e o e-mail ficam na altura do que está escrito nele. */
+/* Só vale nos blocos da tela estreita. Os nomes das colunas são curtos, e o seletor e o botão precisam do espaço. */
 td {
-  vertical-align: baseline;
-  /* Estas duas só valem nos blocos da tela estreita. Os nomes das colunas são curtos, e o seletor e o botão precisam do espaço. */
   grid-template-columns: 4rem 1fr;
   align-items: baseline;
 }

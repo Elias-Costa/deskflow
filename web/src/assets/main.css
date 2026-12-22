@@ -1,35 +1,46 @@
 :root {
-  --cor-texto: #1f2933;
-  --cor-texto-secundario: #52606d;
-  --cor-fundo: #f8f9fb;
+  --cor-texto: #18202b;
+  --cor-texto-secundario: #566171;
+  --cor-fundo: #f7f8fa;
   --cor-superficie: #ffffff;
 
   /* A primeira só separa blocos e pode ser clara. A do campo mostra onde se digita e precisa de contraste de 3 para 1 com o
      fundo (RNF-26). */
-  --cor-borda: #dfe3e8;
-  --cor-borda-do-campo: #7b8794;
+  --cor-borda: #e5e8ed;
+  --cor-borda-do-campo: #828c9a;
 
-  --cor-principal: #1d4ed8;
-  --cor-principal-forte: #1e3a8a;
+  --cor-principal: #2453d4;
+  --cor-principal-forte: #1c43b0;
   --cor-texto-no-principal: #ffffff;
-  --cor-sob-o-mouse: #eef1f5;
+  --cor-sob-o-mouse: #f3f5f8;
   --cor-desabilitado: #eef1f5;
   --cor-erro: #b42318;
-  --cor-erro-fundo: #fdecea;
-  --cor-selo: #e6eaef;
+  --cor-erro-fundo: #fdeeec;
   --cor-atraso: #b42318;
-  --cor-texto-no-atraso: #ffffff;
+  --cor-atraso-fundo: #fdeeec;
+
+  /* Só o ponto ao lado do nome do status. O nome já diz tudo, e a cor apenas ajuda a percorrer a lista com os olhos. */
+  --cor-status-ativo: #2453d4;
+  --cor-status-em-espera: #b7791f;
+  --cor-status-resolvido: #2f855a;
+  --cor-status-encerrado: #828c9a;
 
   --texto-pequeno: 0.875rem;
   --texto-normal: 1rem;
-  --texto-secao: 1.125rem;
-  --texto-titulo: 1.5rem;
+  --texto-secao: 1.0625rem;
+  --texto-titulo: 1.625rem;
 
+  --espaco-minimo: 0.25rem;
   --espaco-pequeno: 0.5rem;
   --espaco-medio: 1rem;
+  --espaco-largo: 1.5rem;
   --espaco-grande: 2rem;
 
-  --raio: 0.375rem;
+  --raio: 0.5rem;
+  --raio-do-bloco: 0.75rem;
+
+  --largura-da-tela: 72rem;
+  --altura-do-controle: 2.5rem;
 }
 
 /* Sem isto, o padding e a borda se somam à largura, e o que ocupa a tela toda passa dela. */
@@ -41,36 +52,55 @@ body {
   margin: 0;
   background: var(--cor-fundo);
   color: var(--cor-texto);
-  font-family: system-ui, sans-serif;
+  /* A primeira é a do Windows 11, que o system-ui ainda não usa. Nos outros sistemas, vale a fonte de cada um. */
+  font-family: 'Segoe UI Variable Text', system-ui, sans-serif;
   font-size: var(--texto-normal);
   line-height: 1.5;
 }
 
 main {
-  max-width: 60rem;
+  max-width: var(--largura-da-tela);
   margin: 0 auto;
-  padding: var(--espaco-grande) var(--espaco-medio);
+  padding: var(--espaco-grande) var(--espaco-medio) calc(2 * var(--espaco-grande));
+}
+
+/* O nome do sistema, no cabeçalho e nas telas de acesso. */
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-pequeno);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.marca::before {
+  width: 1.5rem;
+  height: 1.5rem;
+  background: url('/favicon.svg') center / contain no-repeat;
+  content: '';
+}
+
+/* O bloco branco que separa um conteúdo do fundo da tela. */
+.bloco {
+  padding: var(--espaco-largo);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-do-bloco);
+  background: var(--cor-superficie);
 }
 
 /* Num formulário curto, um campo da largura da tela seria comprido demais para o que se digita nele. O bloco fica centralizado só
    na largura: na altura, ele mudaria de lugar a cada erro que aparece. */
 .tela-de-acesso {
   max-width: 26rem;
+  padding-top: clamp(2rem, 12vh, 7rem);
 }
 
 .tela-de-acesso .nome-do-sistema {
-  margin: 0 0 var(--espaco-medio);
-  font-size: var(--texto-titulo);
-  font-weight: 700;
+  display: flex;
+  justify-content: center;
+  margin: 0 0 var(--espaco-largo);
+  font-size: 1.25rem;
   line-height: 1.2;
-  text-align: center;
-}
-
-.tela-de-acesso .bloco {
-  padding: var(--espaco-grande) var(--espaco-medio);
-  border: 1px solid var(--cor-borda);
-  border-radius: var(--raio);
-  background: var(--cor-superficie);
 }
 
 .tela-de-acesso button {
@@ -78,18 +108,23 @@ main {
 }
 
 .tela-de-acesso .outra-tela {
-  margin: var(--espaco-medio) 0 0;
+  margin: var(--espaco-largo) 0 0;
+  color: var(--cor-texto-secundario);
+  font-size: var(--texto-pequeno);
   text-align: center;
 }
 
 h1 {
-  margin: 0 0 var(--espaco-medio);
+  margin: 0 0 var(--espaco-largo);
   font-size: var(--texto-titulo);
-  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 a {
   color: var(--cor-principal);
+  text-underline-offset: 0.2em;
 }
 
 a:hover {
@@ -103,6 +138,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
+  border-radius: var(--raio);
   outline: 2px solid var(--cor-principal);
   outline-offset: 2px;
 }
@@ -124,16 +160,40 @@ button {
 input,
 select,
 textarea {
-  padding: var(--espaco-pequeno);
+  min-height: var(--altura-do-controle);
+  padding: var(--espaco-minimo) 0.75rem;
   border: 1px solid var(--cor-borda-do-campo);
   border-radius: var(--raio);
   background: var(--cor-superficie);
   color: var(--cor-texto);
   font-size: var(--texto-normal);
+  transition: border-color 120ms;
 }
 
-/* Sem isto, a pessoa poderia arrastar o canto do campo e alargar a tela. */
+input:hover,
+select:hover:not(:disabled),
+textarea:hover {
+  border-color: var(--cor-texto-secundario);
+}
+
+[aria-invalid='true'] {
+  border-color: var(--cor-erro);
+}
+
+/* A seta do navegador fica colada na borda e muda em cada sistema. A cor dela está no próprio desenho, que não lê as variáveis. */
+select {
+  padding-right: 2.25rem;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23566171' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  text-overflow: ellipsis;
+}
+
+/* Sem o resize, a pessoa poderia arrastar o canto do campo e alargar a tela. */
 textarea {
+  padding-block: var(--espaco-pequeno);
   resize: vertical;
 }
 
@@ -141,6 +201,7 @@ textarea {
 input[type='checkbox'] {
   width: 1.5rem;
   height: 1.5rem;
+  min-height: 0;
   margin: 0;
   accent-color: var(--cor-principal);
 }
@@ -149,7 +210,8 @@ input[type='checkbox'] {
    a outra tela: ele continua link, e ainda abre em outra aba. */
 button,
 .botao {
-  padding: var(--espaco-pequeno) var(--espaco-medio);
+  min-height: var(--altura-do-controle);
+  padding: var(--espaco-minimo) var(--espaco-medio);
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio);
   background: var(--cor-superficie);
@@ -157,10 +219,14 @@ button,
   font-size: var(--texto-pequeno);
   font-weight: 600;
   cursor: pointer;
+  transition:
+    background-color 120ms,
+    border-color 120ms;
 }
 
 .botao {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   text-decoration: none;
 }
 
@@ -182,10 +248,17 @@ button:hover:not(:disabled) {
   color: var(--cor-texto-no-principal);
 }
 
+/* Para o que se usa pouco, como sair: sem a borda, ele não disputa atenção com o resto. */
+.sem-borda {
+  border-color: transparent;
+  background: transparent;
+  color: var(--cor-texto-secundario);
+}
+
 button:disabled,
 select:disabled {
   border-color: var(--cor-borda);
-  background: var(--cor-desabilitado);
+  background-color: var(--cor-desabilitado);
   color: var(--cor-texto-secundario);
   cursor: not-allowed;
 }
@@ -198,56 +271,89 @@ select:disabled {
 .campo {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--espaco-pequeno) / 2);
-  margin-bottom: var(--espaco-medio);
+  gap: var(--espaco-minimo);
+  margin-bottom: 1.25rem;
 }
 
-/* A busca e os filtros ficam acima da lista e tiram espaço dela. Só o respiro diminui: a letra continua com 16 px. */
+/* A busca e os filtros ficam acima da lista e tiram espaço dela. */
+.compacto {
+  --altura-do-controle: 2.25rem;
+}
+
 .compacto .campo {
-  margin-bottom: var(--espaco-pequeno);
+  margin-bottom: 0;
 }
 
-.compacto input,
-.compacto select,
-.compacto button {
-  padding-top: calc(var(--espaco-pequeno) / 2);
-  padding-bottom: calc(var(--espaco-pequeno) / 2);
+/* Com o mouse não há a ampliação do iPhone, e a letra pode ter o tamanho da que está na tabela. */
+@media (hover: hover) and (pointer: fine) {
+  .compacto input,
+  .compacto select {
+    font-size: var(--texto-pequeno);
+  }
 }
 
+/* As bordas separadas existem para os cantos arredondados, que o navegador ignora quando elas são unidas. */
 table {
   width: 100%;
-  border-collapse: collapse;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-do-bloco);
+  border-spacing: 0;
   background: var(--cor-superficie);
   font-size: var(--texto-pequeno);
 }
 
+/* Pela linha de base, o texto de uma célula fica na altura do que está escrito num selo ou num campo ao lado. */
 th,
 td {
-  padding: calc(var(--espaco-pequeno) / 2) var(--espaco-pequeno);
-  border-bottom: 1px solid var(--cor-borda);
+  padding: 0.625rem 0.75rem;
   text-align: left;
-  vertical-align: top;
+  vertical-align: baseline;
+}
+
+th:first-child,
+td:first-child {
+  padding-left: var(--espaco-medio);
+}
+
+th:last-child,
+td:last-child {
+  padding-right: var(--espaco-medio);
 }
 
 th {
   color: var(--cor-texto-secundario);
   font-weight: 600;
+  white-space: nowrap;
 }
 
-tbody tr:hover {
+td {
+  border-top: 1px solid var(--cor-borda);
+  transition: background-color 120ms;
+}
+
+/* A cor fica na célula, e não na linha, para que os cantos da última acompanhem os da tabela. */
+tbody tr:hover td {
   background: var(--cor-sob-o-mouse);
+}
+
+tbody tr:last-child td:first-child {
+  border-bottom-left-radius: calc(var(--raio-do-bloco) - 1px);
+}
+
+tbody tr:last-child td:last-child {
+  border-bottom-right-radius: calc(var(--raio-do-bloco) - 1px);
 }
 
 /* O que alguém digitou, como um título, um nome ou um e-mail, pode vir sem nenhum espaço. Sem a quebra, ele alargaria a tela. O
    mínimo impede que a coluna encolha até partir um nome comum no meio. */
 .texto-livre {
-  min-width: 7rem;
+  min-width: 8.25rem;
   overflow-wrap: anywhere;
 }
 
 /* Abaixo desta largura, as sete colunas dos chamados não cabem lado a lado, e cada linha vira um bloco. O nome de cada dado vem do
    data-nome da célula, porque o cabeçalho some. */
-@media (max-width: 56rem) {
+@media (max-width: 60rem) {
   thead {
     display: none;
   }
@@ -259,29 +365,42 @@ tbody tr:hover {
   }
 
   table {
+    border: none;
     background: none;
   }
 
   tr {
-    margin-bottom: var(--espaco-medio);
-    padding: var(--espaco-pequeno);
+    padding: 0.75rem var(--espaco-medio);
     border: 1px solid var(--cor-borda);
-    border-radius: var(--raio);
+    border-radius: var(--raio-do-bloco);
     background: var(--cor-superficie);
+  }
+
+  tr + tr {
+    margin-top: 0.75rem;
   }
 
   td {
     display: grid;
     grid-template-columns: 7rem 1fr;
     gap: var(--espaco-pequeno);
-    padding: calc(var(--espaco-pequeno) / 2) 0;
-    border-bottom: none;
+    border-top: none;
+  }
+
+  /* A primeira e a última têm, na tabela, um respiro próprio, que aqui sairia do alinhamento. */
+  td,
+  td:first-child,
+  td:last-child {
+    padding: var(--espaco-minimo) 0;
+  }
+
+  tbody tr:hover td {
+    background: none;
   }
 
   td::before {
     content: attr(data-nome);
-    color: var(--cor-texto);
-    font-weight: 600;
+    color: var(--cor-texto-secundario);
   }
 }
 
@@ -292,12 +411,14 @@ tbody tr:hover {
 
 .erro {
   color: var(--cor-erro);
+  font-size: var(--texto-pequeno);
 }
 
 [role='alert'] {
   margin: 0 0 var(--espaco-medio);
-  padding: var(--espaco-pequeno) var(--espaco-medio);
+  padding: 0.625rem var(--espaco-medio);
   border-radius: var(--raio);
   background: var(--cor-erro-fundo);
   color: var(--cor-erro);
+  font-size: var(--texto-pequeno);
 }
