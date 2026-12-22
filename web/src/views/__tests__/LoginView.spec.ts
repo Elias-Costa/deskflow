@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import type { VueWrapper } from '@vue/test-utils'
 
 import { entrar } from '@/api/auth'
 import router from '@/router'
@@ -25,8 +26,23 @@ function erroDaApi(status: number, problema: ProblemDetails) {
 
 const erroSemResposta = { isAxiosError: true }
 
+// Fora do documento, o clique no botão não enviaria o formulário, e nenhum campo receberia o foco.
+function montar() {
+  return mount(LoginView, { global: { plugins: [router] }, attachTo: document.body })
+}
+
+// Clica pelo próprio elemento, porque o trigger do Vue Test Utils ignora o botão desabilitado por conta dele.
+async function clicarEmEnviar(tela: VueWrapper) {
+  botao(tela).click()
+  await flushPromises()
+}
+
+function botao(tela: VueWrapper): HTMLButtonElement {
+  return tela.get<HTMLButtonElement>('button[type="submit"]').element
+}
+
 async function enviarLogin() {
-  const tela = mount(LoginView, { global: { plugins: [router] } })
+  const tela = montar()
 
   await tela.get('#email').setValue('ana@empresa.com')
   await tela.get('#senha').setValue('senha-de-teste')
@@ -37,7 +53,10 @@ async function enviarLogin() {
 }
 
 describe('tela de login', () => {
+  enableAutoUnmount(afterEach)
+
   beforeEach(async () => {
+    vi.mocked(entrar).mockReset()
     localStorage.clear()
     setActivePinia(createPinia())
     await router.push('/login')
@@ -136,5 +155,63 @@ describe('tela de login', () => {
 
     expect(tela.find('.erro').exists()).toBe(false)
     expect(tela.get('[role="alert"]').text()).toBe('E-mail ou senha incorretos.')
+  })
+
+  it('diz ao navegador o que é cada campo', () => {
+    const tela = montar()
+
+    expect(tela.findAll('input').map((campo) => campo.attributes('autocomplete'))).toEqual(['username', 'current-password'])
+  })
+
+  it('liga cada erro ao seu campo e leva o foco ao primeiro da tela, não ao primeiro da resposta', async () => {
+    vi.mocked(entrar).mockRejectedValue(
+      erroDaApi(400, {
+        errors: {
+          senha: ['A senha é obrigatória.'],
+          email: ['O e-mail é obrigatório.'],
+        },
+      }),
+    )
+
+    const tela = await enviarLogin()
+
+    for (const campo of ['email', 'senha']) {
+      expect(tela.get(`#${campo}`).attributes('aria-invalid')).toBe('true')
+      expect(tela.get(`#${campo}`).attributes('aria-describedby')).toContain(tela.get(`#${campo} + .erro`).attributes('id'))
+    }
+    expect(document.activeElement?.id).toBe('email')
+  })
+
+  it('pula o campo sem erro ao levar o foco', async () => {
+    vi.mocked(entrar).mockRejectedValue(erroDaApi(400, { errors: { senha: ['A senha é obrigatória.'] } }))
+
+    const tela = await enviarLogin()
+
+    expect(tela.get('#email').attributes('aria-invalid')).toBeUndefined()
+    expect(document.activeElement?.id).toBe('senha')
+  })
+
+  it('faz uma chamada só com dois cliques seguidos, e o botão volta depois do erro', async () => {
+    let recusar = () => {}
+    vi.mocked(entrar).mockReturnValue(
+      new Promise((_resolve, reject) => {
+        recusar = () => reject({ isAxiosError: true })
+      }),
+    )
+    const tela = montar()
+    expect(botao(tela).textContent).toBe('Entrar')
+
+    await clicarEmEnviar(tela)
+    await clicarEmEnviar(tela)
+
+    expect(entrar).toHaveBeenCalledTimes(1)
+    expect(botao(tela).disabled).toBe(true)
+    expect(botao(tela).textContent).toBe('Entrando...')
+
+    recusar()
+    await flushPromises()
+
+    expect(botao(tela).disabled).toBe(false)
+    expect(botao(tela).textContent).toBe('Entrar')
   })
 })

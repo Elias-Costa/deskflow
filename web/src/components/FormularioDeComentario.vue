@@ -3,6 +3,8 @@ import { ref } from 'vue'
 
 import { lerErroDeFormulario } from '@/api/erros'
 import { comentarTicket } from '@/api/tickets'
+import CampoDoFormulario from '@/components/CampoDoFormulario.vue'
+import { useFocoNoErro } from '@/composables/useFocoNoErro'
 import type { ComentarioResponse } from '@/types/api'
 
 const props = defineProps<{
@@ -22,6 +24,8 @@ const texto = ref('')
 const mensagem = ref('')
 const errosPorCampo = ref<Record<string, string[]>>({})
 
+const { formulario, focarPrimeiroErro } = useFocoNoErro()
+
 async function enviar() {
   enviando.value = true
   mensagem.value = ''
@@ -35,6 +39,7 @@ async function enviar() {
     const erroLido = lerErroDeFormulario(erro)
     mensagem.value = erroLido.mensagem
     errosPorCampo.value = erroLido.errosPorCampo
+    await focarPrimeiroErro()
     return
   } finally {
     enviando.value = false
@@ -48,19 +53,17 @@ async function enviar() {
 </script>
 
 <template>
-  <form @submit.prevent="enviar">
+  <form ref="formulario" @submit.prevent="enviar">
     <p v-if="mensagem" role="alert">{{ mensagem }}</p>
 
-    <div class="campo">
-      <label for="comentario">Novo comentário</label>
+    <CampoDoFormulario id="comentario" v-slot="{ atributos }" rotulo="Novo comentário" :erros="errosPorCampo.texto">
       <!-- Só leitura durante o envio: o que fosse digitado até a resposta sumiria quando o sucesso esvaziasse o campo. -->
-      <textarea id="comentario" v-model="texto" rows="4" :readonly="enviando"></textarea>
-      <span v-for="erro in errosPorCampo.texto" :key="erro" class="erro">{{ erro }}</span>
-    </div>
+      <textarea v-bind="atributos" v-model="texto" rows="4" :readonly="enviando"></textarea>
+    </CampoDoFormulario>
 
     <!-- Sem o disabled, dois cliques seguidos repetiriam o comentário, que não pode ser apagado (RN-06). Durante uma ação, a nova
          busca dela trocaria o chamado na tela no meio do envio, e o comentário sumiria ou apareceria duas vezes. -->
-    <button type="submit" :disabled="enviando || acaoEmAndamento">Comentar</button>
+    <button type="submit" :disabled="enviando || acaoEmAndamento">{{ enviando ? 'Comentando...' : 'Comentar' }}</button>
   </form>
 </template>
 

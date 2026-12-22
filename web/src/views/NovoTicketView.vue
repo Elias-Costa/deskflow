@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 
 import { lerErroDeFormulario } from '@/api/erros'
 import { abrirTicket } from '@/api/tickets'
+import CampoDoFormulario from '@/components/CampoDoFormulario.vue'
+import { useFocoNoErro } from '@/composables/useFocoNoErro'
 import { textoDaPrioridade, textoDoModulo } from '@/textos/chamado'
 import type { Modulo, Prioridade, TicketResponse } from '@/types/api'
 
@@ -19,6 +21,8 @@ const prioridade = ref<Prioridade | null>(null)
 const enviando = ref(false)
 const mensagem = ref('')
 const errosPorCampo = ref<Record<string, string[]>>({})
+
+const { formulario, focarPrimeiroErro } = useFocoNoErro()
 
 async function enviar() {
   enviando.value = true
@@ -40,6 +44,7 @@ async function enviar() {
     errosPorCampo.value = erroLido.errosPorCampo
     // Só o erro libera o botão. No sucesso, ele continua desabilitado até a tela trocar, porque o chamado já existe.
     enviando.value = false
+    await focarPrimeiroErro()
     return
   }
 
@@ -51,41 +56,33 @@ async function enviar() {
   <main>
     <h1 tabindex="-1">Abrir chamado</h1>
 
-    <form @submit.prevent="enviar">
+    <form ref="formulario" @submit.prevent="enviar">
       <p v-if="mensagem" role="alert">{{ mensagem }}</p>
 
-      <div class="campo">
-        <label for="titulo">Título</label>
-        <input id="titulo" v-model="titulo" type="text" />
-        <span v-for="erro in errosPorCampo.titulo" :key="erro" class="erro">{{ erro }}</span>
-      </div>
+      <CampoDoFormulario id="titulo" v-slot="{ atributos }" rotulo="Título" dica="De 5 a 120 caracteres." :erros="errosPorCampo.titulo">
+        <input v-bind="atributos" v-model="titulo" type="text" />
+      </CampoDoFormulario>
 
-      <div class="campo">
-        <label for="descricao">Descrição</label>
-        <textarea id="descricao" v-model="descricao" rows="8"></textarea>
-        <span v-for="erro in errosPorCampo.descricao" :key="erro" class="erro">{{ erro }}</span>
-      </div>
+      <CampoDoFormulario id="descricao" v-slot="{ atributos }" rotulo="Descrição" :erros="errosPorCampo.descricao">
+        <textarea v-bind="atributos" v-model="descricao" rows="8"></textarea>
+      </CampoDoFormulario>
 
-      <div class="campo">
-        <label for="modulo">Módulo</label>
-        <select id="modulo" v-model="modulo">
+      <CampoDoFormulario id="modulo" v-slot="{ atributos }" rotulo="Módulo" :erros="errosPorCampo.modulo">
+        <select v-bind="atributos" v-model="modulo">
           <option :value="null">Selecione</option>
           <option v-for="(texto, valor) in textoDoModulo" :key="valor" :value="valor">{{ texto }}</option>
         </select>
-        <span v-for="erro in errosPorCampo.modulo" :key="erro" class="erro">{{ erro }}</span>
-      </div>
+      </CampoDoFormulario>
 
-      <div class="campo">
-        <label for="prioridade">Prioridade</label>
-        <select id="prioridade" v-model="prioridade">
+      <CampoDoFormulario id="prioridade" v-slot="{ atributos }" rotulo="Prioridade" :erros="errosPorCampo.prioridade">
+        <select v-bind="atributos" v-model="prioridade">
           <option :value="null">Selecione</option>
           <option v-for="(texto, valor) in textoDaPrioridade" :key="valor" :value="valor">{{ texto }}</option>
         </select>
-        <span v-for="erro in errosPorCampo.prioridade" :key="erro" class="erro">{{ erro }}</span>
-      </div>
+      </CampoDoFormulario>
 
       <!-- Desabilitado, ele também impede o envio pelo Enter. Sem isso, dois cliques seguidos abririam dois chamados. -->
-      <button type="submit" class="principal" :disabled="enviando">Abrir chamado</button>
+      <button type="submit" class="principal" :disabled="enviando">{{ enviando ? 'Abrindo...' : 'Abrir chamado' }}</button>
     </form>
   </main>
 </template>

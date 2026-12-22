@@ -97,6 +97,9 @@ describe('formulário de comentário', () => {
     ])
     expect(formulario.find('[role="alert"]').exists()).toBe(false)
     expect(campo(formulario).value).toBe(textoLongo)
+    expect(campo(formulario).getAttribute('aria-invalid')).toBe('true')
+    expect(campo(formulario).getAttribute('aria-describedby')).toBe(formulario.get('.erro').attributes('id'))
+    expect(document.activeElement).toBe(campo(formulario))
     expect(formulario.emitted('comentado')).toBeUndefined()
   })
 
@@ -158,6 +161,7 @@ describe('formulário de comentário', () => {
 
     expect(comentarTicket).toHaveBeenCalledTimes(1)
     expect(formulario.get<HTMLButtonElement>('button[type="submit"]').element.disabled).toBe(true)
+    expect(botao(formulario).textContent).toBe('Comentando...')
     expect(campo(formulario).readOnly).toBe(true)
 
     responder(comentario)
@@ -165,6 +169,7 @@ describe('formulário de comentário', () => {
 
     expect(formulario.emitted('comentado')).toHaveLength(1)
     expect(formulario.get<HTMLButtonElement>('button[type="submit"]').element.disabled).toBe(false)
+    expect(botao(formulario).textContent).toBe('Comentar')
     expect(campo(formulario).readOnly).toBe(false)
   })
 
@@ -176,6 +181,7 @@ describe('formulário de comentário', () => {
 
     expect(comentarTicket).not.toHaveBeenCalled()
     expect(botao(formulario).disabled).toBe(true)
+    expect(botao(formulario).textContent).toBe('Comentar')
     expect(campo(formulario).readOnly).toBe(false)
     expect(campo(formulario).value).toBe('O erro voltou.')
 

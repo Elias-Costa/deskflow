@@ -4,6 +4,8 @@ import { RouterLink, useRouter } from 'vue-router'
 
 import { cadastrar } from '@/api/auth'
 import { lerErroDeFormulario } from '@/api/erros'
+import CampoDoFormulario from '@/components/CampoDoFormulario.vue'
+import { useFocoNoErro } from '@/composables/useFocoNoErro'
 import { useSessaoStore } from '@/stores/sessao'
 import type { AcessoResponse } from '@/types/api'
 
@@ -13,10 +15,14 @@ const sessao = useSessaoStore()
 const nome = ref('')
 const email = ref('')
 const senha = ref('')
+const enviando = ref(false)
 const mensagem = ref('')
 const errosPorCampo = ref<Record<string, string[]>>({})
 
+const { formulario, focarPrimeiroErro } = useFocoNoErro()
+
 async function enviar() {
+  enviando.value = true
   mensagem.value = ''
   errosPorCampo.value = {}
 
@@ -28,6 +34,9 @@ async function enviar() {
     const erroLido = lerErroDeFormulario(erro)
     mensagem.value = erroLido.mensagem
     errosPorCampo.value = erroLido.errosPorCampo
+    // Só o erro libera o botão. No sucesso, ele continua desabilitado até a tela trocar, porque a conta já existe.
+    enviando.value = false
+    await focarPrimeiroErro()
     return
   }
 
@@ -41,28 +50,24 @@ async function enviar() {
     <h1 tabindex="-1">Cadastrar-se</h1>
 
     <!-- Sem o novalidate, o navegador barraria o e-mail inválido com uma mensagem dele. Quem confere os dados é a API. -->
-    <form novalidate @submit.prevent="enviar">
+    <form ref="formulario" novalidate @submit.prevent="enviar">
       <p v-if="mensagem" role="alert">{{ mensagem }}</p>
 
-      <div class="campo">
-        <label for="nome">Nome</label>
-        <input id="nome" v-model="nome" type="text" />
-        <span v-for="erro in errosPorCampo.nome" :key="erro" class="erro">{{ erro }}</span>
-      </div>
+      <CampoDoFormulario id="nome" v-slot="{ atributos }" rotulo="Nome" :erros="errosPorCampo.nome">
+        <input v-bind="atributos" v-model="nome" type="text" autocomplete="name" />
+      </CampoDoFormulario>
 
-      <div class="campo">
-        <label for="email">E-mail</label>
-        <input id="email" v-model="email" type="email" />
-        <span v-for="erro in errosPorCampo.email" :key="erro" class="erro">{{ erro }}</span>
-      </div>
+      <CampoDoFormulario id="email" v-slot="{ atributos }" rotulo="E-mail" :erros="errosPorCampo.email">
+        <input v-bind="atributos" v-model="email" type="email" autocomplete="email" />
+      </CampoDoFormulario>
 
-      <div class="campo">
-        <label for="senha">Senha</label>
-        <input id="senha" v-model="senha" type="password" />
-        <span v-for="erro in errosPorCampo.senha" :key="erro" class="erro">{{ erro }}</span>
-      </div>
+      <CampoDoFormulario id="senha" v-slot="{ atributos }" rotulo="Senha" dica="De 8 a 100 caracteres." :erros="errosPorCampo.senha">
+        <input v-bind="atributos" v-model="senha" type="password" autocomplete="new-password" />
+      </CampoDoFormulario>
 
-      <button type="submit" class="principal">Cadastrar</button>
+      <!-- Desabilitado, ele também impede o envio pelo Enter. Sem isso, o segundo de dois cliques seguidos
+           receberia o erro do e-mail que o primeiro acabou de cadastrar. -->
+      <button type="submit" class="principal" :disabled="enviando">{{ enviando ? 'Cadastrando...' : 'Cadastrar' }}</button>
     </form>
 
     <p>Já tem conta? <RouterLink to="/login">Entrar</RouterLink></p>

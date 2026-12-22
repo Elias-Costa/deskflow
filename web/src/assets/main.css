@@ -168,6 +168,11 @@ select:disabled {
   margin-bottom: var(--espaco-medio);
 }
 
+.dica {
+  color: var(--cor-texto-secundario);
+  font-size: var(--texto-pequeno);
+}
+
 .erro {
   color: var(--cor-erro);
 }

@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import type { VueWrapper } from '@vue/test-utils'
 
 import { cadastrar } from '@/api/auth'
 import router from '@/router'
@@ -22,8 +23,23 @@ function erroDaApi(status: number, problema: ProblemDetails) {
   return { isAxiosError: true, response: { status, data: problema } }
 }
 
+// Fora do documento, o clique no botão não enviaria o formulário, e nenhum campo receberia o foco.
+function montar() {
+  return mount(CadastroView, { global: { plugins: [router] }, attachTo: document.body })
+}
+
+// Clica pelo próprio elemento, porque o trigger do Vue Test Utils ignora o botão desabilitado por conta dele.
+async function clicarEmEnviar(tela: VueWrapper) {
+  botao(tela).click()
+  await flushPromises()
+}
+
+function botao(tela: VueWrapper): HTMLButtonElement {
+  return tela.get<HTMLButtonElement>('button[type="submit"]').element
+}
+
 async function enviarCadastro() {
-  const tela = mount(CadastroView, { global: { plugins: [router] } })
+  const tela = montar()
 
   await tela.get('#nome').setValue('Ana Souza')
   await tela.get('#email').setValue('ana@empresa.com')
@@ -35,7 +51,10 @@ async function enviarCadastro() {
 }
 
 describe('tela de cadastro', () => {
+  enableAutoUnmount(afterEach)
+
   beforeEach(async () => {
+    vi.mocked(cadastrar).mockReset()
     localStorage.clear()
     setActivePinia(createPinia())
     await router.push('/cadastro')
@@ -83,5 +102,71 @@ describe('tela de cadastro', () => {
     expect(tela.get('[role="alert"]').text()).toBe('Este e-mail já está cadastrado.')
     expect(useSessaoStore().estaAutenticado).toBe(false)
     expect(router.currentRoute.value.path).toBe('/cadastro')
+  })
+
+  it('diz ao navegador o que é cada campo', () => {
+    const tela = montar()
+
+    expect(tela.findAll('input').map((campo) => campo.attributes('autocomplete'))).toEqual(['name', 'email', 'new-password'])
+  })
+
+  it('mostra o tamanho aceito da senha antes do erro', () => {
+    const tela = montar()
+
+    expect(tela.get('#senha-dica').text()).toBe('De 8 a 100 caracteres.')
+    expect(tela.get('#senha').attributes('aria-describedby')).toBe('senha-dica')
+  })
+
+  it('liga cada erro ao seu campo e leva o foco ao primeiro da tela, não ao primeiro da resposta', async () => {
+    vi.mocked(cadastrar).mockRejectedValue(
+      erroDaApi(400, {
+        errors: {
+          senha: ['A senha deve ter de 8 a 100 caracteres.'],
+          email: ['O e-mail informado não é válido.'],
+          nome: ['O nome é obrigatório.'],
+        },
+      }),
+    )
+
+    const tela = await enviarCadastro()
+
+    for (const campo of ['nome', 'email', 'senha']) {
+      expect(tela.get(`#${campo}`).attributes('aria-invalid')).toBe('true')
+      expect(tela.get(`#${campo}`).attributes('aria-describedby')).toContain(tela.get(`#${campo} + .erro`).attributes('id'))
+    }
+    expect(document.activeElement?.id).toBe('nome')
+  })
+
+  it('pula o campo sem erro ao levar o foco', async () => {
+    vi.mocked(cadastrar).mockRejectedValue(erroDaApi(400, { errors: { senha: ['A senha é obrigatória.'] } }))
+
+    const tela = await enviarCadastro()
+
+    expect(tela.get('#email').attributes('aria-invalid')).toBeUndefined()
+    expect(document.activeElement?.id).toBe('senha')
+  })
+
+  it('faz uma chamada só com dois cliques seguidos, e o botão volta depois do erro', async () => {
+    let recusar = () => {}
+    vi.mocked(cadastrar).mockReturnValue(
+      new Promise((_resolve, reject) => {
+        recusar = () => reject({ isAxiosError: true })
+      }),
+    )
+    const tela = montar()
+    expect(botao(tela).textContent).toBe('Cadastrar')
+
+    await clicarEmEnviar(tela)
+    await clicarEmEnviar(tela)
+
+    expect(cadastrar).toHaveBeenCalledTimes(1)
+    expect(botao(tela).disabled).toBe(true)
+    expect(botao(tela).textContent).toBe('Cadastrando...')
+
+    recusar()
+    await flushPromises()
+
+    expect(botao(tela).disabled).toBe(false)
+    expect(botao(tela).textContent).toBe('Cadastrar')
   })
 })

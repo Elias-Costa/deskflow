@@ -189,6 +189,7 @@ describe('tela de abrir chamado', () => {
     await clicarEmEnviar(tela)
 
     expect(tela.get<HTMLButtonElement>('button[type="submit"]').element.disabled).toBe(true)
+    expect(tela.get('button[type="submit"]').text()).toBe('Abrindo...')
     expect(abrirTicket).toHaveBeenCalledTimes(1)
 
     responder(ticketAberto)
@@ -230,5 +231,34 @@ describe('tela de abrir chamado', () => {
     await clicarEmEnviar(tela)
 
     expect(tela.find('.erro').exists()).toBe(false)
+  })
+
+  it('mostra o tamanho aceito do título antes do erro', async () => {
+    const tela = await abrirTela()
+
+    expect(tela.get('#titulo-dica').text()).toBe('De 5 a 120 caracteres.')
+    expect(tela.get('#titulo').attributes('aria-describedby')).toBe('titulo-dica')
+  })
+
+  it('liga os erros aos campos e leva o foco ao primeiro da tela, não ao primeiro da resposta', async () => {
+    vi.mocked(abrirTicket).mockRejectedValue(
+      erroDaApi(400, {
+        errors: {
+          prioridade: ['A prioridade é obrigatória.'],
+          modulo: ['O módulo é obrigatório.'],
+          descricao: ['A descrição é obrigatória.'],
+        },
+      }),
+    )
+    const tela = await abrirTela()
+
+    await clicarEmEnviar(tela)
+
+    expect(tela.get('#titulo').attributes('aria-invalid')).toBeUndefined()
+    for (const campo of ['descricao', 'modulo', 'prioridade']) {
+      expect(tela.get(`#${campo}`).attributes('aria-invalid')).toBe('true')
+      expect(tela.get(`#${campo}`).attributes('aria-describedby')).toBe(tela.get(`#${campo} ~ .erro`).attributes('id'))
+    }
+    expect(document.activeElement?.id).toBe('descricao')
   })
 })
