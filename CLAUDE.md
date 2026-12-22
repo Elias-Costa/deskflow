@@ -1,10 +1,6 @@
 # DeskFlow
 
-Sistema de chamados (help desk) com prazo por prioridade. API em .NET 10 com SQL Server e front em
-Vue 3.
-
-**Estado atual:** está no [roteiro](docs/roteiro.md). Comece por lá, não por memória de sessão
-anterior.
+Sistema de chamados (help desk) com prazo por prioridade: uma API em .NET e um front em Vue.
 
 ## Quem escreve o código
 
@@ -16,15 +12,13 @@ anterior.
 
 ## Documentação
 
-Leia sob demanda, por trecho. Nada aqui é importado, para não custar contexto em toda sessão.
+Leia sob demanda, por trecho, e cite os requisitos pelo ID (`RN-03`, `RF-07`, `RNF-06`).
 
 | Documento | Leia quando |
 |---|---|
-| [roteiro](docs/roteiro.md) | **Sempre, ao começar**: qual é a entrega atual, o que não faz parte dela e como fechá-la |
+| [roteiro](docs/roteiro.md) | **Sempre, ao começar**, em vez da memória de sessão anterior: o estado atual, a entrega, o que não faz parte dela e como fechá-la |
 | [decisões](docs/decisoes.md) | **Antes de decidir qualquer coisa**: o que já foi decidido, o que é provisório |
 | [requisitos](docs/requisitos.md) | Regra de negócio, rota, tela ou requisito de qualquer entrega |
-
-Cite requisitos pelo ID (`RN-03`, `RF-07`, `RNF-06`).
 
 ## Stack fixada
 
@@ -34,20 +28,29 @@ Testcontainers, Vue 3 com `<script setup>` e TypeScript, Pinia, Vue Router, Axio
 Não proponha: MediatR ou AutoMapper (D10), repositório genérico, banco em memória do EF Core em teste
 de integração, Minimal APIs, microsserviços, fila ou cache.
 
+## Arquitetura
+
+| Onde | O que guarda |
+|---|---|
+| `src/DeskFlow.Domain` | Entidades, objetos de valor, enums, eventos e `DomainException` |
+| `src/DeskFlow.Application` | Casos de uso (`TicketService`), DTOs, interfaces, tratador de evento e as outras exceções |
+| `src/DeskFlow.Infrastructure` | `AppDbContext`, mapeamentos, migrations, Dapper do painel, token e hash da senha |
+| `src/DeskFlow.Api` | Controllers, policies, usuário do token, `GlobalExceptionHandler` e `Program.cs` |
+| `web/src` | Telas em `views/`, peças em `components/`, estado em `composables/`, sessão em `stores/`, HTTP em `api/` |
+
+Testes: domínio em `tests/DeskFlow.UnitTests`, API e banco em `tests/DeskFlow.IntegrationTests`, front em `__tests__/`.
+
 ## Comandos
 
-Valem a partir da entrega que cria cada parte.
-
 - Testes do back: `dotnet test`. Só o domínio: `dotnet test tests/DeskFlow.UnitTests`
-- API: `dotnet run --project src/DeskFlow.Api`, em `http://localhost:5280/scalar/v1`
 - Banco: `docker compose up -d db`
-- Migration: `dotnet ef migrations add <Nome> -p src/DeskFlow.Infrastructure -s src/DeskFlow.Api -o Persistence/Migrations`
+- API, com o banco no ar: `dotnet run --project src/DeskFlow.Api`, em `http://localhost:5280/scalar/v1`
+- Migration, depois de `dotnet tool restore`: `dotnet ef migrations add <Nome> -p src/DeskFlow.Infrastructure -s src/DeskFlow.Api -o Persistence/Migrations`
 - Front, em `web/`: `npm run dev`, `npm run test:unit -- --run`, `npm run type-check`, `npm run build`
 - Hooks: `node --test .claude/hooks/*.test.mjs`
 
-Teste de integração precisa do Docker aberto. Sem ele, a falha é do ambiente, não do código: confira com
-`docker info --format "{{.ServerVersion}}"`. Num pipe, confira o código de saída do `dotnet`, não o do
-último comando.
+Teste de integração precisa do Docker aberto. Sem ele, a falha é do ambiente: `docker info --format "{{.ServerVersion}}"`
+confere. Num pipe, olhe o código de saída do `dotnet`, não o do último comando.
 
 ## Git
 
@@ -71,9 +74,8 @@ O escopo é opcional: `tickets`, `acesso`, `painel`, `usuarios` ou `web`.
 
 ## Modo de plano
 
-**Plan mode é o padrão** para o que toca mais de uma camada (`Domain`, `Application`,
-`Infrastructure`, `Api`, `web`) ou o esquema do banco. O plano diz quais arquivos mudam, em que camada
-e como saber que terminou. Para o que o mantenedor vai escrever, o plano é uma sequência de passos
+**Plan mode é o padrão** para o que toca mais de uma camada ou o esquema do banco. O plano diz quais arquivos
+mudam, em que camada e como saber que terminou. Para o que o mantenedor vai escrever, é uma sequência de passos
 pequenos que ele executa.
 
 ## Regra de ouro
@@ -87,7 +89,8 @@ Registre a resposta, com o porquê. Vale mesmo quando parece óbvio.
 ## Regras inegociáveis
 
 1. **Regra de negócio fica no domínio** (RNF-02). Controller só traduz HTTP.
-2. **As dependências apontam para dentro** (RNF-01): `Domain` não referencia projeto nem pacote.
+2. **As dependências apontam para dentro** (RNF-01): `Api` → `Infrastructure` → `Application` → `Domain`, que não
+   referencia projeto nem pacote.
 3. **O status só muda por método do `Ticket`**, e comentário só nasce por `ticket.Comentar` (RN-03, RN-06).
 4. **Cliente só vê o que é dele** (RN-07). O usuário vem sempre do token, nunca da requisição.
 5. **O relógio é injetado** (RNF-03): nada de `DateTime.Now` nem `DateTime.UtcNow`.
@@ -96,12 +99,9 @@ Registre a resposta, com o porquê. Vale mesmo quando parece óbvio.
 
 O detalhe está em `.claude/rules/`, que carrega sozinho ao mexer nos arquivos de cada regra.
 
-## Linguagem
+## Convenções
 
-Código, colunas e conversa usam os termos da seção 1.2 dos requisitos, em português: chamado (`Ticket`),
-solicitante, responsável, assumir, reabrir, atrasado. Na conversa e nos textos, sem travessão.
-
-## Explícito, não esperto
-
-**Havendo duas formas corretas, escolha a que se defende em uma frase.** Prefira o óbvio verboso ao conciso indireto. Uma abstração se justifica com dois usos
-reais, não com um previsto. Comentário explica o porquê, nunca o quê.
+- **Linguagem:** código, colunas e conversa usam os termos da seção 1.2 dos requisitos, em português: chamado (`Ticket`),
+  solicitante, responsável, assumir, reabrir, atrasado. Na conversa e nos textos, sem travessão.
+- **Explícito, não esperto:** havendo duas formas corretas, escolha a que se defende em uma frase, e o óbvio verboso
+  em vez do conciso indireto. Uma abstração se justifica com dois usos reais. Comentário explica o porquê, nunca o quê.

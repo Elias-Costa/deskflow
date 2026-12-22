@@ -191,7 +191,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 
 - [x] Só atendentes acessam: um cliente recebe 403 na API e não vê o item no menu.
 - [x] Mostra a quantidade de chamados em **cada um** dos cinco status, com zero quando não houver, e o total de atrasados.
-- [ ] Os números saem de uma consulta agregada no banco (RNF-06).
+- [x] Os números saem de uma consulta agregada no banco (RNF-06).
 
 ### RF-10: avisar sobre a resolução · Bônus
 
