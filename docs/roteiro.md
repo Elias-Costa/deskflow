@@ -28,7 +28,8 @@ chamados que abriu: no `TicketService`, todo chamado lido sai de `TicketsVisivei
 do inexistente. O CORS libera só as origens de `Cors:Origens`: em desenvolvimento, `http://localhost:5173`, e nos outros
 ambientes, nenhuma até alguém configurar.
 
-Os dados ficam no SQL Server 2022, que sobe com `docker compose up -d db` e a senha no `.env`. A connection string `Default` e
+Os dados ficam no SQL Server 2022, que sobe com `docker compose up -d db` e a senha no `.env`. O `docker compose ps` o mostra como
+`healthy` quando ele já responde a uma consulta (RNF-20, D79). A connection string `Default` e
 a chave do token, `Jwt:Chave`, vêm dos user-secrets, e o esquema, de cinco migrations. Sem a chave, a API não inicia em nenhum
 ambiente. Ao iniciar em `Development`, ela aplica as migrations e, num banco vazio, cria um usuário de cada perfil, com a senha
 pública `CargaDeDesenvolvimento.SenhaDeExemplo`, e 14 chamados de exemplo: por isso, rodá-la exige o banco no ar. Um banco de
@@ -129,10 +130,10 @@ compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em mo
 
 O painel é consultado com o Dapper, numa consulta agregada só, atrás da `IPainelConsulta` (RF-09, RNF-06). O `CLAUDE.md` resume os
 comandos, a arquitetura e as convenções em 107 linhas, que é o teto dele (RNF-24, D75). A Entrega 9, Publicação, foi dividida
-em seis passos, e o primeiro está pronto. Requisitos na versão 1.5 e oitenta e uma decisões confirmadas em [decisoes.md](decisoes.md).
+em seis passos, e os dois primeiros estão prontos. Requisitos na versão 1.5 e oitenta e uma decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-**Próximo passo:** 9.2, saber quando o banco está pronto.
+**Próximo passo:** 9.3, subir a API no Compose.
 
 ## Entregas
 
@@ -1331,7 +1332,7 @@ do `/health`. Nenhum segredo entra num arquivo versionado nem numa imagem (RNF-1
 | # | Passo | Status |
 |---|---|---|
 | 9.1 | Responder no `/health` | `PRONTO` |
-| 9.2 | Saber quando o banco está pronto | `PENDENTE` |
+| 9.2 | Saber quando o banco está pronto | `PRONTO` |
 | 9.3 | Subir a API no Compose | `PENDENTE` |
 | 9.4 | Subir o front no Compose | `PENDENTE` |
 | 9.5 | Escrever o `README.md` | `PENDENTE` |
