@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using DeskFlow.Application.Painel;
 using DeskFlow.Domain.Tickets;
 using DeskFlow.Domain.Usuarios;
 using DeskFlow.Infrastructure.Persistence;
@@ -99,6 +100,19 @@ public class PainelTests
         await ConsultarAsync(cliente);
 
         Assert.Single(comandos.Textos);
+    }
+
+    // A consulta é pedida ao contêiner, e não criada aqui, para que o teste não dependa do que o construtor dela recebe.
+    // O token já chega cancelado porque cancelar no meio da consulta dependeria de tempo.
+    [Fact]
+    public async Task A_consulta_do_painel_aceita_cancelamento()
+    {
+        await using var api = await ApiDeTeste.CriarAsync();
+        await using var escopo = api.Services.CreateAsyncScope();
+        var consulta = escopo.ServiceProvider.GetRequiredService<IPainelConsulta>();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => consulta.ConsultarAsync(new CancellationToken(canceled: true)));
     }
 
     private static IEnumerable<Ticket> CriarVarios(Usuario pessoa, int quantidade, StatusTicket status) =>
