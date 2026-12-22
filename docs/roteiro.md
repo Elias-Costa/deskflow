@@ -13,7 +13,7 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 22/12/2026:** as Entregas 1 a 7 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
+**Em 22/12/2026:** as Entregas 1 a 8 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
 reabertura e comentários), o usuário com perfil e o e-mail como objeto de valor. A API cadastra, entra, abre, lista, detalha,
 assume, muda o status, comenta e mostra o painel, nas rotas da seção 4 dos requisitos. A lista tem filtros por status,
 prioridade, módulo e atraso, busca no título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em
@@ -126,12 +126,11 @@ recusa esse token com 401, o interceptor de resposta apaga a sessão, leva ao lo
 chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. No GitHub Actions, o job `front` testa e
 compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em modo estrito.
 
-O painel é consultado com o Dapper, numa consulta agregada só (RF-09, RNF-06). A Entrega 8, Dapper e documentação, foi dividida
-em quatro passos, e os três primeiros estão prontos. O 8.4 já teve as conferências do código e do painel feitas e espera o CI
-verde e a revisão final. Requisitos na versão 1.5 e setenta e cinco decisões confirmadas em
-[decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+O painel é consultado com o Dapper, numa consulta agregada só, atrás da `IPainelConsulta` (RF-09, RNF-06). O `CLAUDE.md` resume os
+comandos, a arquitetura e as convenções em 107 linhas, que é o teto dele (RNF-24, D75). Requisitos na versão 1.5 e setenta e cinco
+decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 8.4, fechar a entrega.
+**Próximo passo:** quebrar a Entrega 9, Publicação, em passos que caibam num commit cada.
 
 ## Entregas
 
@@ -146,7 +145,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 5. Domínio rico | `PRONTO` em 20/12/2026 | E-mail de verdade, outbox |
 | 6. Front: acesso | `PRONTO` em 20/12/2026 | Telas de chamado |
 | 7. Front: telas | `PRONTO` em 21/12/2026 | Gestão de perfis |
-| 8. Dapper e documentação | `EM ANDAMENTO` | Dapper fora do painel |
+| 8. Dapper e documentação | `PRONTO` em 22/12/2026 | Dapper fora do painel |
 | 9. Publicação | `PENDENTE` | Hospedagem na nuvem |
 | 10. Bônus | `PENDENTE` | O que está na seção 8 dos requisitos |
 
@@ -1256,7 +1255,7 @@ que já existem são os que provam a troca (D33).
 | 8.1 | Provar o cancelamento do painel | `PRONTO` |
 | 8.2 | Consultar o painel com o Dapper | `PRONTO` |
 | 8.3 | Resumir o projeto no `CLAUDE.md` | `PRONTO` |
-| 8.4 | Fechar a entrega | `PENDENTE` |
+| 8.4 | Fechar a entrega | `PRONTO` |
 
 ### 8.1 Provar o cancelamento do painel
 
