@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
+import ConfirmacaoDeFechamento from '@/components/ConfirmacaoDeFechamento.vue'
 import { useSessaoStore } from '@/stores/sessao'
 import type { PessoaResponse, StatusTicket } from '@/types/api'
 
@@ -50,6 +51,17 @@ const podeAssumirDeOutraPessoa = computed(
     (props.status === 'EmAtendimento' || props.status === 'AguardandoCliente') &&
     props.responsavel?.id !== sessao.acesso?.id,
 )
+
+const confirmandoFechamento = ref(false)
+
+// Só o fechamento pede confirmação, porque é o único que não tem volta (RN-03).
+function pedirMudanca(novoStatus: StatusTicket) {
+  if (novoStatus === 'Fechado') {
+    confirmandoFechamento.value = true
+  } else {
+    emit('mudarStatus', novoStatus)
+  }
+}
 </script>
 
 <template>
@@ -73,10 +85,15 @@ const podeAssumirDeOutraPessoa = computed(
       type="button"
       :class="{ principal: mudanca.principal }"
       :disabled="executando"
-      @click="emit('mudarStatus', mudanca.novoStatus)"
+      @click="pedirMudanca(mudanca.novoStatus)"
     >
       {{ mudanca.texto }}
     </button>
+    <ConfirmacaoDeFechamento
+      v-if="confirmandoFechamento"
+      @confirmar="emit('mudarStatus', 'Fechado')"
+      @fechada="confirmandoFechamento = false"
+    />
   </div>
 </template>
 

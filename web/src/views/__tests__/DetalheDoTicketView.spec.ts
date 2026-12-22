@@ -597,13 +597,11 @@ describe('tela do chamado', () => {
     })
 
     it.each<{ acao: string; atual: StatusTicket; pedido: StatusTicket }>([
-      { acao: 'Fechar', atual: 'Aberto', pedido: 'Fechado' },
       { acao: 'Aguardar cliente', atual: 'EmAtendimento', pedido: 'AguardandoCliente' },
       { acao: 'Resolver', atual: 'EmAtendimento', pedido: 'Resolvido' },
       { acao: 'Retomar atendimento', atual: 'AguardandoCliente', pedido: 'EmAtendimento' },
       { acao: 'Resolver', atual: 'AguardandoCliente', pedido: 'Resolvido' },
       { acao: 'Reabrir', atual: 'Resolvido', pedido: 'EmAtendimento' },
-      { acao: 'Fechar', atual: 'Resolvido', pedido: 'Fechado' },
     ])('pede o status $pedido com $acao no chamado $atual', async ({ acao, atual, pedido }) => {
       vi.mocked(detalharTicket).mockResolvedValue({ ...ticket, status: atual })
       vi.mocked(alterarStatusDoTicket).mockResolvedValue()
@@ -613,6 +611,63 @@ describe('tela do chamado', () => {
 
       expect(vi.mocked(alterarStatusDoTicket).mock.calls).toEqual([[7, { status: pedido }]])
       expect(assumirTicket).not.toHaveBeenCalled()
+    })
+
+    it.each<StatusTicket>(['Aberto', 'Resolvido'])(
+      'só fecha o chamado %s depois da confirmação, e uma vez só',
+      async (atual) => {
+        vi.mocked(detalharTicket)
+          .mockResolvedValueOnce({ ...ticket, status: atual })
+          .mockResolvedValueOnce({ ...ticket, status: 'Fechado' })
+        vi.mocked(alterarStatusDoTicket).mockResolvedValue()
+        const tela = await abrirTela('/tickets/7')
+
+        await clicarEm(tela, 'Fechar')
+        expect(tela.get('dialog').text()).toContain('não poderá ser reaberto')
+        expect(alterarStatusDoTicket).not.toHaveBeenCalled()
+
+        await clicarEm(tela, 'Fechar chamado')
+        expect(vi.mocked(alterarStatusDoTicket).mock.calls).toEqual([[7, { status: 'Fechado' }]])
+        expect(tela.find('dialog').exists()).toBe(false)
+        expect(lerDados(tela).Status).toBe('Fechado')
+      },
+    )
+
+    it.each([
+      { saida: 'Cancelar', desistir: (tela: VueWrapper) => clicarEm(tela, 'Cancelar') },
+      {
+        // Com o Esc, o próprio navegador fecha a janela, sem passar por nenhum botão.
+        saida: 'Esc',
+        desistir: async (tela: VueWrapper) => {
+          tela.get<HTMLDialogElement>('dialog').element.close()
+          await flushPromises()
+        },
+      },
+    ])('não fecha o chamado quando a pessoa desiste com $saida, e deixa tentar de novo', async ({ desistir }) => {
+      vi.mocked(detalharTicket).mockResolvedValue(ticket)
+      const tela = await abrirTela('/tickets/7')
+      await clicarEm(tela, 'Fechar')
+
+      await desistir(tela)
+
+      expect(tela.find('dialog').exists()).toBe(false)
+      expect(alterarStatusDoTicket).not.toHaveBeenCalled()
+
+      await clicarEm(tela, 'Fechar')
+      expect(tela.get<HTMLDialogElement>('dialog').element.open).toBe(true)
+    })
+
+    it('não leva a confirmação de um chamado a outro', async () => {
+      vi.mocked(detalharTicket).mockImplementation(async (id) => ({ ...ticket, id }))
+      const tela = await abrirTela('/tickets/7')
+      await clicarEm(tela, 'Fechar')
+
+      await router.push('/tickets/8')
+      await flushPromises()
+
+      expect(lerDados(tela).Número).toBe('8')
+      expect(tela.find('dialog').exists()).toBe(false)
+      expect(alterarStatusDoTicket).not.toHaveBeenCalled()
     })
 
     it('mostra o status, o responsável e as ações novos depois do sucesso', async () => {

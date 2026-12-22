@@ -97,6 +97,16 @@ describe('ações do chamado', () => {
     },
   )
 
+  // O substituto do jsdom não move o foco. O atributo é o que diz ao navegador por onde começar.
+  it('começa a confirmação do fechamento em Cancelar', async () => {
+    entrarComo('Agente')
+    const acoes = montar('Aberto', null)
+
+    await acoes.findAll('button').find((botao) => botao.text() === 'Fechar')!.trigger('click')
+
+    expect(acoes.get('dialog [autofocus]').text()).toBe('Cancelar')
+  })
+
   it('desabilita todas as ações enquanto uma está em andamento', () => {
     entrarComo('Agente')
 

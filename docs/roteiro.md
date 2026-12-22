@@ -149,6 +149,10 @@ dois, a tela mostra a mensagem da API e também busca de novo, sem repetir a aç
 `ehConflito`, em `api/erros.ts`. Os outros erros só mostram a mensagem. Os botões ficam
 desabilitados até a nova busca terminar, e a resposta que chega depois de trocar de chamado, de pessoa ou de perfil é descartada.
 
+Fechar é a única ação que pede confirmação (D99). O `AcoesDoTicket` põe na tela a `ConfirmacaoDeFechamento`, um `<dialog>` aberto com
+`showModal`, com o foco em Cancelar, e só pede o fechamento depois de Fechar chamado. Trocar de chamado ou de pessoa desmonta a janela. O
+`jsdom` não tem o `showModal`, e os testes usam o substituto de `src/__tests__/substitutoDoDialog.ts`, carregado pelo `vitest.config.ts`.
+
 O painel, na `PainelView`, mostra a quantidade de cada um dos cinco status, na ordem da API, e o total de atrasados, numa linha
 só dele, porque o chamado atrasado já está contado em um dos status (RF-09). Sem nenhum chamado, cada número é zero, sem mensagem
 no lugar. Quem busca os números é o `composables/usePainel.ts`, ao abrir a tela e quando a sessão passa a ser de outro atendente.
@@ -190,9 +194,9 @@ apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo 
 Requisitos na versão 1.7 e cento e quatro decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.7 estão prontos.
+A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.8 estão prontos.
 
-**Próximo passo:** 11.8, confirmar antes de fechar o chamado.
+**Próximo passo:** 11.9, ajustar a abertura do chamado e os usuários.
 
 ## Entregas
 
@@ -1679,7 +1683,7 @@ densa e uma ação principal por tela. A medida de boa prática é a WCAG 2.2, n
 | 11.5 | Deixar a lista mais densa | `PRONTO` |
 | 11.6 | Limpar filtros e voltar à lista | `PRONTO` |
 | 11.7 | Separar a conversa dos dados no detalhe | `PRONTO` |
-| 11.8 | Confirmar antes de fechar o chamado | `PENDENTE` |
+| 11.8 | Confirmar antes de fechar o chamado | `PRONTO` |
 | 11.9 | Ajustar a abertura do chamado e os usuários | `PENDENTE` |
 | 11.10 | Abrir a lista a partir do painel | `PENDENTE` |
 | 11.11 | Fechar a entrega | `PENDENTE` |
