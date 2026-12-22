@@ -4,7 +4,9 @@ Sistema de chamados (help desk) com prazo de atendimento por prioridade: uma API
 
 [![CI](https://github.com/Elias-Costa/deskflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Elias-Costa/deskflow/actions/workflows/ci.yml)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![C# 14](https://img.shields.io/badge/C%23-14-239120)
 ![EF Core 10](https://img.shields.io/badge/EF%20Core-10-512BD4?logo=dotnet&logoColor=white)
+![Dapper 2.1](https://img.shields.io/badge/Dapper-2.1-0F766E)
 ![SQL Server 2022](https://img.shields.io/badge/SQL%20Server-2022-CC2927?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiPjxlbGxpcHNlIGN4PSIxMiIgY3k9IjUiIHJ4PSI4IiByeT0iMyIvPjxwYXRoIGQ9Ik00IDV2MTRjMCA0IDE2IDQgMTYgMFY1TTQgMTJjMCA0IDE2IDQgMTYgMCIvPjwvc3ZnPg%3D%3D)
 ![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
 ![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
@@ -151,7 +153,28 @@ npm run test:unit -- --run
 npm run type-check
 ```
 
-## Decisões de arquitetura
+## Arquitetura
+
+```mermaid
+flowchart TB
+    Web["<b>Front</b><br/>Vue 3 e TypeScript"]
+
+    subgraph Back["API em .NET 10"]
+        Api["<b>Api</b><br/>controllers e autenticação"]
+        Infra["<b>Infrastructure</b><br/>EF Core, Dapper,<br/>token e hash"]
+        App["<b>Application</b><br/>casos de uso e interfaces"]
+        Domain["<b>Domain</b><br/>regras do chamado"]
+    end
+
+    Banco[("SQL Server 2022")]
+
+    Web -->|"HTTP + JWT"| Back
+    Api --> Infra
+    Api --> App
+    Infra -->|"implementa as interfaces"| App
+    App --> Domain
+    Infra -.->|"SQL"| Banco
+```
 
 A API tem quatro projetos, e as dependências apontam para dentro: `Api` → `Infrastructure` → `Application` → `Domain`.
 
@@ -161,6 +184,8 @@ A API tem quatro projetos, e as dependências apontam para dentro: `Api` → `In
 | `DeskFlow.Application` | Os casos de uso e as interfaces |
 | `DeskFlow.Infrastructure` | EF Core, Dapper, token e hash da senha |
 | `DeskFlow.Api` | Controllers, que só traduzem HTTP |
+
+As principais decisões:
 
 - **Regra no domínio:** o status só muda por métodos do `Ticket`, e por isso nenhum caminho da API pula uma regra.
 - **Sem repositórios, MediatR nem AutoMapper** (D10): o `DbContext` já é Repository e Unit of Work. O custo é a `Application`
