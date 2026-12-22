@@ -132,6 +132,32 @@ describe('tela do painel', () => {
     expect(lerNumeros(tela).map(([, numero]) => numero)).toEqual(['0', '0', '0', '0', '0', '0'])
   })
 
+  // O Resolvido tem zero no painel do teste, e o link dele existe do mesmo jeito.
+  it.each([
+    { nome: 'Ver chamados com status Aberto: 4', endereco: '/tickets?status=Aberto' },
+    { nome: 'Ver chamados com status Em atendimento: 3', endereco: '/tickets?status=EmAtendimento' },
+    { nome: 'Ver chamados com status Aguardando cliente: 2', endereco: '/tickets?status=AguardandoCliente' },
+    { nome: 'Ver chamados com status Resolvido: 0', endereco: '/tickets?status=Resolvido' },
+    { nome: 'Ver chamados com status Fechado: 12', endereco: '/tickets?status=Fechado' },
+    { nome: 'Ver chamados atrasados: 5', endereco: '/tickets?somenteAtrasados=true' },
+  ])('o link "$nome" abre $endereco', async ({ nome, endereco }) => {
+    vi.mocked(consultarPainel).mockResolvedValue(painel)
+    const tela = await abrirTela()
+
+    await tela.get(`a[aria-label="${nome}"]`).trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe(endereco)
+  })
+
+  it('mantém o link de Atrasados quando não há nenhum', async () => {
+    vi.mocked(consultarPainel).mockResolvedValue({ ...painel, atrasados: 0 })
+
+    const tela = await abrirTela()
+
+    expect(tela.get('.atrasados a').attributes('href')).toBe('/tickets?somenteAtrasados=true')
+  })
+
   it('mostra a mensagem da API, e nenhum número, quando ela recusa', async () => {
     // Imita o erro que as funções de api/ deixam passar. O Axios marca os seus com isAxiosError.
     vi.mocked(consultarPainel).mockRejectedValue({

@@ -155,7 +155,8 @@ Fechar é a única ação que pede confirmação (D99). O `AcoesDoTicket` põe n
 
 O painel, na `PainelView`, mostra a quantidade de cada um dos cinco status, na ordem da API, e o total de atrasados, numa linha
 só dele, porque o chamado atrasado já está contado em um dos status (RF-09). Sem nenhum chamado, cada número é zero, sem mensagem
-no lugar. Quem busca os números é o `composables/usePainel.ts`, ao abrir a tela e quando a sessão passa a ser de outro atendente.
+no lugar. Cada número é um link para a lista já filtrada, inclusive o zero (D96), e o clique vale no bloco inteiro. O `aria-label` diz aonde
+ele leva. Quem busca os números é o `composables/usePainel.ts`, ao abrir a tela e quando a sessão passa a ser de outro atendente.
 Se quem entrou em outra aba é Cliente, mesmo sendo a mesma pessoa com o perfil novo, ela vai a `/tickets` (D91). A resposta pedida
 pela pessoa anterior é descartada, e ao sair não busca nada.
 
@@ -194,9 +195,9 @@ apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo 
 Requisitos na versão 1.7 e cento e quatro decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.9 estão prontos.
+A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.10 estão prontos.
 
-**Próximo passo:** 11.10, abrir a lista a partir do painel.
+**Próximo passo:** 11.11, fechar a entrega.
 
 ## Entregas
 
@@ -1685,7 +1686,7 @@ densa e uma ação principal por tela. A medida de boa prática é a WCAG 2.2, n
 | 11.7 | Separar a conversa dos dados no detalhe | `PRONTO` |
 | 11.8 | Confirmar antes de fechar o chamado | `PRONTO` |
 | 11.9 | Ajustar a abertura do chamado e os usuários | `PRONTO` |
-| 11.10 | Abrir a lista a partir do painel | `PENDENTE` |
+| 11.10 | Abrir a lista a partir do painel | `PRONTO` |
 | 11.11 | Fechar a entrega | `PENDENTE` |
 
 ### 11.1 Renovar as cores, os botões e os campos
