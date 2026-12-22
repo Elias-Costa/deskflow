@@ -41,6 +41,10 @@ A API também sobe no Compose, em `http://localhost:5280`, com `docker compose u
 `src/DeskFlow.Api/Dockerfile`, com a raiz como contexto, roda em `Development` (D76) e só inicia com o `db` em `healthy` (D79). Ali,
 a chave do token vem do `JWT_CHAVE` do `.env`, sem o qual nem o `db` sobe (D81), e a connection string usa a mesma senha do `db`.
 
+O front sobe no mesmo comando, em `http://localhost:5173` (D80): a imagem sai do `web/Dockerfile`, com o Node 24 para compilar e o
+nginx para servir os arquivos. O endereço da API entra como argumento do build, o `VITE_API_URL` (D77), e o `web/nginx.conf` manda o
+caminho que não é arquivo para o `index.html`, para que recarregar `/tickets/1` continue no chamado.
+
 O `Email` só nasce por `Email.Criar`, que tira os espaços das pontas, põe em minúsculas e recusa com `DomainException` o texto
 que não é só o endereço ou passa de 200 caracteres. `Email.EhValido` dá a mesma resposta sem exceção. O cadastro pergunta a ele
 pelo `[EmailValido]` e recusa `Ana <ana@empresa.com>` com 400 no campo `email` (D51). No login, um texto de formato inválido
@@ -134,10 +138,10 @@ compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em mo
 
 O painel é consultado com o Dapper, numa consulta agregada só, atrás da `IPainelConsulta` (RF-09, RNF-06). O `CLAUDE.md` resume os
 comandos, a arquitetura e as convenções em 107 linhas, que é o teto dele (RNF-24, D75). A Entrega 9, Publicação, foi dividida
-em seis passos, e os três primeiros estão prontos. Requisitos na versão 1.5 e oitenta e uma decisões confirmadas em [decisoes.md](decisoes.md).
+em seis passos, e os quatro primeiros estão prontos. Requisitos na versão 1.5 e oitenta e uma decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-**Próximo passo:** 9.4, subir o front no Compose.
+**Próximo passo:** 9.5, escrever o `README.md`.
 
 ## Entregas
 
@@ -1338,7 +1342,7 @@ do `/health`. Nenhum segredo entra num arquivo versionado nem numa imagem (RNF-1
 | 9.1 | Responder no `/health` | `PRONTO` |
 | 9.2 | Saber quando o banco está pronto | `PRONTO` |
 | 9.3 | Subir a API no Compose | `PRONTO` |
-| 9.4 | Subir o front no Compose | `PENDENTE` |
+| 9.4 | Subir o front no Compose | `PRONTO` |
 | 9.5 | Escrever o `README.md` | `PENDENTE` |
 | 9.6 | Fechar a entrega | `PENDENTE` |
 

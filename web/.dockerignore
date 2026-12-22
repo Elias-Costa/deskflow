@@ -1,0 +1,3 @@
+# A imagem instala e compila os seus. Os pacotes do Windows podem trazer binários que não rodam no contêiner.
+node_modules/
+dist/

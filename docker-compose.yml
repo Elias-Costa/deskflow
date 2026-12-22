@@ -38,5 +38,15 @@ services:
       db:
         condition: service_healthy
 
+  web:
+    build:
+      context: web
+      args:
+        # Quem chama a API é o navegador, fora do Compose. Por isso é localhost, e não o nome do serviço.
+        VITE_API_URL: "http://localhost:5280"
+    ports:
+      # A mesma porta do npm run dev, porque é a origem que o CORS da API libera.
+      - "127.0.0.1:5173:80"
+
 volumes:
   dados-db:
