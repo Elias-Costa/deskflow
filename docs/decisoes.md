@@ -119,6 +119,7 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D101 | O formulário mostra os limites antes do erro | Decidida |
 | D102 | Quem altera o usuário carrega o hash junto | Decidida |
 | D103 | A lista e o detalhe recarregam também quando muda só o perfil | Decidida |
+| D104 | O nome nas telas de acesso só aparece sem sessão | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -1237,3 +1238,11 @@ pessoa até alguém recarregar a página. O painel e a tela de usuários já tra
 
 **Custo aceito:** os dois composables passam a acompanhar também o perfil, e o comentário começado se perde nessa troca. **Descartada:**
 deixar como está, sem código a mais, porque a API já respeita o perfil novo em toda chamada, mas com o conteúdo antigo na tela.
+
+## D104: o nome nas telas de acesso só aparece sem sessão
+
+**22/12/2026, decidida.** RF-01 e RF-02. O nome DeskFlow em cima do bloco de login e de cadastro some quando já há sessão.
+
+**Por quê:** quem já entrou também pode abrir essas telas, e aí o cabeçalho mostra o mesmo nome logo acima.
+
+**Custo aceito:** uma condição em cada uma das duas telas. **Descartada:** mostrar sempre, sem condição, mas com o nome repetido.

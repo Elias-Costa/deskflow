@@ -46,30 +46,35 @@ async function enviar() {
 </script>
 
 <template>
-  <main class="tela-estreita">
-    <h1 tabindex="-1">Cadastrar-se</h1>
+  <main class="tela-de-acesso">
+    <!-- Não é título: o h1 é o da tela. Quem já entrou também pode abrir esta tela, e aí o nome já está no cabeçalho. -->
+    <p v-if="!sessao.estaAutenticado" class="nome-do-sistema">DeskFlow</p>
 
-    <!-- Sem o novalidate, o navegador barraria o e-mail inválido com uma mensagem dele. Quem confere os dados é a API. -->
-    <form ref="formulario" novalidate @submit.prevent="enviar">
-      <p v-if="mensagem" role="alert">{{ mensagem }}</p>
+    <div class="bloco">
+      <h1 tabindex="-1">Cadastrar-se</h1>
 
-      <CampoDoFormulario id="nome" v-slot="{ atributos }" rotulo="Nome" :erros="errosPorCampo.nome">
-        <input v-bind="atributos" v-model="nome" type="text" autocomplete="name" />
-      </CampoDoFormulario>
+      <!-- Sem o novalidate, o navegador barraria o e-mail inválido com uma mensagem dele. Quem confere os dados é a API. -->
+      <form ref="formulario" novalidate @submit.prevent="enviar">
+        <p v-if="mensagem" role="alert">{{ mensagem }}</p>
 
-      <CampoDoFormulario id="email" v-slot="{ atributos }" rotulo="E-mail" :erros="errosPorCampo.email">
-        <input v-bind="atributos" v-model="email" type="email" autocomplete="email" />
-      </CampoDoFormulario>
+        <CampoDoFormulario id="nome" v-slot="{ atributos }" rotulo="Nome" :erros="errosPorCampo.nome">
+          <input v-bind="atributos" v-model="nome" type="text" autocomplete="name" />
+        </CampoDoFormulario>
 
-      <CampoDoFormulario id="senha" v-slot="{ atributos }" rotulo="Senha" dica="De 8 a 100 caracteres." :erros="errosPorCampo.senha">
-        <input v-bind="atributos" v-model="senha" type="password" autocomplete="new-password" />
-      </CampoDoFormulario>
+        <CampoDoFormulario id="email" v-slot="{ atributos }" rotulo="E-mail" :erros="errosPorCampo.email">
+          <input v-bind="atributos" v-model="email" type="email" autocomplete="email" />
+        </CampoDoFormulario>
 
-      <!-- Desabilitado, ele também impede o envio pelo Enter. Sem isso, o segundo de dois cliques seguidos
-           receberia o erro do e-mail que o primeiro acabou de cadastrar. -->
-      <button type="submit" class="principal" :disabled="enviando">{{ enviando ? 'Cadastrando...' : 'Cadastrar' }}</button>
-    </form>
+        <CampoDoFormulario id="senha" v-slot="{ atributos }" rotulo="Senha" dica="De 8 a 100 caracteres." :erros="errosPorCampo.senha">
+          <input v-bind="atributos" v-model="senha" type="password" autocomplete="new-password" />
+        </CampoDoFormulario>
 
-    <p>Já tem conta? <RouterLink to="/login">Entrar</RouterLink></p>
+        <!-- Desabilitado, ele também impede o envio pelo Enter. Sem isso, o segundo de dois cliques seguidos
+             receberia o erro do e-mail que o primeiro acabou de cadastrar. -->
+        <button type="submit" class="principal" :disabled="enviando">{{ enviando ? 'Cadastrando...' : 'Cadastrar' }}</button>
+      </form>
+
+      <p class="outra-tela">Já tem conta? <RouterLink to="/login">Entrar</RouterLink></p>
+    </div>
   </main>
 </template>

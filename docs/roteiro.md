@@ -118,6 +118,9 @@ os erros e os liga ao campo com `aria-describedby` e `aria-invalid` (RNF-26). A 
 (D101). Depois do 400, o `composables/useFocoNoErro.ts` leva o foco ao primeiro campo com erro, na ordem da tela. Durante o envio, o botão
 fica desabilitado e muda o texto, como em `Entrando...`.
 
+O login e o cadastro ficam num bloco centralizado na largura, com o nome DeskFlow em cima, que não é título e some quando já há
+sessão, porque o cabeçalho o mostra (D104). O estilo das duas é a classe `.tela-de-acesso`, no `main.css`.
+
 Comentar fica no detalhe, no `FormularioDeComentario`, em `components/` (RF-08). Ele chama a API e entrega à tela o comentário
 que veio no 201, e o `adicionarComentario`, do `useDetalheDoTicket`, o põe no fim da lista, sem buscar o chamado de novo. No
 sucesso, o campo fica vazio; no erro, o texto continua nele. Até a resposta, o botão fica desabilitado e o campo, só para
@@ -172,12 +175,12 @@ compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em mo
 O painel é consultado com o Dapper, numa consulta agregada só, atrás da `IPainelConsulta` (RF-09, RNF-06). O `CLAUDE.md` resume os
 comandos, a arquitetura e as convenções em 107 linhas, que é o teto dele (RNF-24, D75). O `README.md` da raiz
 apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo em `docs/imagens/` (RNF-23).
-Requisitos na versão 1.7 e cento e três decisões confirmadas em [decisoes.md](decisoes.md).
+Requisitos na versão 1.7 e cento e quatro decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.3 estão prontos.
+A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.4 estão prontos.
 
-**Próximo passo:** 11.4, dar o novo visual às telas de acesso.
+**Próximo passo:** 11.5, deixar a lista mais densa.
 
 ## Entregas
 
@@ -1660,7 +1663,7 @@ densa e uma ação principal por tela. A medida de boa prática é a WCAG 2.2, n
 | 11.1 | Renovar as cores, os botões e os campos | `PRONTO` |
 | 11.2 | Identificar o sistema e a tela atual | `PRONTO` |
 | 11.3 | Tornar os formulários mais claros | `PRONTO` |
-| 11.4 | Dar o novo visual às telas de acesso | `PENDENTE` |
+| 11.4 | Dar o novo visual às telas de acesso | `PRONTO` |
 | 11.5 | Deixar a lista mais densa | `PENDENTE` |
 | 11.6 | Limpar filtros e voltar à lista | `PENDENTE` |
 | 11.7 | Separar a conversa dos dados no detalhe | `PENDENTE` |

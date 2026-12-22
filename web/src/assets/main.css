@@ -52,9 +52,34 @@ main {
   padding: var(--espaco-grande) var(--espaco-medio);
 }
 
-/* Num formulário curto, um campo da largura da tela seria comprido demais para o que se digita nele. */
-.tela-estreita {
-  max-width: 24rem;
+/* Num formulário curto, um campo da largura da tela seria comprido demais para o que se digita nele. O bloco fica centralizado só
+   na largura: na altura, ele mudaria de lugar a cada erro que aparece. */
+.tela-de-acesso {
+  max-width: 26rem;
+}
+
+.tela-de-acesso .nome-do-sistema {
+  margin: 0 0 var(--espaco-medio);
+  font-size: var(--texto-titulo);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.tela-de-acesso .bloco {
+  padding: var(--espaco-grande) var(--espaco-medio);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+}
+
+.tela-de-acesso button {
+  width: 100%;
+}
+
+.tela-de-acesso .outra-tela {
+  margin: var(--espaco-medio) 0 0;
+  text-align: center;
 }
 
 h1 {

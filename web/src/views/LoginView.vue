@@ -58,25 +58,30 @@ async function enviar() {
 </script>
 
 <template>
-  <main class="tela-estreita">
-    <h1 tabindex="-1">Entrar</h1>
+  <main class="tela-de-acesso">
+    <!-- Não é título: o h1 é o da tela. Quem já entrou também pode abrir esta tela, e aí o nome já está no cabeçalho. -->
+    <p v-if="!sessao.estaAutenticado" class="nome-do-sistema">DeskFlow</p>
 
-    <!-- Sem o novalidate, o navegador barraria o e-mail inválido com uma mensagem dele. Quem confere os dados é a API. -->
-    <form ref="formulario" novalidate @submit.prevent="enviar">
-      <p v-if="mensagem" role="alert">{{ mensagem }}</p>
+    <div class="bloco">
+      <h1 tabindex="-1">Entrar</h1>
 
-      <CampoDoFormulario id="email" v-slot="{ atributos }" rotulo="E-mail" :erros="errosPorCampo.email">
-        <input v-bind="atributos" v-model="email" type="email" autocomplete="username" />
-      </CampoDoFormulario>
+      <!-- Sem o novalidate, o navegador barraria o e-mail inválido com uma mensagem dele. Quem confere os dados é a API. -->
+      <form ref="formulario" novalidate @submit.prevent="enviar">
+        <p v-if="mensagem" role="alert">{{ mensagem }}</p>
 
-      <CampoDoFormulario id="senha" v-slot="{ atributos }" rotulo="Senha" :erros="errosPorCampo.senha">
-        <input v-bind="atributos" v-model="senha" type="password" autocomplete="current-password" />
-      </CampoDoFormulario>
+        <CampoDoFormulario id="email" v-slot="{ atributos }" rotulo="E-mail" :erros="errosPorCampo.email">
+          <input v-bind="atributos" v-model="email" type="email" autocomplete="username" />
+        </CampoDoFormulario>
 
-      <!-- Desabilitado, ele também impede o envio pelo Enter. Sem isso, dois cliques seguidos fariam dois logins. -->
-      <button type="submit" class="principal" :disabled="enviando">{{ enviando ? 'Entrando...' : 'Entrar' }}</button>
-    </form>
+        <CampoDoFormulario id="senha" v-slot="{ atributos }" rotulo="Senha" :erros="errosPorCampo.senha">
+          <input v-bind="atributos" v-model="senha" type="password" autocomplete="current-password" />
+        </CampoDoFormulario>
 
-    <p>Não tem conta? <RouterLink to="/cadastro">Cadastrar-se</RouterLink></p>
+        <!-- Desabilitado, ele também impede o envio pelo Enter. Sem isso, dois cliques seguidos fariam dois logins. -->
+        <button type="submit" class="principal" :disabled="enviando">{{ enviando ? 'Entrando...' : 'Entrar' }}</button>
+      </form>
+
+      <p class="outra-tela">Não tem conta? <RouterLink to="/cadastro">Cadastrar-se</RouterLink></p>
+    </div>
   </main>
 </template>

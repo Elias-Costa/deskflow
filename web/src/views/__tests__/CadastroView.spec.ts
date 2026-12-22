@@ -104,6 +104,16 @@ describe('tela de cadastro', () => {
     expect(router.currentRoute.value.path).toBe('/cadastro')
   })
 
+  it('mostra o nome do sistema só sem sessão, porque com ela o nome está no cabeçalho', async () => {
+    const tela = montar()
+    expect(tela.get('.nome-do-sistema').text()).toBe('DeskFlow')
+
+    useSessaoStore().entrar(acesso)
+    await flushPromises()
+
+    expect(tela.find('.nome-do-sistema').exists()).toBe(false)
+  })
+
   it('diz ao navegador o que é cada campo', () => {
     const tela = montar()
 
