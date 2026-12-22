@@ -54,6 +54,52 @@ As regras completas estão nos [requisitos](docs/requisitos.md), e o andamento, 
 
 ![Formulário com título, descrição, módulo e prioridade](docs/imagens/abrir-chamado.png)
 
+## Arquitetura
+
+```mermaid
+flowchart TB
+    Web["<b>Front</b><br/>Vue 3 e TypeScript"]
+
+    subgraph Back["API em .NET 10"]
+        Api["<b>Api</b><br/>controllers e autenticação"]
+        Infra["<b>Infrastructure</b><br/>EF Core, Dapper,<br/>token e hash"]
+        App["<b>Application</b><br/>casos de uso e interfaces"]
+        Domain["<b>Domain</b><br/>regras do chamado"]
+    end
+
+    Banco[("SQL Server 2022")]
+
+    Web -->|"HTTP + JWT"| Back
+    Api --> Infra
+    Api --> App
+    Infra -->|"implementa as interfaces"| App
+    App --> Domain
+    Infra -.->|"SQL"| Banco
+```
+
+A API tem quatro projetos, e as dependências apontam para dentro: `Api` → `Infrastructure` → `Application` → `Domain`.
+
+| Projeto | O que guarda |
+|---|---|
+| `DeskFlow.Domain` | As regras do chamado, sem depender de nenhum outro projeto nem pacote |
+| `DeskFlow.Application` | Os casos de uso e as interfaces |
+| `DeskFlow.Infrastructure` | EF Core, Dapper, token e hash da senha |
+| `DeskFlow.Api` | Controllers, que só traduzem HTTP |
+
+As principais decisões:
+
+- **Regra no domínio:** o status só muda por métodos do `Ticket`, e por isso nenhum caminho da API pula uma regra.
+- **Sem repositórios, MediatR nem AutoMapper** (D10): o `DbContext` já é Repository e Unit of Work. O custo é a `Application`
+  depender do EF Core.
+- **EF Core para gravar e Dapper no painel** (D72): os números saem de uma consulta agregada só, em SQL.
+- **Evento depois de salvar** (D55): resolver um chamado dispara um convite para a pesquisa de satisfação, por enquanto só no log.
+  Se ele falha, a resolução continua valendo.
+- **Testes com SQL Server de verdade** (D36): cada teste de integração tem o seu banco, num contêiner. São mais lentos, mas
+  exercitam as migrations e o SQL reais.
+- **Token no `localStorage`** (D59): simples, mas exposto a ataques XSS. Um cookie `HttpOnly` seria mais seguro.
+
+O porquê, o custo aceito e a alternativa descartada de cada uma estão em [decisoes.md](docs/decisoes.md).
+
 ## Como rodar
 
 Você precisa do Git e do Docker com o Compose, com as portas 1433, 5173 e 5280 livres.
@@ -152,49 +198,3 @@ Em `web/`, depois do `npm ci`, os do front e a checagem de tipos:
 npm run test:unit -- --run
 npm run type-check
 ```
-
-## Arquitetura
-
-```mermaid
-flowchart TB
-    Web["<b>Front</b><br/>Vue 3 e TypeScript"]
-
-    subgraph Back["API em .NET 10"]
-        Api["<b>Api</b><br/>controllers e autenticação"]
-        Infra["<b>Infrastructure</b><br/>EF Core, Dapper,<br/>token e hash"]
-        App["<b>Application</b><br/>casos de uso e interfaces"]
-        Domain["<b>Domain</b><br/>regras do chamado"]
-    end
-
-    Banco[("SQL Server 2022")]
-
-    Web -->|"HTTP + JWT"| Back
-    Api --> Infra
-    Api --> App
-    Infra -->|"implementa as interfaces"| App
-    App --> Domain
-    Infra -.->|"SQL"| Banco
-```
-
-A API tem quatro projetos, e as dependências apontam para dentro: `Api` → `Infrastructure` → `Application` → `Domain`.
-
-| Projeto | O que guarda |
-|---|---|
-| `DeskFlow.Domain` | As regras do chamado, sem depender de nenhum outro projeto nem pacote |
-| `DeskFlow.Application` | Os casos de uso e as interfaces |
-| `DeskFlow.Infrastructure` | EF Core, Dapper, token e hash da senha |
-| `DeskFlow.Api` | Controllers, que só traduzem HTTP |
-
-As principais decisões:
-
-- **Regra no domínio:** o status só muda por métodos do `Ticket`, e por isso nenhum caminho da API pula uma regra.
-- **Sem repositórios, MediatR nem AutoMapper** (D10): o `DbContext` já é Repository e Unit of Work. O custo é a `Application`
-  depender do EF Core.
-- **EF Core para gravar e Dapper no painel** (D72): os números saem de uma consulta agregada só, em SQL.
-- **Evento depois de salvar** (D55): resolver um chamado dispara um convite para a pesquisa de satisfação, por enquanto só no log.
-  Se ele falha, a resolução continua valendo.
-- **Testes com SQL Server de verdade** (D36): cada teste de integração tem o seu banco, num contêiner. São mais lentos, mas
-  exercitam as migrations e o SQL reais.
-- **Token no `localStorage`** (D59): simples, mas exposto a ataques XSS. Um cookie `HttpOnly` seria mais seguro.
-
-O porquê, o custo aceito e a alternativa descartada de cada uma estão em [decisoes.md](docs/decisoes.md).
