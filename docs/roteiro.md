@@ -128,7 +128,9 @@ desabilitados até a nova busca terminar, e a resposta que chega depois de troca
 
 O painel, na `PainelView`, mostra a quantidade de cada um dos cinco status, na ordem da API, e o total de atrasados, numa linha
 só dele, porque o chamado atrasado já está contado em um dos status (RF-09). Sem nenhum chamado, cada número é zero, sem mensagem
-no lugar. Quem busca os números é o `composables/usePainel.ts`, uma vez, ao abrir a tela.
+no lugar. Quem busca os números é o `composables/usePainel.ts`, ao abrir a tela e quando a sessão passa a ser de outro atendente.
+Se quem entrou em outra aba é Cliente, mesmo sendo a mesma pessoa com o perfil novo, ela vai a `/tickets` (D91). A resposta pedida
+pela pessoa anterior é descartada, e ao sair não busca nada.
 
 Os usuários, na `UsuariosView`, aparecem com nome, e-mail e perfil, na ordem da API (RF-11), numa tabela que vira blocos até 40rem de
 largura. Quem busca a lista é o `composables/useUsuarios.ts`, de novo quando a sessão passa a ser de outro Admin. Se quem entrou em
@@ -162,10 +164,10 @@ apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo 
 Requisitos na versão 1.7 e cento e duas decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 10, Melhorias, foi dividida em dez passos, e do 10.1 ao 10.8 estão prontos. Depois dela vem a
+A Entrega 10, Melhorias, foi dividida em dez passos, e do 10.1 ao 10.9 estão prontos. Depois dela vem a
 Entrega 11, Visual, já dividida em onze (D97).
 
-**Próximo passo:** 10.9, atualizar o painel quando a pessoa muda.
+**Próximo passo:** 10.10, fechar a entrega.
 
 ## Entregas
 
@@ -1497,7 +1499,7 @@ Um commit por passo. Os passos do back só terminam com `dotnet build` sem aviso
 | 10.6 | Ver os usuários na tela | `PRONTO` |
 | 10.7 | Alterar o perfil na tela | `PRONTO` |
 | 10.8 | Recarregar o detalhe quando a pessoa muda | `PRONTO` |
-| 10.9 | Atualizar o painel quando a pessoa muda | `PENDENTE` |
+| 10.9 | Atualizar o painel quando a pessoa muda | `PRONTO` |
 | 10.10 | Fechar a entrega | `PENDENTE` |
 
 ### 10.1 Recusar a mudança simultânea no chamado
