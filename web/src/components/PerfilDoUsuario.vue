@@ -44,7 +44,7 @@ async function salvar() {
 
 <template>
   <form @submit.prevent="salvar">
-    <div class="controles">
+    <div class="controles compacto">
       <!-- O nome vai no rótulo porque há um seletor e um botão por linha, e sem ele o leitor de tela os leria todos iguais. -->
       <select v-model="escolhido" :aria-label="`Perfil de ${usuario.nome}`" :disabled="salvando">
         <option v-for="(texto, valor) in textoDoPerfil" :key="valor" :value="valor">{{ texto }}</option>

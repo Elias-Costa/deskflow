@@ -130,6 +130,7 @@ textarea {
   border-radius: var(--raio);
   background: var(--cor-superficie);
   color: var(--cor-texto);
+  font-size: var(--texto-normal);
 }
 
 /* Sem isto, a pessoa poderia arrastar o canto do campo e alargar a tela. */
@@ -212,6 +213,77 @@ select:disabled {
 .compacto button {
   padding-top: calc(var(--espaco-pequeno) / 2);
   padding-bottom: calc(var(--espaco-pequeno) / 2);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--cor-superficie);
+  font-size: var(--texto-pequeno);
+}
+
+th,
+td {
+  padding: calc(var(--espaco-pequeno) / 2) var(--espaco-pequeno);
+  border-bottom: 1px solid var(--cor-borda);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  color: var(--cor-texto-secundario);
+  font-weight: 600;
+}
+
+tbody tr:hover {
+  background: var(--cor-sob-o-mouse);
+}
+
+/* O que alguém digitou, como um título, um nome ou um e-mail, pode vir sem nenhum espaço. Sem a quebra, ele alargaria a tela. O
+   mínimo impede que a coluna encolha até partir um nome comum no meio. */
+.texto-livre {
+  min-width: 7rem;
+  overflow-wrap: anywhere;
+}
+
+/* Abaixo desta largura, as sete colunas dos chamados não cabem lado a lado, e cada linha vira um bloco. O nome de cada dado vem do
+   data-nome da célula, porque o cabeçalho some. */
+@media (max-width: 56rem) {
+  thead {
+    display: none;
+  }
+
+  table,
+  tbody,
+  tr {
+    display: block;
+  }
+
+  table {
+    background: none;
+  }
+
+  tr {
+    margin-bottom: var(--espaco-medio);
+    padding: var(--espaco-pequeno);
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--raio);
+    background: var(--cor-superficie);
+  }
+
+  td {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: var(--espaco-pequeno);
+    padding: calc(var(--espaco-pequeno) / 2) 0;
+    border-bottom: none;
+  }
+
+  td::before {
+    content: attr(data-nome);
+    color: var(--cor-texto);
+    font-weight: 600;
+  }
 }
 
 .dica {

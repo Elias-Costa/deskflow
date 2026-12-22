@@ -29,7 +29,7 @@ const { usuarios, carregando, mensagem, trocarPerfil } = useUsuarios()
         <tr v-for="usuario in usuarios" :key="usuario.id">
           <td data-nome="Nome" class="texto-livre">{{ usuario.nome }}</td>
           <td data-nome="E-mail" class="texto-livre">{{ usuario.email }}</td>
-          <td data-nome="Perfil">
+          <td data-nome="Perfil" class="perfil">
             <!-- Ninguém altera o próprio perfil (RN-09). Compara o Id porque duas pessoas podem ter o mesmo nome. -->
             <template v-if="usuario.id === sessao.acesso?.id">{{ textoDoPerfil[usuario.perfil] }}</template>
             <PerfilDoUsuario v-else :usuario="usuario" @alterado="(perfil) => trocarPerfil(usuario.id, perfil)" />
@@ -41,60 +41,16 @@ const { usuarios, carregando, mensagem, trocarPerfil } = useUsuarios()
 </template>
 
 <style scoped>
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--cor-superficie);
-}
-
-th,
+/* O seletor é mais alto que o texto. Pela linha de base, o nome e o e-mail ficam na altura do que está escrito nele. */
 td {
-  padding: var(--espaco-pequeno);
-  border-bottom: 1px solid var(--cor-borda);
-  text-align: left;
-  vertical-align: top;
+  vertical-align: baseline;
+  /* Estas duas só valem nos blocos da tela estreita. Os nomes das colunas são curtos, e o seletor e o botão precisam do espaço. */
+  grid-template-columns: 4rem 1fr;
+  align-items: baseline;
 }
 
-/* O nome e o e-mail podem ser compridos e sem nenhum espaço. Sem a quebra, eles alargariam a tela. */
-.texto-livre {
-  overflow-wrap: anywhere;
-}
-
-/* Abaixo desta largura, um e-mail comum seria partido no meio para caber ao lado do nome, e cada pessoa vira um bloco. */
-@media (max-width: 40rem) {
-  thead {
-    display: none;
-  }
-
-  table,
-  tbody,
-  tr {
-    display: block;
-  }
-
-  table {
-    background: none;
-  }
-
-  tr {
-    margin-bottom: var(--espaco-medio);
-    padding: var(--espaco-pequeno);
-    border: 1px solid var(--cor-borda);
-    border-radius: var(--raio);
-    background: var(--cor-superficie);
-  }
-
-  td {
-    display: grid;
-    grid-template-columns: 4rem 1fr;
-    gap: var(--espaco-pequeno);
-    padding: calc(var(--espaco-pequeno) / 2) 0;
-    border-bottom: none;
-  }
-
-  td::before {
-    content: attr(data-nome);
-    font-weight: 600;
-  }
+/* Sem o mínimo, um nome comprido na tabela encolheria a coluna, e o botão cairia para baixo do seletor em todas as linhas. */
+.perfil {
+  min-width: 13rem;
 }
 </style>

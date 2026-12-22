@@ -74,7 +74,7 @@ campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem separa 
 `api/erros.ts`, e por isso nenhuma tela importa o Axios.
 
 O estilo é CSS próprio (D66). O `assets/main.css` tem as cores, os espaços e os tamanhos de texto em variáveis e o estilo que se
-repete: título, rótulo, campo, botão, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos.
+repete: título, rótulo, campo, botão, tabela, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos.
 O botão é discreto por padrão, e a classe `principal` deixa cheio o de Entrar, Cadastrar e Abrir chamado, no máximo um por tela (D93).
 A linha que separa blocos é clara, e a borda do campo, escura, para mostrar onde se digita. Links, botões e campos mostram o foco
 do teclado com um contorno azul (RNF-26). O que é só do
@@ -111,7 +111,7 @@ texto (RN-07). Quem reconhece o 404 é o `ehNaoEncontrado`, em `api/erros.ts`.
 Abrir chamado, na `NovoTicketView`, pede título, descrição, módulo e prioridade (RF-03) e leva ao detalhe do número que veio no
 201. O front não valida nada: a opção que ninguém escolheu vai como `null`, e a API devolve juntos os erros de todos os campos. O
 botão fica desabilitado do envio até a tela trocar, para que dois cliques não abram dois chamados, e só o erro o libera, com o
-que foi digitado ainda nos campos.
+que foi digitado ainda nos campos. O módulo e a prioridade ficam lado a lado quando cabem.
 
 No login, no cadastro, na abertura e no comentário, cada campo fica no `CampoDoFormulario`, em `components/`, que mostra o rótulo, a dica e
 os erros e os liga ao campo com `aria-describedby` e `aria-invalid` (RNF-26). A dica diz o tamanho aceito do título e da senha do cadastro
@@ -159,8 +159,8 @@ no lugar. Quem busca os números é o `composables/usePainel.ts`, ao abrir a tel
 Se quem entrou em outra aba é Cliente, mesmo sendo a mesma pessoa com o perfil novo, ela vai a `/tickets` (D91). A resposta pedida
 pela pessoa anterior é descartada, e ao sair não busca nada.
 
-Os usuários, na `UsuariosView`, aparecem com nome, e-mail e perfil, na ordem da API (RF-11), numa tabela que vira blocos até 40rem de
-largura. Quem busca a lista é o `composables/useUsuarios.ts`, de novo quando a sessão passa a ser de outro Admin. Se quem entrou em
+Os usuários, na `UsuariosView`, aparecem com nome, e-mail e perfil, na ordem da API (RF-11), na mesma tabela da lista de
+chamados, com o estilo no `main.css`, que vira blocos até 56rem de largura. Quem busca a lista é o `composables/useUsuarios.ts`, de novo quando a sessão passa a ser de outro Admin. Se quem entrou em
 outra aba não é Admin, mesmo sendo a mesma pessoa com o perfil novo, a lista sai da tela e ela vai a `/tickets` (D92). A resposta
 pedida pela pessoa anterior é descartada.
 
@@ -194,9 +194,9 @@ apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo 
 Requisitos na versão 1.7 e cento e quatro decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.8 estão prontos.
+A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.9 estão prontos.
 
-**Próximo passo:** 11.9, ajustar a abertura do chamado e os usuários.
+**Próximo passo:** 11.10, abrir a lista a partir do painel.
 
 ## Entregas
 
@@ -1684,7 +1684,7 @@ densa e uma ação principal por tela. A medida de boa prática é a WCAG 2.2, n
 | 11.6 | Limpar filtros e voltar à lista | `PRONTO` |
 | 11.7 | Separar a conversa dos dados no detalhe | `PRONTO` |
 | 11.8 | Confirmar antes de fechar o chamado | `PRONTO` |
-| 11.9 | Ajustar a abertura do chamado e os usuários | `PENDENTE` |
+| 11.9 | Ajustar a abertura do chamado e os usuários | `PRONTO` |
 | 11.10 | Abrir a lista a partir do painel | `PENDENTE` |
 | 11.11 | Fechar a entrega | `PENDENTE` |
 

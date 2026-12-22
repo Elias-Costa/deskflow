@@ -123,82 +123,12 @@ async function limpar() {
   margin: 0;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--cor-superficie);
-  font-size: var(--texto-pequeno);
-}
-
-th,
-td {
-  padding: calc(var(--espaco-pequeno) / 2) var(--espaco-pequeno);
-  border-bottom: 1px solid var(--cor-borda);
-  text-align: left;
-  vertical-align: top;
-}
-
-th,
 .secundario {
   color: var(--cor-texto-secundario);
-}
-
-th {
-  font-weight: 600;
-}
-
-tbody tr:hover {
-  background: var(--cor-sob-o-mouse);
 }
 
 /* A data e a hora em duas linhas dobrariam a altura de todas as linhas da tabela. */
 .prazo {
   white-space: nowrap;
-}
-
-/* O título e os nomes são digitados por alguém e podem vir sem nenhum espaço. Sem a quebra, eles alargariam a tela. O mínimo
-   impede que a coluna encolha até partir um nome comum no meio. */
-.texto-livre {
-  min-width: 7rem;
-  overflow-wrap: anywhere;
-}
-
-/* Abaixo desta largura, as sete colunas não cabem lado a lado, e cada chamado vira um bloco. */
-@media (max-width: 56rem) {
-  thead {
-    display: none;
-  }
-
-  table,
-  tbody,
-  tr {
-    display: block;
-  }
-
-  table {
-    background: none;
-  }
-
-  tr {
-    margin-bottom: var(--espaco-medio);
-    padding: var(--espaco-pequeno);
-    border: 1px solid var(--cor-borda);
-    border-radius: var(--raio);
-    background: var(--cor-superficie);
-  }
-
-  td {
-    display: grid;
-    grid-template-columns: 7rem 1fr;
-    gap: var(--espaco-pequeno);
-    padding: calc(var(--espaco-pequeno) / 2) 0;
-    border-bottom: none;
-  }
-
-  td::before {
-    content: attr(data-nome);
-    color: var(--cor-texto);
-    font-weight: 600;
-  }
 }
 </style>

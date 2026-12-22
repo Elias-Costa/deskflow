@@ -67,19 +67,21 @@ async function enviar() {
         <textarea v-bind="atributos" v-model="descricao" rows="8"></textarea>
       </CampoDoFormulario>
 
-      <CampoDoFormulario id="modulo" v-slot="{ atributos }" rotulo="Módulo" :erros="errosPorCampo.modulo">
-        <select v-bind="atributos" v-model="modulo">
-          <option :value="null">Selecione</option>
-          <option v-for="(texto, valor) in textoDoModulo" :key="valor" :value="valor">{{ texto }}</option>
-        </select>
-      </CampoDoFormulario>
+      <div class="lado-a-lado">
+        <CampoDoFormulario id="modulo" v-slot="{ atributos }" rotulo="Módulo" :erros="errosPorCampo.modulo">
+          <select v-bind="atributos" v-model="modulo">
+            <option :value="null">Selecione</option>
+            <option v-for="(texto, valor) in textoDoModulo" :key="valor" :value="valor">{{ texto }}</option>
+          </select>
+        </CampoDoFormulario>
 
-      <CampoDoFormulario id="prioridade" v-slot="{ atributos }" rotulo="Prioridade" :erros="errosPorCampo.prioridade">
-        <select v-bind="atributos" v-model="prioridade">
-          <option :value="null">Selecione</option>
-          <option v-for="(texto, valor) in textoDaPrioridade" :key="valor" :value="valor">{{ texto }}</option>
-        </select>
-      </CampoDoFormulario>
+        <CampoDoFormulario id="prioridade" v-slot="{ atributos }" rotulo="Prioridade" :erros="errosPorCampo.prioridade">
+          <select v-bind="atributos" v-model="prioridade">
+            <option :value="null">Selecione</option>
+            <option v-for="(texto, valor) in textoDaPrioridade" :key="valor" :value="valor">{{ texto }}</option>
+          </select>
+        </CampoDoFormulario>
+      </div>
 
       <!-- Desabilitado, ele também impede o envio pelo Enter. Sem isso, dois cliques seguidos abririam dois chamados. -->
       <button type="submit" class="principal" :disabled="enviando">{{ enviando ? 'Abrindo...' : 'Abrir chamado' }}</button>
@@ -91,5 +93,16 @@ async function enviar() {
 /* A descrição pede mais largura que um formulário curto, mas uma linha da largura da tela toda seria difícil de ler. */
 form {
   max-width: 40rem;
+}
+
+.lado-a-lado {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--espaco-medio);
+}
+
+/* Os dois dividem a linha por igual e, quando não cabem com esta largura, a prioridade passa para a de baixo. */
+.lado-a-lado .campo {
+  flex: 1 1 14rem;
 }
 </style>
