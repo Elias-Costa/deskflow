@@ -139,10 +139,13 @@ compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em mo
 O painel é consultado com o Dapper, numa consulta agregada só, atrás da `IPainelConsulta` (RF-09, RNF-06). O `CLAUDE.md` resume os
 comandos, a arquitetura e as convenções em 107 linhas, que é o teto dele (RNF-24, D75). O `README.md` da raiz
 apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo em `docs/imagens/` (RNF-23).
-Requisitos na versão 1.5 e oitenta e uma decisões confirmadas em [decisoes.md](decisoes.md).
+Requisitos na versão 1.6 e cento e uma decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-**Próximo passo:** dividir a Entrega 10, Bônus, em passos (RNF-10 e RF-11).
+A Entrega 10, Melhorias, foi dividida em dez passos, e nenhum foi feito ainda. Depois dela vem a
+Entrega 11, Visual, já dividida em onze (D97).
+
+**Próximo passo:** 10.1, recusar a mudança simultânea no chamado.
 
 ## Entregas
 
@@ -159,7 +162,8 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 7. Front: telas | `PRONTO` em 21/12/2026 | Gestão de perfis |
 | 8. Dapper e documentação | `PRONTO` em 22/12/2026 | Dapper fora do painel |
 | 9. Publicação | `PRONTO` em 22/12/2026 | Hospedagem na nuvem |
-| 10. Bônus | `PENDENTE` | O que está na seção 8 dos requisitos |
+| 10. Melhorias | `EM ANDAMENTO` | O que está na seção 8 dos requisitos |
+| 11. Visual | `PENDENTE` | Tema escuro, biblioteca de componentes, mudança na API |
 
 Status possíveis: `PENDENTE`, `EM ANDAMENTO` e `PRONTO`.
 
@@ -1456,6 +1460,322 @@ do `/health`. Nenhum segredo entra num arquivo versionado nem numa imagem (RNF-1
 - Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
 - **Commit:** `docs: fecha a entrega da publicação`
 
+## Entrega 10, passo a passo
+
+Um commit por passo. Os passos do back só terminam com `dotnet build` sem aviso e `dotnet test` verde; os do front, com
+`npm run type-check` e `npm run test:unit -- --run`. O teste vem antes do código. São três partes independentes: a concorrência
+(RNF-10), nos passos 10.1 e 10.2; a gestão de perfis (RF-11), do 10.3 ao 10.7; e a troca de pessoa em outra aba (RN-07, RF-09), no
+10.8 e no 10.9. A tela de usuários já nasce com esse cuidado, no 10.6.
+
+| # | Passo | Status |
+|---|---|---|
+| 10.1 | Recusar a mudança simultânea no chamado | `PENDENTE` |
+| 10.2 | Tratar o 409 na tela do chamado | `PENDENTE` |
+| 10.3 | Alterar o perfil no domínio | `PENDENTE` |
+| 10.4 | Listar os usuários na API | `PENDENTE` |
+| 10.5 | Alterar o perfil na API | `PENDENTE` |
+| 10.6 | Ver os usuários na tela | `PENDENTE` |
+| 10.7 | Alterar o perfil na tela | `PENDENTE` |
+| 10.8 | Recarregar o detalhe quando a pessoa muda | `PENDENTE` |
+| 10.9 | Atualizar o painel quando a pessoa muda | `PENDENTE` |
+| 10.10 | Fechar a entrega | `PENDENTE` |
+
+### 10.1 Recusar a mudança simultânea no chamado
+
+- **Fazer:** a coluna `rowversion` do chamado, declarada só na `TicketConfiguration`, como *shadow property* (D82, D37), com a migration
+  `AdicionaVersaoNoTicket`; e o `DbUpdateConcurrencyException` no `GlobalExceptionHandler`, com 409 e uma mensagem própria, que diga que
+  outra pessoa alterou o chamado (RNF-10). A mensagem da exceção é do EF Core, em inglês, e não pode sair na resposta.
+- **Quem muda a versão é o SQL Server**, a cada `UPDATE` na linha. O EF Core só acrescenta a versão lida ao `WHERE`, e a exceção nasce
+  quando nenhuma linha é alterada. O `TicketService` não muda.
+- **Testar no banco:** dois contextos leem o mesmo chamado e os dois o alteram. O segundo `SaveChangesAsync` lança a exceção, e a mudança
+  do primeiro fica.
+- **Testar na API, sem depender de tempo:** duas requisições em paralelo passariam ou falhariam por sorte. Um interceptor de teste, que
+  altera o chamado por outro contexto logo antes de a API gravar, provoca o conflito sempre. Assumir e mudar o status devolvem 409, com
+  `detail` em português.
+- **Testar a resolução recusada:** o 409 ao resolver não registra o convite da pesquisa, porque o evento só é tratado depois de salvar
+  (RF-10).
+- **Testar o comentário:** com o chamado alterado do mesmo jeito, comentar continua com 201 (D83).
+- **Não faz parte:** a versão na resposta ou na requisição (D82), `rowversion` no usuário, e tentar de novo sozinho.
+- **Pronto quando:** tirar o `IsRowVersion`, só para conferir, deixa os testes do 409 vermelhos, e a migration, lida com
+  `dotnet ef migrations script --idempotent`, só acrescenta a coluna.
+- **Commit:** `feat(tickets): recusa com 409 a mudança simultânea no chamado`
+
+### 10.2 Tratar o 409 na tela do chamado
+
+- **Fazer:** no `useDetalheDoTicket`, o 409 de uma ação passa pelo mesmo caminho do 422: mostra a mensagem da API e busca o chamado de
+  novo (D84). Quem reconhece o status fica em `api/erros.ts`, como o `ehRegraViolada`.
+- **Testar:** com 409 ao assumir e ao mudar o status, a mensagem aparece, o chamado é buscado de novo, as ações passam a ser as do status
+  novo, e o comentário começado continua no campo. Os outros erros continuam sem nova busca.
+- **Não faz parte:** repetir a ação sozinha e o 409 do cadastro, que já mostra a sua mensagem.
+- **Pronto quando:** os testes do 422 passam sem mudar.
+- **Commit:** `feat(web): atualiza o chamado quando outra pessoa o alterou`
+
+### 10.3 Alterar o perfil no domínio
+
+- **Fazer:** um método do `Usuario` que troca o perfil e recebe também o Id de quem altera. Se for a própria pessoa, lança
+  `DomainException`, que já vira 422 (RN-09, RNF-02). E o `Perfil.EhAdmin()`, ao lado do `EhAtendente()`, para que exista uma definição só.
+- **A ordem importa:** alterar o próprio é recusado mesmo com o perfil igual. Só depois disso o perfil igual passa sem mudar nada (D88).
+- **Testar:** as trocas entre os três perfis; o próprio, com perfil diferente e igual; o mesmo perfil em outra pessoa; e um número fora do
+  enum, recusado como no `Usuario.Criar`. O `EhAdmin` com os três perfis.
+- **Não faz parte:** conferir se quem altera é Admin, que é do caso de uso, no 10.5.
+- **Pronto quando:** o perfil só muda por esse método, e o `Domain` continua sem pacote (RNF-01).
+- **Commit:** `feat(usuarios): impede que a pessoa altere o próprio perfil`
+
+### 10.4 Listar os usuários na API
+
+- **Fazer:** `GET /api/usuarios`, com a policy de Admin na rota e a conferência repetida no caso de uso, como já é com o atendente (RF-11).
+  A resposta é uma lista com Id, nome, e-mail e perfil, por nome, com o Id no desempate (D86). O Id vai junto porque a rota do 10.5
+  precisa dele.
+- **O hash não sai do banco** (RNF-08, RNF-13): a consulta traz só as colunas usadas, sem rastrear.
+- **O `Email` tem conversão:** peça a propriedade inteira na consulta. Um filtro ou uma ordem por `Email.Valor` não vira SQL.
+- **Testar:** Admin recebe todos, na ordem; Agente e Cliente recebem 403; sem token, 401. O caso de uso também recusa sem a policy. O SQL
+  da lista não cita o `SenhaHash`.
+- **Não faz parte:** paginação, busca e filtro (D86).
+- **Pronto quando:** pelo Scalar, Carla vê os três usuários de exemplo, e Ana recebe 403.
+- **Commit:** `feat(usuarios): lista os usuários para o admin`
+
+### 10.5 Alterar o perfil na API
+
+- **Fazer:** `PATCH /api/usuarios/{id}/perfil`, só de Admin, que responde 204 (RF-11). O caso de uso confere o perfil do token, depois lê
+  no banco se quem pede ainda é Admin (D85), busca a pessoa e chama o método do 10.3. Com o código, a RN-09 e o RF-11 passam a citar a
+  conferência no banco.
+- **O Id de quem altera vem do token**, nunca do corpo (RN-07). O perfil no corpo é obrigatório e segue o conversor de enum (D26).
+- **Testar:** 204, com o perfil novo no banco; o mesmo perfil, 204 (D88); o próprio, 422; pessoa inexistente, 404; perfil ausente,
+  desconhecido ou numérico, 400; Agente e Cliente, 403; sem token, 401.
+- **Testar o Admin rebaixado:** com dois Admins, o primeiro rebaixa o segundo, e o segundo, com o token antigo, recebe 403 ao tentar
+  rebaixar o primeiro, que continua Admin.
+- **Testar o próximo login:** o token antigo mantém o acesso anterior às outras rotas, e entrar de novo traz o perfil novo (D8).
+- **Não faz parte:** derrubar o token de quem mudou de perfil e mexer nos chamados da pessoa (D89).
+- **Pronto quando:** pelo Scalar, Carla promove Bruno a Agente, e ele vê o painel depois de entrar de novo.
+- **Commit:** `feat(usuarios): permite ao admin alterar o perfil de outra pessoa`
+
+### 10.6 Ver os usuários na tela
+
+- **Fazer:** a tela `/usuarios`, com nome, e-mail e perfil de cada pessoa (RF-11), a função em `api/`, os tipos em `types/api.ts` e o
+  composable. O item Usuários aparece no menu só para Admin. A rota é marcada para Admin, e a guarda leva os outros a `/tickets`, como no
+  painel (D67).
+- **Situações:** carregando, erro e sucesso. A lista nunca vem vazia, porque quem a abre está nela (RNF-18).
+- **Os textos dos perfis:** o enum não aparece cru, e o `type-check` acusa o valor que ficar sem texto, como em `textos/chamado.ts`.
+- **Se outra pessoa entra em outra aba:** outro Admin recebe a lista buscada de novo, e os demais vão a `/tickets` (D92). Sem sessão, a
+  tela não chama a API: ela já está a caminho do login.
+- **Testar:** as três situações; o menu e a guarda com os três perfis; sem sessão, o login com volta à tela pedida (RF-02); e a troca de
+  pessoa, para outro Admin e para quem não é, com a resposta atrasada descartada.
+- **Não faz parte:** alterar o perfil, do 10.7.
+- **Pronto quando:** Carla vê a lista, Ana e Bruno não veem o item e vão a `/tickets` pelo endereço, e a tela funciona em 375 px.
+- **Commit:** `feat(web): mostra os usuários ao admin`
+
+### 10.7 Alterar o perfil na tela
+
+- **Fazer:** em cada linha, um seletor de perfil e um botão Salvar (D87). A linha de quem entrou mostra só o texto, porque o próprio perfil
+  não pode ser alterado (RN-09). Depois do 204, a linha passa a ter o perfil novo, e a tela avisa que ele vale no próximo login da pessoa
+  (RF-11).
+- **Durante o envio:** o Salvar da linha fica desabilitado até a resposta. No erro, a mensagem da API aparece e o perfil gravado continua
+  sendo o anterior.
+- **Todo campo tem rótulo** (RNF-18): com um seletor por linha, o rótulo precisa dizer de quem é o perfil.
+- **Testar:** mudar o seletor não chama a API; Salvar chama, com o Id e o perfil certos; a própria linha não tem seletor; o sucesso, o erro
+  e o botão durante o envio.
+- **Não faz parte:** pedir confirmação e alterar várias pessoas de uma vez.
+- **Pronto quando:** Carla promove Bruno pela tela, e ele vê o Painel no menu depois de sair e entrar.
+- **Commit:** `feat(web): permite ao admin alterar perfis`
+
+### 10.8 Recarregar o detalhe quando a pessoa muda
+
+- **Fazer:** o `useDetalheDoTicket` acompanha, além do número do chamado, o Id de quem está na sessão, como o `useListaDeTickets` já faz, e
+  busca o chamado de novo quando ele muda (RN-07, D90).
+- **Quem saiu não é outra pessoa:** sem sessão, a tela já está a caminho do login, e a chamada iria sem token.
+- **A ação em andamento também conta:** hoje o `executarAcao` só descarta a resposta quando o número muda. Com outra pessoa no mesmo
+  chamado, a resposta pedida pela anterior também não pode chegar à tela.
+- **Testar:** outra pessoa que pode ver o chamado recebe os dados e as ações dela; um Cliente que não pode vê `Chamado não encontrado.`,
+  sem nada do anterior; a resposta atrasada da pessoa anterior é descartada, na carga e na ação; e sair não busca nada.
+- **Não faz parte:** guardar o comentário começado pela pessoa anterior (D90).
+- **Pronto quando:** com um chamado de Ana aberto numa aba e Bruno entrando em outra, a primeira deixa de mostrá-lo sem recarregar a
+  página.
+- **Commit:** `fix(web): recarrega o chamado quando outra pessoa entra em outra aba`
+
+### 10.9 Atualizar o painel quando a pessoa muda
+
+- **Fazer:** o `usePainel` acompanha quem está na sessão. Para outro atendente, busca os números de novo; o Cliente vai a `/tickets` (RF-09,
+  D91).
+- **O `onMounted` roda uma vez só:** a carga passa a depender de um valor que muda, e a resposta antiga pode chegar depois da nova.
+- **Testar:** outro atendente recebe os números novos; o Cliente vai a `/tickets`, sem nenhuma chamada ao painel; a resposta atrasada é
+  descartada; e sair não busca nada.
+- **Não faz parte:** atualizar os números de tempos em tempos.
+- **Pronto quando:** com o painel de Ana aberto numa aba e Bruno entrando em outra, a primeira vai aos chamados dele.
+- **Commit:** `fix(painel): atualiza o painel quando outra pessoa entra em outra aba`
+
+### 10.10 Fechar a entrega
+
+- `dotnet build` sem aviso e `dotnet test` verde, com o código de saída conferido. Em `web/`, `npm run type-check` e
+  `npm run test:unit -- --run`. O push mostra os jobs `back` e `front` verdes (RNF-21).
+- Conferir as camadas e o acesso, com a skill `revisar-camadas` e o agente `revisor-de-acesso`: há rotas, consulta e DTO novos.
+- Percorrer, num volume novo, `docker compose up --build`: a promoção de Bruno pela tela, o 403 de Ana na API e o 422 de Carla no próprio
+  perfil. Com duas abas, trocar de pessoa com o detalhe, com o painel e com
+  a tela de usuários abertos.
+- Marcar em `requisitos.md` os três critérios do RF-11.
+- Atualizar o `README.md`: o Admin deixa de fazer "por enquanto, o mesmo que o Agente". Conferir também o `CLAUDE.md`, em no máximo 107
+  linhas (D75).
+- Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
+- **Commit:** `docs: fecha a entrega das melhorias`
+
+## Entrega 11, passo a passo
+
+Um commit por passo, só no front. Cada passo termina com `npm run type-check` e `npm run test:unit -- --run`, e com a conferência à mão em
+375 px e em tela larga, porque o `jsdom` não calcula layout. O CSS continua próprio (D66), e a direção é a da D93: linhas claras, lista
+densa e uma ação principal por tela. A medida de boa prática é a WCAG 2.2, nível AA (RNF-26, D98). A API não muda.
+
+| # | Passo | Status |
+|---|---|---|
+| 11.1 | Renovar as cores, os botões e os campos | `PENDENTE` |
+| 11.2 | Identificar o sistema e a tela atual | `PENDENTE` |
+| 11.3 | Tornar os formulários mais claros | `PENDENTE` |
+| 11.4 | Dar o novo visual às telas de acesso | `PENDENTE` |
+| 11.5 | Deixar a lista mais densa | `PENDENTE` |
+| 11.6 | Limpar filtros e voltar à lista | `PENDENTE` |
+| 11.7 | Separar a conversa dos dados no detalhe | `PENDENTE` |
+| 11.8 | Confirmar antes de fechar o chamado | `PENDENTE` |
+| 11.9 | Ajustar a abertura do chamado e os usuários | `PENDENTE` |
+| 11.10 | Abrir a lista a partir do painel | `PENDENTE` |
+| 11.11 | Fechar a entrega | `PENDENTE` |
+
+### 11.1 Renovar as cores, os botões e os campos
+
+- **Fazer:** no `main.css`, a nova paleta nas variáveis, o tamanho dos textos, o botão discreto como padrão, uma classe para o principal e
+  o foco visível de links, botões e campos (D93). O botão que envia cada formulário recebe a classe do principal, menos Comentar e Buscar.
+- **Duas linhas diferentes:** a que só separa blocos pode ser clara. A borda do campo é o que mostra que ali se digita, e precisa de
+  contraste de 3 para 1 com o fundo. Uma variável só para as duas não serve.
+- **Contraste do texto:** 4,5 para 1, inclusive o secundário, o do botão desabilitado que ainda precisa ser lido e o do selo.
+- **Área de clique:** botões, links do menu e a marcação "Somente atrasados" têm pelo menos 24 px de altura e de largura, mesmo na lista densa.
+- **O campo continua com 16 px:** abaixo disso, o Safari do iPhone amplia a tela ao focar.
+- **Testar:** os testes que existem passam sem mudar. À mão, percorrer cada tela só com o teclado e ver sempre onde está o foco.
+- **Não faz parte:** mudar o HTML além das classes, tema escuro (D95) e fonte baixada.
+- **Pronto quando:** toda cor do CSS vem de uma variável, e nenhuma tela tem dois botões cheios.
+- **Commit:** `feat(web): renova as cores, os botões e os campos`
+
+### 11.2 Identificar o sistema e a tela atual
+
+- **Fazer:** o nome DeskFlow no começo do cabeçalho e o item da tela atual marcado, no menu do topo (D94). Sair vira botão discreto.
+- **O detalhe também é Chamados:** `/tickets/1` e `/tickets/novo` são rotas irmãs de `/tickets`, e não filhas. Por isso o
+  `router-link-active` do Vue Router não marca o item sozinho.
+- **O título da aba:** cada tela tem o seu, como `Chamado 11 | DeskFlow`, definido num lugar só, no router. O número vem do endereço, e não
+  da resposta da API.
+- **O foco acompanha a troca de tela:** no front, a página não recarrega, e o leitor de tela não percebe que ela mudou. Depois de navegar,
+  o foco vai para o `h1`. Mudar só o filtro ou a página da lista não tira o foco de onde está.
+- **No detalhe, o `h1` ainda não existe:** ele só aparece quando o chamado chega. Até lá, o foco precisa de outro lugar para ir.
+- **Não só pela cor:** o item atual leva também o `aria-current`, para quem usa leitor de tela.
+- **Testar:** o item marcado em `/tickets`, no detalhe, em `/tickets/novo`, em `/painel` e em `/usuarios`, e só um por vez. O título de cada
+  tela, inclusive ao ir de um chamado para outro, e o foco no `h1` ao navegar, mas não ao filtrar.
+- **Não faz parte:** menu lateral (D94) e menu que abre e fecha no celular.
+- **Pronto quando:** com os três itens do Admin e um nome comprido, o cabeçalho não rola para o lado em 375 px.
+- **Commit:** `feat(web): mostra o sistema e a tela atual no cabeçalho e na aba`
+
+### 11.3 Tornar os formulários mais claros
+
+- **Fazer:** nos formulários de login, cadastro, abertura e comentário, ligar cada erro ao seu campo, com `aria-describedby` e
+  `aria-invalid`; levar o foco ao primeiro campo com erro depois do 400; mostrar os limites do título e da senha do cadastro antes do erro
+  (D101); e, durante o envio, desabilitar o botão e trocar o texto, como em `Entrando...`.
+- **O login e o cadastro ainda aceitam dois cliques:** no cadastro, o segundo envio recebe o 409 do e-mail que o primeiro acabou de
+  gravar.
+- **O navegador pode preencher a senha:** o `autocomplete` diz o que é cada campo. No login, a senha é `current-password`; no cadastro,
+  `new-password`.
+- **Espere a tela mudar antes do foco:** o erro só existe no HTML depois do `nextTick`, e o campo desabilitado não recebe foco.
+- **Testar:** o erro de cada campo ligado a ele; o foco no primeiro com erro, na ordem da tela; a dica do título e a da senha; um clique
+  duplo no login e no cadastro faz uma chamada só; e o botão volta depois do erro.
+- **Não faz parte:** validar no front (D101), contador de letras e medidor de força da senha.
+- **Pronto quando:** dá para se cadastrar, errar os três campos e corrigi-los só com o teclado.
+- **Commit:** `feat(web): liga os erros aos campos e mostra os limites`
+
+### 11.4 Dar o novo visual às telas de acesso
+
+- **Fazer:** login e cadastro num bloco centralizado, com o nome DeskFlow em cima, porque nessas telas não há cabeçalho.
+- **Um título só:** o `h1` continua sendo Entrar ou Cadastrar-se, e o nome do sistema não é título.
+- **Testar:** os testes das duas telas passam sem mudar. À mão, os três erros do cadastro ao mesmo tempo.
+- **Não faz parte:** imagem de fundo, logotipo e recuperar senha.
+- **Pronto quando:** em 375 px, o formulário cabe sem rolar para o lado, e o teclado do celular não esconde o campo em uso.
+- **Commit:** `feat(acesso): renova as telas de entrada e de cadastro`
+
+### 11.5 Deixar a lista mais densa
+
+- **Fazer:** linhas mais baixas, cabeçalho da tabela discreto, destaque da linha sob o mouse, solicitante e responsável em tom secundário,
+  "Abrir chamado" ao lado do título com a aparência do botão principal, e busca e filtros mais compactos.
+- **Continua link:** "Abrir chamado" leva a outra tela, e por isso só a aparência é de botão. Assim ele ainda abre em outra aba.
+- **Nada some:** os sete dados do RF-04, os rótulos dos filtros (RNF-18) e os blocos da tela estreita (D69) continuam.
+- **Testar:** os testes da lista passam sem mudar. À mão, com título e nomes compridos e sem espaço.
+- **Não faz parte:** ordenar por coluna, escolher colunas e cor por prioridade: a única cor forte da linha é a do atraso.
+- **Pronto quando:** em tela larga, cabem mais chamados à vista do que antes, e em 375 px nada rola para o lado.
+- **Commit:** `feat(tickets): deixa a lista de chamados mais densa`
+
+### 11.6 Limpar filtros e voltar à lista
+
+- **Fazer:** um botão Limpar filtros, que tira a busca e os filtros da URL e aparece só quando há algum ativo, também junto de "Nenhum
+  chamado encontrado."; e, no detalhe, o link Voltar aos chamados, com os filtros e a página de antes (D100).
+- **De onde veio a pessoa:** o Vue Router guarda o endereço anterior no estado do histórico. Só vale se for o da lista. Quem veio do painel,
+  de `/tickets/novo` ou de outra aba vai a `/tickets`.
+- **Avisar sem interromper:** "Carregando chamados..." e "Nenhum chamado encontrado." levam `role="status"`, para que o leitor de tela os
+  leia sem mudar o foco. O `alert` continua só para erro. O elemento com o `role` já precisa estar na tela quando o texto muda.
+- **Testar:** limpar volta à página 1 e esvazia os campos; sem filtro, o botão não aparece; o link volta com os filtros e a página, e sem
+  eles quando a pessoa chegou por outro caminho.
+- **Não faz parte:** guardar filtros no navegador (D100) e filtros salvos por pessoa.
+- **Pronto quando:** filtrar, ir à página 2, abrir um chamado e voltar pelo link mostra a mesma lista.
+- **Commit:** `feat(tickets): limpa os filtros e volta à lista como ela estava`
+
+### 11.7 Separar a conversa dos dados no detalhe
+
+- **Fazer:** em tela larga, duas colunas: descrição, comentários e o campo de comentar à esquerda; status, ações e dados à direita. Em tela
+  estreita, uma coluna, com o status e as ações antes da conversa. A ação principal de cada status é a da D93.
+- **A ordem do HTML é a da tela estreita:** o grid do CSS só muda o lugar na tela larga. O teclado e o leitor de tela seguem o HTML.
+- **Testar:** em cada status, qual ação é a principal e que só há uma. No Aberto, Assumir; "Assumir para mim" nunca é a principal. Os
+  testes das ações, do comentário e da troca de chamado continuam passando.
+- **Não faz parte:** mudar quais ações aparecem ou a ordem delas (RF-07) e fixar a coluna ao rolar.
+- **Pronto quando:** com dez comentários, as ações ficam à vista ao abrir o chamado, na tela larga e em 375 px.
+- **Commit:** `feat(tickets): separa a conversa dos dados no detalhe`
+
+### 11.8 Confirmar antes de fechar o chamado
+
+- **Fazer:** Fechar abre uma janela que diz que o chamado não poderá ser reaberto, com os botões Cancelar e Fechar chamado. Só o segundo
+  chama a API (D99).
+- **Use o `<dialog>` com `showModal`:** o navegador prende o foco na janela, a fecha com Esc e devolve o foco ao botão. Com o atributo
+  `open`, nada disso acontece.
+- **O foco começa em Cancelar:** assim, um Enter a mais não fecha o chamado.
+- **O `jsdom` pode não ter o `showModal`:** confira antes de escrever o teste. Se faltar, ele precisa de um substituto só no teste.
+- **Testar:** Fechar não chama a API; Cancelar e Esc também não; confirmar chama uma vez; as outras ações continuam com um clique; e
+  trocar de chamado com a janela aberta não fecha o novo.
+- **Não faz parte:** confirmar outras ações e mudar a API.
+- **Pronto quando:** dá para fechar e para desistir só com o teclado, no Aberto e no Resolvido.
+- **Commit:** `feat(tickets): pede confirmação antes de fechar o chamado`
+
+### 11.9 Ajustar a abertura do chamado e os usuários
+
+- **Fazer:** em `/tickets/novo`, módulo e prioridade lado a lado quando couberem; em `/usuarios`, a mesma tabela da lista de chamados, com
+  Salvar discreto em cada linha.
+- **O estilo que se repete:** a tabela passa a ter dois usos, e o que for igual sai do `scoped` da lista para o `main.css` (D66).
+- **Testar:** os testes das duas telas passam sem mudar. À mão, os quatro erros da abertura ao mesmo tempo, cada um no seu campo.
+- **Não faz parte:** campo novo e validação no front.
+- **Pronto quando:** as duas telas funcionam em 375 px.
+- **Commit:** `feat(web): ajusta a abertura do chamado e a tela de usuários`
+
+### 11.10 Abrir a lista a partir do painel
+
+- **Fazer:** cada número do painel vira um link para a lista já filtrada (D96), com o novo visual. Atrasados continua numa linha só dele.
+- **Use os nomes da URL da lista** (D65): `status` com o valor da API e `somenteAtrasados=true`. O texto da tela, como "Em atendimento",
+  não serve de filtro.
+- **O link precisa dizer aonde leva:** "4", sozinho, não ajuda quem usa leitor de tela.
+- **Testar:** o endereço de cada um dos cinco status e o de Atrasados, inclusive com zero.
+- **Não faz parte:** gráfico, período e filtro no próprio painel.
+- **Pronto quando:** com os chamados de exemplo, a quantidade da lista aberta bate com o número clicado, nos seis.
+- **Commit:** `feat(painel): abre a lista filtrada a partir de cada número`
+
+### 11.11 Fechar a entrega
+
+- `npm run type-check`, `npm run test:unit -- --run` e `npm run build`. O push mostra os jobs `back` e `front` verdes (RNF-21).
+- Percorrer todas as telas com os três perfis, em 375 px e em tela larga, com o mouse e só com o teclado.
+- Conferir com o DevTools do navegador o contraste do texto, dos campos e do selo, e rodar a auditoria de acessibilidade do Lighthouse em
+  cada tela. Ela não acha tudo: o teclado e a ordem do foco são conferidos à mão.
+- Conferir cada tela com zoom de 200% e em 320 px de largura, o mínimo da WCAG 2.2 AA, menor que os 375 px do RNF-18 (RNF-26).
+- Refazer as imagens de `docs/imagens/`, com os chamados de exemplo, e conferir se o `README.md` ainda descreve as telas.
+- Marcar em `requisitos.md` os critérios novos do RF-01, RF-03, RF-04, RF-05, RF-07 e RF-09.
+- Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
+- **Commit:** `docs: fecha a entrega do visual`
+
 ## Como usar
 
 1. **Uma entrega por vez**, na ordem.
@@ -1474,15 +1794,3 @@ do `/health`. Nenhum segredo entra num arquivo versionado nem numa imagem (RNF-1
 6. Decisão tomada no caminho está em `decisoes.md`, com o porquê.
 7. O `README.md`, quando existir, continua verdadeiro.
 8. Status `PRONTO` com a data aqui, e "Estado atual" reescrito, sem acumular parágrafo.
-
-## Melhorias
-
-Ideias para depois das entregas. Nenhuma faz parte de um passo nem bloqueia o próximo.
-
-- **Recarregar o detalhe quando outra pessoa entra em outra aba.** A lista já faz isso (D70), mas o detalhe continua mostrando o
-  chamado da pessoa anterior até alguém recarregar a página (RN-07). O `useDetalheDoTicket` passaria a acompanhar também a
-  sessão, como o `useListaDeTickets`, com um teste da troca de pessoa e a D70 estendida ao detalhe.
-- **Atualizar o painel quando outra pessoa entra em outra aba.** O painel aberto continua com os números de antes, mesmo que quem
-  entrou seja Cliente, porque a guarda do router só age ao trocar de tela (RF-09). Para outro atendente, o `usePainel` buscaria
-  os números de novo, como a lista (D70). O Cliente iria a `/tickets`, como já vai ao abrir o painel (D67). Precisa de um teste
-  de cada caso e da decisão registrada.

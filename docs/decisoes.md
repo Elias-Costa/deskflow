@@ -97,6 +97,26 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D79 | Quem espera o banco é o Compose, por um healthcheck | Decidida |
 | D80 | O front do Compose responde na porta 5173 | Decidida |
 | D81 | Sem a chave do JWT no `.env`, o Compose não sobe | Decidida |
+| D82 | O 409 do chamado cobre só requisições simultâneas | Decidida |
+| D83 | Comentar não confere a versão do chamado | Decidida |
+| D84 | No 409, a tela do chamado mostra a mensagem e busca de novo | Decidida |
+| D85 | Ao alterar um perfil, a API confere no banco se quem pede ainda é Admin | Decidida |
+| D86 | A lista de usuários vem inteira, por nome | Decidida |
+| D87 | O perfil só muda ao clicar em Salvar | Decidida |
+| D88 | Pedir o perfil que a pessoa já tem devolve 204 | Decidida |
+| D89 | O atendente que vira Cliente continua responsável pelos seus chamados | Decidida |
+| D90 | O detalhe do chamado recarrega quando outra pessoa entra em outra aba | Decidida |
+| D91 | O painel se atualiza quando outra pessoa entra em outra aba | Decidida |
+| D92 | A tela de usuários se atualiza quando outra pessoa entra em outra aba | Decidida |
+| D93 | Visual minimalista, com uma ação principal por tela | Decidida |
+| D94 | O menu continua no topo | Decidida |
+| D95 | Só o tema claro | Decidida |
+| D96 | Cada número do painel abre a lista filtrada | Decidida |
+| D97 | O visual é a Entrega 11, depois das Melhorias | Decidida |
+| D98 | A medida de boa prática nas telas é a WCAG 2.2, nível AA | Decidida |
+| D99 | Fechar um chamado pede confirmação | Decidida |
+| D100 | Limpar filtros e voltar à lista como ela estava | Decidida |
+| D101 | O formulário mostra os limites antes do erro | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -844,7 +864,8 @@ o lado, com uma linha de CSS, mas que esconderia à direita justamente o prazo e
 ## D70: a lista recarrega quando outra pessoa entra em outra aba
 
 **21/12/2026, decidida.** RN-07 e RF-04. Completa a D63. Quando a sessão passa a ser de outra pessoa, a lista de chamados busca os
-dados de novo, com o token dela. Vale para a lista; as outras telas de chamado não foram discutidas.
+dados de novo, com o token dela. O detalhe segue a D90, o painel, a D91, e a tela
+de usuários, a D92.
 
 **Por quê:** a store relê a sessão e o cabeçalho troca de nome, mas a tela continua montada, com os chamados da pessoa anterior
 até alguém recarregar a página.
@@ -986,3 +1007,209 @@ banco. O `.env.example` mostra o nome dela, sem valor real.
 **Custo aceito:** o Compose confere o arquivo inteiro, e por isso até `docker compose up -d db` passa a exigir a chave, também de quem
 roda a API com `dotnet run`. **Descartada:** aceitar a falta e deixar a API recusar iniciar, em que o banco e o front subiriam e o
 motivo só apareceria no log da API.
+
+## D82: o 409 do chamado cobre só requisições simultâneas
+
+**22/12/2026, decidida.** RNF-10. O chamado ganha uma coluna `rowversion`. O EF Core compara, ao gravar, a versão lida na mesma
+requisição, e a mudança que chega depois de outra recebe 409. A versão não sai na resposta nem volta na requisição. Como a chave do
+comentário (D37), ela existe só no mapeamento.
+
+**Por quê:** é o que o RNF-10 pede, sem mudar o contrato da API. A mudança de status feita sobre uma tela velha já recebe o 422 da
+RN-03 quando não vale mais.
+
+**Custo aceito:** com a tela aberta há minutos, "Assumir para mim" ainda troca o responsável sem avisar que ele mudou.
+**Descartada:** a versão no detalhe, devolvida ao assumir e ao mudar o status, que pegaria esse caso, mas mudaria o DTO, a seção 4
+dos requisitos, o front e os testes que já chamam essas rotas.
+
+## D83: comentar não confere a versão do chamado
+
+**22/12/2026, decidida.** RN-06 e RNF-10. Completa a D82. O comentário grava só a própria linha, sem ler nem mudar a versão do
+chamado.
+
+**Por quê:** o RNF-10 fala de atendentes que alteram o chamado, e um comentário não desfaz a mudança de ninguém.
+
+**Custo aceito:** se alguém fecha o chamado no mesmo instante, o comentário pode entrar num chamado Fechado. **Descartada:** comentar
+também mudar a versão, em que dois comentários simultâneos, ou um comentário e uma ação, receberiam 409 sem que ninguém tivesse
+errado.
+
+## D84: no 409, a tela do chamado mostra a mensagem e busca de novo
+
+**22/12/2026, decidida.** RF-07 e RNF-10. Ao assumir ou mudar o status, o 409 é tratado como o 422: a mensagem da API aparece, e o
+chamado é buscado de novo, sem perder um comentário começado.
+
+**Por quê:** nos dois casos outra pessoa mudou o chamado antes, e os botões da tela são os do status antigo.
+
+**Custo aceito:** quem quiser a mesma ação precisa clicar de novo. **Descartada:** só a mensagem, sem mudar o front, mas com os botões
+errados até recarregar a página.
+
+## D85: ao alterar um perfil, a API confere no banco se quem pede ainda é Admin
+
+**22/12/2026, decidida.** RN-09 e RF-11. Completa a D8. Só nessa rota, além do perfil do token, o caso de uso lê o do banco. Quem já
+não é Admin recebe 403.
+
+**Por quê:** o token de um Admin rebaixado vale por até 2 horas. Nesse tempo, ele poderia rebaixar quem o rebaixou, e o sistema ficaria
+sem Admin, o que a RN-09 diz que nunca acontece.
+
+**Custo aceito:** uma consulta a mais, numa rota rara. Dois Admins que se rebaixem no mesmo instante ainda passam, e a lista de
+usuários continua visível ao rebaixado até o token vencer. **Descartadas:** recusar a mudança que deixaria zero Admins, uma regra nova
+que ainda deixaria o rebaixado alterar os outros perfis; e aceitar o risco, que só se conserta direto no banco.
+
+## D86: a lista de usuários vem inteira, por nome
+
+**22/12/2026, decidida.** RF-11. `GET /api/usuarios` devolve todos, ordenados por nome, com o Id no desempate, sem paginação nem
+filtro.
+
+**Por quê:** é o que o RF-11 pede, com menos código na API e na tela.
+
+**Custo aceito:** o cadastro é público, e com milhares de pessoas a resposta fica grande. **Descartada:** a paginação da lista de
+chamados, com parâmetros novos na seção 4 dos requisitos, a página na URL e mais testes.
+
+## D87: o perfil só muda ao clicar em Salvar
+
+**22/12/2026, decidida.** RF-11. Em `/usuarios`, cada linha tem um seletor de perfil e um botão Salvar.
+
+**Por quê:** um engano no seletor não muda a permissão de ninguém.
+
+**Custo aceito:** um clique a mais, e um comportamento diferente do dos filtros da lista, que valem assim que mudam. **Descartada:**
+gravar ao mudar o seletor.
+
+## D88: pedir o perfil que a pessoa já tem devolve 204
+
+**22/12/2026, decidida.** RF-11. A API responde 204 e não muda nada. Alterar o próprio perfil continua 422, mesmo com o perfil igual.
+
+**Por quê:** o resultado pedido já é o atual, e repetir a requisição não vira erro.
+
+**Custo aceito:** é diferente da RN-03, que recusa mudar o chamado para o mesmo status. **Descartada:** 422, com uma regra e uma
+mensagem a mais na RN-09.
+
+## D89: o atendente que vira Cliente continua responsável pelos seus chamados
+
+**22/12/2026, decidida.** RN-04 e RN-09. Alterar o perfil não mexe em chamado nenhum. Outro atendente pode assumir (RN-04).
+
+**Por quê:** nenhum requisito pede a troca, e o histórico de quem atendeu fica como estava.
+
+**Custo aceito:** até alguém assumir, o chamado mostra um responsável que não atende mais, e ele só o vê se for também o solicitante
+(RN-07). **Descartada:** recusar a mudança enquanto houver chamado em andamento com a pessoa, que obrigaria a redistribuir antes e a
+consultar chamados ao mudar o perfil.
+
+## D90: o detalhe do chamado recarrega quando outra pessoa entra em outra aba
+
+**22/12/2026, decidida.** RN-07 e RF-05. Estende a D70 ao detalhe. Quando a sessão passa a ser de outra pessoa, a tela busca o chamado
+de novo, com o token dela. Se ela não puder vê-lo, aparece `Chamado não encontrado.`, como ao abrir o endereço.
+
+**Por quê:** a tela continuava com o chamado da pessoa anterior debaixo do nome de outra, até alguém recarregar a página.
+
+**Custo aceito:** o composable do detalhe passa a acompanhar também a sessão, e o comentário começado pela pessoa anterior se perde.
+**Descartada:** deixar como está, sem código a mais, mas mostrando a um Cliente um chamado que a API não lhe daria.
+
+## D91: o painel se atualiza quando outra pessoa entra em outra aba
+
+**22/12/2026, decidida.** RF-09. Completa a D67 e a D70. Com o painel aberto, se quem entrou é atendente, a tela busca os números de
+novo. Se é Cliente, vai a `/tickets`, como ao abrir o painel.
+
+**Por quê:** a guarda do router só age ao trocar de tela, e o painel ficava aberto para quem não pode vê-lo.
+
+**Custo aceito:** o composable do painel passa a acompanhar a sessão, e o destino do Cliente fica em dois lugares, na guarda e aqui.
+**Descartada:** deixar como está até recarregar a página.
+
+## D92: a tela de usuários se atualiza quando outra pessoa entra em outra aba
+
+**22/12/2026, decidida.** RF-11. Segue a D91. Com `/usuarios` aberta, se quem entrou é Admin, a tela busca a lista de novo. Se não é,
+vai a `/tickets`, como ao abrir a tela.
+
+**Por quê:** sem isso, os e-mails de todos continuariam visíveis para quem não pode vê-los, até alguém recarregar a página.
+
+**Custo aceito:** o composable da tela acompanha também a sessão, e o destino de quem não é Admin fica em dois lugares, na guarda e
+aqui. **Descartada:** só buscar ao abrir a tela.
+
+## D93: visual minimalista, com uma ação principal por tela
+
+**22/12/2026, decidida.** RNF-18. Continua a D66: CSS próprio, sem biblioteca nem fonte baixada. As linhas que separam blocos ficam
+claras, a lista fica mais densa, e cada tela tem no máximo um botão cheio, em azul. Os outros são discretos. O vermelho continua só para
+o atraso e os erros, sempre com texto (RF-04).
+
+No detalhe, a ação principal depende do status: Assumir no Aberto, Resolver no Em atendimento, Retomar atendimento no Aguardando cliente
+e Fechar no Resolvido. As ações possíveis e a ordem delas não mudam (RF-07).
+
+**Por quê:** quem atende passa o dia lendo a lista. Com bordas escuras em tudo e todos os botões iguais, nada se destaca.
+
+**Custo aceito:** quase todos os estilos mudam, e as imagens do `README.md` precisam ser refeitas. **Descartada:** o verde como cor
+principal, que combina com o agronegócio, mas costuma ser lido como "resolvido" num sistema de status.
+
+## D94: o menu continua no topo
+
+**22/12/2026, decidida.** O cabeçalho ganha o nome DeskFlow e marca a tela atual.
+
+**Por quê:** são dois ou três itens, e a tabela de chamados, com até sete colunas, precisa da largura.
+
+**Custo aceito:** se o menu crescer muito, a escolha precisa ser revista. **Descartada:** o menu lateral, comum nesse tipo de sistema, mas
+que tiraria largura da lista e pediria outro desenho no celular.
+
+## D95: só o tema claro
+
+**22/12/2026, decidida.** O front não tem tema escuro.
+
+**Por quê:** nenhum requisito pede, e ele dobraria a conferência de contraste em cada tela.
+
+**Custo aceito:** quem usa o sistema operacional no escuro vê o DeskFlow claro. As cores já ficam em variáveis (D66), e um segundo tema
+continua possível. **Descartada:** seguir a preferência do sistema operacional.
+
+## D96: cada número do painel abre a lista filtrada
+
+**22/12/2026, decidida.** RF-09. Clicar num status abre `/tickets` com aquele filtro, e clicar em Atrasados, com "Somente atrasados". O
+número zero também é um link.
+
+**Por quê:** quem vê quatro atrasados quer saber quais são. Os filtros já ficam na URL (D65), então basta um link.
+
+**Custo aceito:** é comportamento novo, com um critério a mais no RF-09. Entre abrir o painel e clicar, alguém pode mudar um chamado, e a
+lista não bater com o número. **Descartada:** o painel só com os números.
+
+## D97: o visual é a Entrega 11, depois das Melhorias
+
+**22/12/2026, decidida.** O novo visual fica numa entrega própria, depois da Entrega 10.
+
+**Por quê:** a tela de usuários, da Entrega 10, já existe quando o visual mudar, e cada tela é ajustada uma vez só.
+
+**Custo aceito:** o visual atual dura mais. **Descartada:** fazê-lo antes da gestão de perfis, com resultado mais cedo, mas com uma tela
+a mais para conferir depois.
+
+## D98: a medida de boa prática nas telas é a WCAG 2.2, nível AA
+
+**22/12/2026, decidida.** RNF-26. O contraste, o teclado, o foco, os erros de formulário e os avisos seguem a WCAG 2.2, no nível AA. O
+título da aba diz em que tela a pessoa está.
+
+**Por quê:** "boa prática" sem uma referência não se confere. A WCAG diz o que medir, e o que ajuda quem usa leitor de tela ou teclado
+também ajuda quem atende o dia todo.
+
+**Custo aceito:** mais atributos no HTML e uma conferência à mão, porque os testes não medem contraste nem largura. **Descartada:** uma
+biblioteca de componentes que já trouxesse parte disso, pelo motivo da D66.
+
+## D99: fechar um chamado pede confirmação
+
+**22/12/2026, decidida.** RN-03 e RF-07. Clicar em Fechar abre uma janela, com o `<dialog>` do HTML, que avisa que o chamado não poderá
+ser reaberto. Só a confirmação chama a API. As outras ações continuam com um clique.
+
+**Por quê:** Fechado é o estado final, e um clique errado só se resolve abrindo outro chamado.
+
+**Custo aceito:** um clique a mais e um componente novo. A API não confere a confirmação, que é só da tela. **Descartadas:** só tirar o
+destaque do botão, em que o engano ainda fecharia de vez; e pedir confirmação em todas as ações, que a pessoa passaria a aceitar sem ler.
+
+## D100: limpar filtros e voltar à lista como ela estava
+
+**22/12/2026, decidida.** RF-04 e RF-05. Um botão tira a busca e os filtros de uma vez, e aparece só quando há algum ativo. No detalhe, um
+link volta à lista com os filtros e a página de antes. Quem chegou por outro caminho vai à lista sem filtros.
+
+**Por quê:** a lista vazia não dizia como sair dela, e só o Voltar do navegador guardava os filtros.
+
+**Custo aceito:** o link depende do histórico do Vue Router e, num chamado aberto em outra aba, não tem filtros para recuperar.
+**Descartada:** guardar os filtros no navegador, que faria a lista abrir filtrada sem a pessoa pedir.
+
+## D101: o formulário mostra os limites antes do erro
+
+**22/12/2026, decidida.** RF-01 e RF-03. Uma dica abaixo do rótulo diz o tamanho aceito do título e, no cadastro, o da senha. Quem valida
+continua sendo só a API.
+
+**Por quê:** a pessoa só descobria o limite depois de errar.
+
+**Custo aceito:** os números passam a existir também no front, como texto, e mudar um limite pede mudar a dica. **Descartada:** validar no
+front, que repetiria a regra e as mensagens da API.
