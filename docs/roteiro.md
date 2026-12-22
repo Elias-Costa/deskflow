@@ -114,8 +114,9 @@ Trocar de chamado desmonta o formulário, e a resposta que chega depois não ent
 Assumir e mudar o status ficam no detalhe, no `AcoesDoTicket`, em `components/`, que mostra só ao atendente as ações da tabela do
 RF-07 no status atual. "Assumir para mim" aparece quando o Id do responsável não é o da sessão (D64). O componente só pede a ação:
 quem chama a API é o `useDetalheDoTicket`, que depois do 204 busca o chamado de novo, sem voltar ao carregando, para não perder um
-comentário começado. O 422 quer dizer que outra pessoa mudou o chamado antes: a tela mostra a mensagem da API e também busca de
-novo, e quem o reconhece é o `ehRegraViolada`, em `api/erros.ts`. Os outros erros só mostram a mensagem. Os botões ficam
+comentário começado. O 422 quer dizer que outra pessoa mudou o chamado antes, e o 409, que mudou ao mesmo tempo (RNF-10, D84): nos
+dois, a tela mostra a mensagem da API e também busca de novo, sem repetir a ação. Quem os reconhece são o `ehRegraViolada` e o
+`ehConflito`, em `api/erros.ts`. Os outros erros só mostram a mensagem. Os botões ficam
 desabilitados até a nova busca terminar, e a resposta que chega depois de trocar de chamado é descartada.
 
 O painel, na `PainelView`, mostra a quantidade de cada um dos cinco status, na ordem da API, e o total de atrasados, numa linha
@@ -144,10 +145,10 @@ apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo 
 Requisitos na versão 1.6 e cento e uma decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 10, Melhorias, foi dividida em dez passos, e o 10.1 está pronto. Depois dela vem a
+A Entrega 10, Melhorias, foi dividida em dez passos, e o 10.1 e o 10.2 estão prontos. Depois dela vem a
 Entrega 11, Visual, já dividida em onze (D97).
 
-**Próximo passo:** 10.2, tratar o 409 na tela do chamado.
+**Próximo passo:** 10.3, alterar o perfil no domínio.
 
 ## Entregas
 
@@ -1472,7 +1473,7 @@ Um commit por passo. Os passos do back só terminam com `dotnet build` sem aviso
 | # | Passo | Status |
 |---|---|---|
 | 10.1 | Recusar a mudança simultânea no chamado | `PRONTO` |
-| 10.2 | Tratar o 409 na tela do chamado | `PENDENTE` |
+| 10.2 | Tratar o 409 na tela do chamado | `PRONTO` |
 | 10.3 | Alterar o perfil no domínio | `PENDENTE` |
 | 10.4 | Listar os usuários na API | `PENDENTE` |
 | 10.5 | Alterar o perfil na API | `PENDENTE` |

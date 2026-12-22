@@ -497,6 +497,44 @@ describe('tela do chamado', () => {
 
     it.each([
       {
+        caso: 'assumir',
+        funcao: assumirTicket,
+        acao: 'Assumir',
+        atual: emAberto,
+        novo: comCarla,
+        acoes: ['Assumir para mim', 'Aguardar cliente', 'Resolver'],
+      },
+      {
+        caso: 'mudar o status',
+        funcao: alterarStatusDoTicket,
+        acao: 'Aguardar cliente',
+        atual: comAna,
+        novo: ticket,
+        acoes: ['Reabrir', 'Fechar'],
+      },
+    ])(
+      'mostra o conflito, atualiza as ações e mantém o comentário começado ao $caso junto com outra pessoa',
+      async ({ funcao, acao, atual, novo, acoes }) => {
+        const conflito =
+          'Outra pessoa alterou o chamado ao mesmo tempo. Confira como ele está agora e tente novamente.'
+        vi.mocked(detalharTicket).mockResolvedValueOnce(atual).mockResolvedValueOnce(novo)
+        vi.mocked(funcao).mockRejectedValue(erroDaApi(409, conflito))
+        const tela = await abrirTela()
+        await tela.get('#comentario').setValue('Vou olhar agora.')
+
+        await clicarEm(tela, acao)
+
+        expect(tela.get('[role="alert"]').text()).toBe(conflito)
+        expect(detalharTicket).toHaveBeenCalledTimes(2)
+        expect(lerAcoes(tela)).toEqual(acoes)
+        expect(tela.get<HTMLTextAreaElement>('#comentario').element.value).toBe('Vou olhar agora.')
+        // A ação não se repete sozinha: quem decide é a pessoa, depois de ver como o chamado ficou.
+        expect(funcao).toHaveBeenCalledTimes(1)
+      },
+    )
+
+    it.each([
+      {
         caso: 'da API',
         erro: erroDaApi(500, 'Ocorreu um erro inesperado.'),
         esperada: 'Ocorreu um erro inesperado.',

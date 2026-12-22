@@ -26,6 +26,10 @@ export function ehNaoEncontrado(erro: unknown): boolean {
   return isAxiosError(erro) && erro.response?.status === 404
 }
 
+export function ehConflito(erro: unknown): boolean {
+  return isAxiosError(erro) && erro.response?.status === 409
+}
+
 export function ehRegraViolada(erro: unknown): boolean {
   return isAxiosError(erro) && erro.response?.status === 422
 }

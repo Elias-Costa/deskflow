@@ -1,6 +1,6 @@
 import { ref, watch } from 'vue'
 
-import { ehNaoEncontrado, ehRegraViolada, lerErroDeFormulario } from '@/api/erros'
+import { ehConflito, ehNaoEncontrado, ehRegraViolada, lerErroDeFormulario } from '@/api/erros'
 import { alterarStatusDoTicket, assumirTicket, detalharTicket } from '@/api/tickets'
 import type { ComentarioResponse, StatusTicket, TicketResponse } from '@/types/api'
 
@@ -72,8 +72,9 @@ export function useDetalheDoTicket(id: () => number) {
       await acao(idDaAcao)
     } catch (erro) {
       mensagemNova = lerErroDeFormulario(erro).mensagem
-      // O 422 quer dizer que outra pessoa mudou o chamado antes, e a tela ainda oferece as ações do status antigo.
-      precisaBuscar = ehRegraViolada(erro)
+      // Nos dois casos, outra pessoa mudou o chamado, e a tela ainda oferece as ações do status antigo: no 422, antes do pedido, e
+      // no 409, ao mesmo tempo (RNF-10).
+      precisaBuscar = ehRegraViolada(erro) || ehConflito(erro)
     }
 
     // Busca sem passar pelo carregando, que tiraria o chamado da tela e, com ele, um comentário começado.
