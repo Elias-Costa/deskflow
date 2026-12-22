@@ -75,4 +75,71 @@ public class UsuarioTests
         Assert.Throws<ArgumentOutOfRangeException>(
             () => Usuario.Criar("Ana Souza", EmailDaAna, SenhaHash, inexistente));
     }
+
+    [Theory]
+    [InlineData(Perfil.Cliente, Perfil.Agente)]
+    [InlineData(Perfil.Cliente, Perfil.Admin)]
+    [InlineData(Perfil.Agente, Perfil.Cliente)]
+    [InlineData(Perfil.Agente, Perfil.Admin)]
+    [InlineData(Perfil.Admin, Perfil.Cliente)]
+    [InlineData(Perfil.Admin, Perfil.Agente)]
+    public void Outra_pessoa_altera_o_perfil(Perfil atual, Perfil novo)
+    {
+        var usuario = Usuario.Criar("Ana Souza", EmailDaAna, SenhaHash, atual);
+
+        usuario.AlterarPerfil(novo, Guid.NewGuid());
+
+        Assert.Equal(novo, usuario.Perfil);
+    }
+
+    [Theory]
+    [InlineData(Perfil.Cliente)]
+    [InlineData(Perfil.Agente)]
+    [InlineData(Perfil.Admin)]
+    public void Alterar_para_o_mesmo_perfil_nao_muda_nada(Perfil perfil)
+    {
+        var usuario = Usuario.Criar("Ana Souza", EmailDaAna, SenhaHash, perfil);
+
+        usuario.AlterarPerfil(perfil, Guid.NewGuid());
+
+        Assert.Equal(perfil, usuario.Perfil);
+    }
+
+    // O caso do Admin para Admin garante que a recusa vem antes de aceitar o perfil igual.
+    [Theory]
+    [InlineData(Perfil.Cliente)]
+    [InlineData(Perfil.Agente)]
+    [InlineData(Perfil.Admin)]
+    public void Nao_permite_alterar_o_proprio_perfil(Perfil novo)
+    {
+        var usuario = Usuario.Criar("Ana Souza", EmailDaAna, SenhaHash, Perfil.Admin);
+
+        Assert.Throws<DomainException>(() => usuario.AlterarPerfil(novo, usuario.Id));
+
+        Assert.Equal(Perfil.Admin, usuario.Perfil);
+    }
+
+    [Theory]
+    [InlineData((Perfil)0)]
+    [InlineData((Perfil)99)]
+    public void Nao_altera_para_perfil_inexistente(Perfil inexistente)
+    {
+        var usuario = Usuario.Criar("Ana Souza", EmailDaAna, SenhaHash, Perfil.Cliente);
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => usuario.AlterarPerfil(inexistente, Guid.NewGuid()));
+
+        Assert.Equal(Perfil.Cliente, usuario.Perfil);
+    }
+
+    [Fact]
+    public void Nao_altera_o_perfil_sem_saber_quem_altera()
+    {
+        var usuario = Usuario.Criar("Ana Souza", EmailDaAna, SenhaHash, Perfil.Cliente);
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => usuario.AlterarPerfil(Perfil.Agente, Guid.Empty));
+
+        Assert.Equal(Perfil.Cliente, usuario.Perfil);
+    }
 }

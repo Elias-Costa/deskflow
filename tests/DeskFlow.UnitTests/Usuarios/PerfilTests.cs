@@ -22,4 +22,20 @@ public class PerfilTests
     {
         Assert.False(perfil.EhAtendente());
     }
+
+    [Fact]
+    public void Admin_e_admin()
+    {
+        Assert.True(Perfil.Admin.EhAdmin());
+    }
+
+    [Theory]
+    [InlineData(Perfil.Cliente)]
+    [InlineData(Perfil.Agente)]
+    [InlineData((Perfil)0)]
+    [InlineData((Perfil)99)]
+    public void Outro_perfil_e_perfil_inexistente_nao_sao_admin(Perfil perfil)
+    {
+        Assert.False(perfil.EhAdmin());
+    }
 }

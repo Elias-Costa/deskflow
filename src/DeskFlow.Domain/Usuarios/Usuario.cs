@@ -39,4 +39,23 @@ public sealed class Usuario
 
         return new Usuario(Guid.NewGuid(), nome.Trim(), email, senhaHash, perfil);
     }
+
+    public void AlterarPerfil(Perfil novoPerfil, Guid alteradoPorId)
+    {
+        if (!Enum.IsDefined(novoPerfil))
+        {
+            throw new ArgumentOutOfRangeException(nameof(novoPerfil), novoPerfil, "Perfil inexistente.");
+        }
+
+        // Um Id vazio nunca é igual ao da pessoa, e a recusa de alterar o próprio perfil deixaria de valer.
+        ArgumentOutOfRangeException.ThrowIfEqual(alteradoPorId, Guid.Empty);
+
+        // Vale mesmo quando o perfil pedido é o atual: ninguém altera o próprio, seja qual for o valor (RN-09).
+        if (alteradoPorId == Id)
+        {
+            throw new DomainException("Você não pode alterar o próprio perfil.");
+        }
+
+        Perfil = novoPerfil;
+    }
 }
