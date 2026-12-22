@@ -118,6 +118,7 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D100 | Limpar filtros e voltar à lista como ela estava | Decidida |
 | D101 | O formulário mostra os limites antes do erro | Decidida |
 | D102 | Quem altera o usuário carrega o hash junto | Decidida |
+| D103 | A lista e o detalhe recarregam também quando muda só o perfil | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -1225,3 +1226,14 @@ pode vir junto, e continua fora do log e da resposta (RNF-13).
 
 **Custo aceito:** o hash passa pela memória da API nessa rota, que é rara. **Descartadas:** separar o hash do `Usuario`, que mudaria o
 mapeamento, o login, o cadastro e a carga; e gravar só a coluna do perfil, que não passaria pelo domínio.
+
+## D103: a lista e o detalhe recarregam também quando muda só o perfil
+
+**22/12/2026, decidida.** RN-07 e RF-11. Completa a D70 e a D90. Quando a mesma pessoa entra de novo em outra aba com outro perfil, a lista
+e o detalhe buscam os dados de novo, com o token novo, como já fazem quando a pessoa é outra.
+
+**Por quê:** com a gestão de perfis, um atendente pode voltar como Cliente. Como o Id não muda, a tela continuava com o chamado de outra
+pessoa até alguém recarregar a página. O painel e a tela de usuários já tratam esse caso.
+
+**Custo aceito:** os dois composables passam a acompanhar também o perfil, e o comentário começado se perde nessa troca. **Descartada:**
+deixar como está, sem código a mais, porque a API já respeita o perfil novo em toda chamada, mas com o conteúdo antigo na tela.

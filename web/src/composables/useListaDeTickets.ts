@@ -62,12 +62,18 @@ export function useListaDeTickets() {
     somenteAtrasados: rota.query.somenteAtrasados === 'true',
   }))
   const idDaPessoa = computed(() => sessao.acesso?.id)
+  const perfil = computed(() => sessao.acesso?.perfil)
 
-  // Mudar só a query não monta a tela de novo, e por isso a carga acompanha a página e os filtros. O immediate faz a primeira,
-  // que o watch sozinho não faria.
+  // Mudar só a query não monta a tela de novo, e por isso a carga acompanha a página e os filtros. O perfil entra na conta
+  // porque a mesma pessoa pode voltar sem ser mais atendente, e não pode continuar vendo os chamados dos outros (RN-07). O immediate
+  // faz a primeira, que o watch sozinho não faria.
   watch(
-    [pagina, filtros, idDaPessoa],
-    async ([paginaPedida, filtrosPedidos, idAtual], [, , idAnterior], aoSerSubstituida) => {
+    [pagina, filtros, idDaPessoa, perfil],
+    async (
+      [paginaPedida, filtrosPedidos, idAtual, perfilAtual],
+      [, , idAnterior, perfilAnterior],
+      aoSerSubstituida,
+    ) => {
       // Quem saiu não é outra pessoa: a tela já está a caminho do login, e a chamada iria sem token.
       if (!sessao.estaAutenticado) {
         return
@@ -83,7 +89,7 @@ export function useListaDeTickets() {
       carregando.value = true
       mensagem.value = ''
       errosPorCampo.value = {}
-      if (idAtual !== idAnterior) {
+      if (idAtual !== idAnterior || perfilAtual !== perfilAnterior) {
         totalPaginas.value = 0
       }
 

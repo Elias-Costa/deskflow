@@ -106,6 +106,16 @@ function entrarComoAna() {
   })
 }
 
+// A mesma pessoa de entrarComoAna, com o mesmo Id, depois de perder o perfil de atendente.
+function entrarComoAnaCliente() {
+  useSessaoStore().entrar({
+    token: 'token-novo-da-ana',
+    id: '0f8a1c52-6b1d-4e0e-9a57-2c4b7d3e8f10',
+    nome: 'Ana Souza',
+    perfil: 'Cliente',
+  })
+}
+
 function entrarComoDiego() {
   useSessaoStore().entrar({
     token: 'token-do-diego',
@@ -437,6 +447,19 @@ describe('tela do chamado', () => {
     expect(tela.text()).toBe('Chamado não encontrado.')
   })
 
+  it('tira o chamado da tela quando a própria pessoa entra de novo como cliente e não pode mais vê-lo', async () => {
+    entrarComoAna()
+    vi.mocked(detalharTicket)
+      .mockResolvedValueOnce(ticket)
+      .mockRejectedValueOnce(erroDaApi(404, 'Chamado não encontrado.'))
+    const tela = await abrirTela()
+
+    entrarComoAnaCliente()
+    await flushPromises()
+
+    expect(tela.text()).toBe('Chamado não encontrado.')
+  })
+
   it('ignora o chamado pedido pela pessoa anterior quando ele chega depois da troca', async () => {
     let responderAtrasada = (_ticket: TicketResponse) => {}
     vi.mocked(detalharTicket)
@@ -760,6 +783,29 @@ describe('tela do chamado', () => {
 
       expect(tela.text()).toBe('Chamado não encontrado.')
       // Uma busca de cada pessoa. A que viria depois da ação iria com o token de quem não a fez.
+      expect(detalharTicket).toHaveBeenCalledTimes(2)
+    })
+
+    it('ignora a ação pedida com o perfil anterior quando a resposta chega depois da troca', async () => {
+      let terminar = () => {}
+      vi.mocked(alterarStatusDoTicket).mockReturnValue(
+        new Promise((resolve) => {
+          terminar = resolve
+        }),
+      )
+      vi.mocked(detalharTicket)
+        .mockResolvedValueOnce(comAna)
+        .mockRejectedValueOnce(erroDaApi(404, 'Chamado não encontrado.'))
+      const tela = await abrirTela()
+      await clicarEm(tela, 'Resolver')
+      entrarComoAnaCliente()
+      await flushPromises()
+
+      terminar()
+      await flushPromises()
+
+      expect(tela.text()).toBe('Chamado não encontrado.')
+      // Uma busca de cada perfil. A que viria depois da ação não é mais necessária.
       expect(detalharTicket).toHaveBeenCalledTimes(2)
     })
 

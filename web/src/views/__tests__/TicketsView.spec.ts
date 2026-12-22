@@ -396,6 +396,28 @@ describe('tela de chamados', () => {
     expect(numerosNaTela(tela)).toEqual(['42'])
   })
 
+  it('busca a lista de novo quando a própria pessoa entra com outro perfil, sem deixar a anterior na tela', async () => {
+    entrarComo('Agente')
+    responderComPaginas(3)
+    const tela = await abrirTela()
+    let responder = (_lista: ListaDeTicketsResponse) => {}
+    vi.mocked(listarTickets).mockReturnValueOnce(
+      new Promise((resolve) => {
+        responder = resolve
+      }),
+    )
+
+    entrarComo('Cliente')
+    await flushPromises()
+    expect(paginasPedidas()).toEqual([1, 1])
+    expect(tela.find('table').exists()).toBe(false)
+    expect(tela.find('nav').exists()).toBe(false)
+
+    responder(listaCom({ ...ticket, id: 42 }))
+    await flushPromises()
+    expect(numerosNaTela(tela)).toEqual(['42'])
+  })
+
   it('ignora a lista da pessoa anterior quando ela chega depois da troca', async () => {
     let responderAtrasada = (_lista: ListaDeTicketsResponse) => {}
     vi.mocked(listarTickets)

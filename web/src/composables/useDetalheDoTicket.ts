@@ -19,12 +19,14 @@ export function useDetalheDoTicket(id: () => number) {
   const enviandoComentario = ref(false)
 
   const idDaPessoa = computed(() => sessao.acesso?.id)
+  const perfil = computed(() => sessao.acesso?.perfil)
 
   // De um chamado para outro, só o número do endereço muda, e o Vue Router mantém a mesma tela montada. Por isso a carga
   // acompanha o número. Acompanha também a pessoa: outra pode entrar em outra aba, e talvez ela não possa ver este chamado
-  // (RN-07). O immediate faz a primeira, que o watch sozinho não faria.
+  // (RN-07). O perfil entra na conta porque a mesma pessoa pode voltar sem ser mais atendente. O immediate faz a primeira, que o
+  // watch sozinho não faria.
   watch(
-    [id, idDaPessoa],
+    [id, idDaPessoa, perfil],
     async ([idPedido], _anteriores, aoSerSubstituida) => {
       // Quem saiu não é outra pessoa: a tela já está a caminho do login, e a chamada iria sem token.
       if (!sessao.estaAutenticado) {
@@ -75,8 +77,10 @@ export function useDetalheDoTicket(id: () => number) {
   async function executarAcao(acao: (idDoTicket: number) => Promise<void>) {
     const idDaAcao = id()
     const pessoaDaAcao = idDaPessoa.value
-    // Enquanto a API responde, a pessoa pode ir a outro chamado, sair, ou outra pode entrar em outra aba.
-    const telaMudou = () => id() !== idDaAcao || idDaPessoa.value !== pessoaDaAcao
+    const perfilDaAcao = perfil.value
+    // Enquanto a API responde, a pessoa pode ir a outro chamado, sair ou voltar com outro perfil, e outra pode entrar em outra aba.
+    const telaMudou = () =>
+      id() !== idDaAcao || idDaPessoa.value !== pessoaDaAcao || perfil.value !== perfilDaAcao
 
     executandoAcao.value = true
     mensagemDaAcao.value = ''
@@ -92,7 +96,7 @@ export function useDetalheDoTicket(id: () => number) {
       precisaBuscar = ehRegraViolada(erro) || ehConflito(erro)
     }
 
-    // A nova busca iria com o token de outra pessoa, ou sem nenhum.
+    // A nova busca iria com o token de outra pessoa, ou sem nenhum, ou repetiria a que a troca de perfil já fez.
     if (telaMudou()) {
       return
     }
