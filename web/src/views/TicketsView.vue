@@ -17,9 +17,10 @@ const { tickets, pagina, filtros, totalPaginas, carregando, mensagem, errosPorCa
 
 <template>
   <main>
-    <h1 tabindex="-1">Chamados</h1>
-
-    <p><RouterLink to="/tickets/novo">Abrir chamado</RouterLink></p>
+    <div class="topo">
+      <h1 tabindex="-1">Chamados</h1>
+      <RouterLink to="/tickets/novo" class="botao principal">Abrir chamado</RouterLink>
+    </div>
 
     <BuscaDaLista :filtros="filtros" :erros="errosPorCampo.busca" @mudar="filtrar" />
     <FiltrosDaLista :filtros="filtros" @mudar="filtrar" />
@@ -53,9 +54,9 @@ const { tickets, pagina, filtros, totalPaginas, carregando, mensagem, errosPorCa
           </td>
           <td data-nome="Status"><SeloDeStatus :status="ticket.status" :atrasado="ticket.atrasado" /></td>
           <td data-nome="Prioridade">{{ textoDaPrioridade[ticket.prioridade] }}</td>
-          <td v-if="sessao.ehAtendente" data-nome="Solicitante" class="texto-livre">{{ ticket.solicitante.nome }}</td>
-          <td data-nome="Responsável" class="texto-livre">{{ ticket.responsavel?.nome ?? 'Sem responsável' }}</td>
-          <td data-nome="Prazo">{{ formatarData(ticket.prazo) }}</td>
+          <td v-if="sessao.ehAtendente" data-nome="Solicitante" class="texto-livre secundario">{{ ticket.solicitante.nome }}</td>
+          <td data-nome="Responsável" class="texto-livre secundario">{{ ticket.responsavel?.nome ?? 'Sem responsável' }}</td>
+          <td data-nome="Prazo" class="prazo">{{ formatarData(ticket.prazo) }}</td>
         </tr>
       </tbody>
     </table>
@@ -71,18 +72,51 @@ const { tickets, pagina, filtros, totalPaginas, carregando, mensagem, errosPorCa
 </template>
 
 <style scoped>
+/* Com o texto ampliado, o link passa para a linha de baixo em vez de sair da tela. */
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--espaco-pequeno) var(--espaco-medio);
+  margin-bottom: var(--espaco-medio);
+}
+
+.topo h1 {
+  margin: 0;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
   background: var(--cor-superficie);
+  font-size: var(--texto-pequeno);
 }
 
 th,
 td {
-  padding: var(--espaco-pequeno);
+  padding: calc(var(--espaco-pequeno) / 2) var(--espaco-pequeno);
   border-bottom: 1px solid var(--cor-borda);
   text-align: left;
   vertical-align: top;
+}
+
+th,
+.secundario {
+  color: var(--cor-texto-secundario);
+}
+
+th {
+  font-weight: 600;
+}
+
+tbody tr:hover {
+  background: var(--cor-sob-o-mouse);
+}
+
+/* A data e a hora em duas linhas dobrariam a altura de todas as linhas da tabela. */
+.prazo {
+  white-space: nowrap;
 }
 
 /* O título e os nomes são digitados por alguém e podem vir sem nenhum espaço. Sem a quebra, eles alargariam a tela. O mínimo
@@ -126,6 +160,7 @@ td {
 
   td::before {
     content: attr(data-nome);
+    color: var(--cor-texto);
     font-weight: 600;
   }
 }

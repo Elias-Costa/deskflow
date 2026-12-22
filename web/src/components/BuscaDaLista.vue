@@ -29,7 +29,7 @@ function enviar() {
 </script>
 
 <template>
-  <form @submit.prevent="enviar">
+  <form class="compacto" @submit.prevent="enviar">
     <div class="campo">
       <label for="busca">Buscar no título e na descrição</label>
       <div class="linha">

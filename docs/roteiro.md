@@ -121,6 +121,9 @@ fica desabilitado e muda o texto, como em `Entrando...`.
 O login e o cadastro ficam num bloco centralizado na largura, com o nome DeskFlow em cima, que não é título e some quando já há
 sessão, porque o cabeçalho o mostra (D104). O estilo das duas é a classe `.tela-de-acesso`, no `main.css`.
 
+Na lista, a tabela usa a letra pequena e linhas baixas, e a busca e os filtros têm menos respiro, com a classe `.compacto`, do
+`main.css`. "Abrir chamado" é um link com a aparência do botão principal, dada pelas classes `.botao` e `.principal` (D93).
+
 Comentar fica no detalhe, no `FormularioDeComentario`, em `components/` (RF-08). Ele chama a API e entrega à tela o comentário
 que veio no 201, e o `adicionarComentario`, do `useDetalheDoTicket`, o põe no fim da lista, sem buscar o chamado de novo. No
 sucesso, o campo fica vazio; no erro, o texto continua nele. Até a resposta, o botão fica desabilitado e o campo, só para
@@ -178,9 +181,9 @@ apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo 
 Requisitos na versão 1.7 e cento e quatro decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.4 estão prontos.
+A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.5 estão prontos.
 
-**Próximo passo:** 11.5, deixar a lista mais densa.
+**Próximo passo:** 11.6, limpar filtros e voltar à lista.
 
 ## Entregas
 
@@ -1664,7 +1667,7 @@ densa e uma ação principal por tela. A medida de boa prática é a WCAG 2.2, n
 | 11.2 | Identificar o sistema e a tela atual | `PRONTO` |
 | 11.3 | Tornar os formulários mais claros | `PRONTO` |
 | 11.4 | Dar o novo visual às telas de acesso | `PRONTO` |
-| 11.5 | Deixar a lista mais densa | `PENDENTE` |
+| 11.5 | Deixar a lista mais densa | `PRONTO` |
 | 11.6 | Limpar filtros e voltar à lista | `PENDENTE` |
 | 11.7 | Separar a conversa dos dados no detalhe | `PENDENTE` |
 | 11.8 | Confirmar antes de fechar o chamado | `PENDENTE` |

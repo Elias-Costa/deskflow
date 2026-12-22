@@ -36,7 +36,7 @@ const somenteAtrasados = computed<boolean>({
 </script>
 
 <template>
-  <div class="filtros" role="group" aria-label="Filtros">
+  <div class="filtros compacto" role="group" aria-label="Filtros">
     <div class="campo">
       <label for="status">Status</label>
       <select id="status" v-model="status">
@@ -86,7 +86,7 @@ const somenteAtrasados = computed<boolean>({
   display: flex;
   align-items: center;
   gap: var(--espaco-pequeno);
-  margin-bottom: var(--espaco-medio);
-  padding: var(--espaco-pequeno) 0;
+  margin-bottom: var(--espaco-pequeno);
+  padding: calc(var(--espaco-pequeno) / 2) 0;
 }
 </style>

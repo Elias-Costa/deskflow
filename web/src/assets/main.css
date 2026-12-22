@@ -12,7 +12,7 @@
   --cor-principal: #1d4ed8;
   --cor-principal-forte: #1e3a8a;
   --cor-texto-no-principal: #ffffff;
-  --cor-botao-sob-o-mouse: #eef1f5;
+  --cor-sob-o-mouse: #eef1f5;
   --cor-desabilitado: #eef1f5;
   --cor-erro: #b42318;
   --cor-erro-fundo: #fdecea;
@@ -145,8 +145,10 @@ input[type='checkbox'] {
   accent-color: var(--cor-principal);
 }
 
-/* O botão é discreto por padrão, para que só a ação principal da tela se destaque. */
-button {
+/* O botão é discreto por padrão, para que só a ação principal da tela se destaque. A classe dá a mesma aparência ao link que leva
+   a outra tela: ele continua link, e ainda abre em outra aba. */
+button,
+.botao {
   padding: var(--espaco-pequeno) var(--espaco-medio);
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio);
@@ -157,8 +159,13 @@ button {
   cursor: pointer;
 }
 
+.botao {
+  display: inline-block;
+  text-decoration: none;
+}
+
 button:hover:not(:disabled) {
-  background: var(--cor-botao-sob-o-mouse);
+  background: var(--cor-sob-o-mouse);
 }
 
 /* No máximo um por tela. */
@@ -171,6 +178,8 @@ button:hover:not(:disabled) {
 .principal:hover:not(:disabled) {
   border-color: var(--cor-principal-forte);
   background: var(--cor-principal-forte);
+  /* Sem repetir a cor, o link com esta classe ficaria com o azul dos links sob o mouse, ilegível neste fundo. */
+  color: var(--cor-texto-no-principal);
 }
 
 button:disabled,
@@ -191,6 +200,18 @@ select:disabled {
   flex-direction: column;
   gap: calc(var(--espaco-pequeno) / 2);
   margin-bottom: var(--espaco-medio);
+}
+
+/* A busca e os filtros ficam acima da lista e tiram espaço dela. Só o respiro diminui: a letra continua com 16 px. */
+.compacto .campo {
+  margin-bottom: var(--espaco-pequeno);
+}
+
+.compacto input,
+.compacto select,
+.compacto button {
+  padding-top: calc(var(--espaco-pequeno) / 2);
+  padding-bottom: calc(var(--espaco-pequeno) / 2);
 }
 
 .dica {
