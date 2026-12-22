@@ -42,6 +42,7 @@ watch(
 
 const tela = useTemplateRef('tela')
 const titulo = useTemplateRef('titulo')
+const statusAtual = useTemplateRef('statusAtual')
 
 // Ao chegar aqui, o foco espera no main, porque o título só aparece com o chamado. Se a pessoa já foi para outro lugar, como o
 // menu, o foco não é tirado de lá.
@@ -50,6 +51,18 @@ watch(titulo, (tituloNaTela) => {
     tituloNaTela.focus()
   }
 })
+
+// O botão da ação fica desabilitado e depois some, e quem usa o teclado perderia o lugar na tela. No status, o leitor de tela também
+// lê o resultado. Se a pessoa já está em outro campo, como o do comentário, o foco não é tirado de lá. O flush espera a tela mudar.
+watch(
+  executandoAcao,
+  (executando) => {
+    if (!executando && document.activeElement === document.body) {
+      statusAtual.value?.focus()
+    }
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>
@@ -67,12 +80,21 @@ watch(titulo, (tituloNaTela) => {
            conversa, que pode ser longa. Na tela larga, só o CSS muda o lugar de cada parte. -->
       <div class="colunas">
         <div class="situacao">
-          <dl>
-            <div>
-              <dt>Status</dt>
-              <dd><SeloDeStatus :status="ticket.status" :atrasado="ticket.atrasado" /></dd>
-            </div>
-          </dl>
+          <!-- O nome do grupo é o próprio status, para que o leitor de tela o leia ao receber o foco. -->
+          <div
+            ref="statusAtual"
+            class="status-atual"
+            role="group"
+            aria-labelledby="rotulo-do-status valor-do-status"
+            tabindex="-1"
+          >
+            <dl>
+              <div>
+                <dt id="rotulo-do-status">Status</dt>
+                <dd id="valor-do-status"><SeloDeStatus :status="ticket.status" :atrasado="ticket.atrasado" /></dd>
+              </div>
+            </dl>
+          </div>
 
           <!-- Fica fora das ações porque o chamado que outra pessoa fechou não tem nenhuma, e a recusa ainda precisa aparecer. -->
           <p v-if="mensagemDaAcao" role="alert">{{ mensagemDaAcao }}</p>
@@ -189,9 +211,9 @@ main {
   }
 }
 
-dl + [role='alert'],
+.status-atual + [role='alert'],
 .acoes + dl,
-dl + dl {
+.status-atual + dl {
   margin-top: var(--espaco-medio);
 }
 

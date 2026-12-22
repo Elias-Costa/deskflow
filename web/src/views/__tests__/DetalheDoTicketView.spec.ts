@@ -684,6 +684,36 @@ describe('tela do chamado', () => {
       expect(tela.find('[role="alert"]').exists()).toBe(false)
     })
 
+    it('leva o foco ao status novo quando o botão da ação some', async () => {
+      vi.mocked(detalharTicket)
+        .mockResolvedValueOnce({ ...ticket, status: 'Aberto', responsavel: null })
+        .mockResolvedValueOnce({ ...ticket, status: 'EmAtendimento' })
+      vi.mocked(assumirTicket).mockResolvedValue()
+      const tela = await abrirTela()
+
+      tela.get<HTMLButtonElement>('[aria-label="Ações"] .principal').element.focus()
+      await clicarEm(tela, 'Assumir')
+
+      const grupo = document.activeElement
+      expect(grupo?.getAttribute('role')).toBe('group')
+      const nome = grupo!.getAttribute('aria-labelledby')!.split(' ')
+      expect(nome.map((id) => document.getElementById(id)?.textContent?.trim())).toEqual(['Status', 'Em atendimento'])
+    })
+
+    it('não tira o foco de quem já está em outro campo quando a ação termina', async () => {
+      vi.mocked(detalharTicket)
+        .mockResolvedValueOnce({ ...ticket, status: 'Aberto', responsavel: null })
+        .mockResolvedValueOnce({ ...ticket, status: 'EmAtendimento' })
+      vi.mocked(assumirTicket).mockResolvedValue()
+      const tela = await abrirTela()
+
+      const campo = tela.get<HTMLTextAreaElement>('#comentario').element
+      campo.focus()
+      await clicarEm(tela, 'Assumir')
+
+      expect(document.activeElement).toBe(campo)
+    })
+
     it('mantém o chamado na tela e o comentário começado enquanto busca de novo', async () => {
       let responderBusca = (_ticket: TicketResponse) => {}
       vi.mocked(detalharTicket)

@@ -72,6 +72,32 @@ describe('formulário de comentário', () => {
     expect(campo(formulario).value).toBe('')
   })
 
+  it('avisa que comentou e devolve o foco ao campo, e tira o aviso no envio seguinte', async () => {
+    vi.mocked(comentarTicket).mockResolvedValueOnce(comentario).mockReturnValueOnce(new Promise(() => {}))
+    const formulario = montar()
+    expect(formulario.get('[role="status"]').text()).toBe('')
+
+    botao(formulario).focus()
+    await comentar(formulario, 'O erro voltou.')
+    expect(formulario.get('[role="status"]').text()).toBe('Comentário adicionado.')
+    expect(document.activeElement).toBe(campo(formulario))
+
+    await comentar(formulario, 'Voltou de novo.')
+    expect(formulario.get('[role="status"]').text()).toBe('')
+  })
+
+  it('devolve o foco ao campo também no erro que não é dele', async () => {
+    vi.mocked(comentarTicket).mockRejectedValue(erroDaApi(422, { detail: 'O chamado está fechado.' }))
+    const formulario = montar()
+
+    botao(formulario).focus()
+    await comentar(formulario, 'O erro voltou.')
+
+    expect(formulario.get('[role="alert"]').text()).toBe('O chamado está fechado.')
+    expect(formulario.get('[role="status"]').text()).toBe('')
+    expect(document.activeElement).toBe(campo(formulario))
+  })
+
   it('deixa comentar de novo depois do sucesso', async () => {
     vi.mocked(comentarTicket).mockResolvedValue(comentario)
     const formulario = montar()
