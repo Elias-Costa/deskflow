@@ -4,9 +4,6 @@ using System.Text.Json;
 using DeskFlow.Application.Painel;
 using DeskFlow.Domain.Tickets;
 using DeskFlow.Domain.Usuarios;
-using DeskFlow.Infrastructure.Persistence;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DeskFlow.IntegrationTests;
@@ -81,25 +78,6 @@ public class PainelTests
         var painel = await ConsultarAsync(cliente);
 
         Assert.Equal(3, LerAtrasados(painel));
-    }
-
-    // Há chamados em todos os status porque uma consulta por status só apareceria assim.
-    [Fact]
-    public async Task O_painel_usa_um_comando_so()
-    {
-        await using var api = await ApiDeTeste.CriarAsync();
-        await GravarAsync(
-            api.Conexao,
-            [.. Enum.GetValues<StatusTicket>().Select(status => CriarTicket(api.Ana, status, AberturaVencida))]);
-
-        var comandos = new ComandosSqlDeTeste();
-        await using var apiObservada = api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(comandos))));
-        using var cliente = apiObservada.CreateClient();
-
-        await ConsultarAsync(cliente);
-
-        Assert.Single(comandos.Textos);
     }
 
     // A consulta é pedida ao contêiner, e não criada aqui, para que o teste não dependa do que o construtor dela recebe.

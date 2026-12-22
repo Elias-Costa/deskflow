@@ -126,11 +126,11 @@ recusa esse token com 401, o interceptor de resposta apaga a sessão, leva ao lo
 chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. No GitHub Actions, o job `front` testa e
 compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em modo estrito.
 
-Do RF-09, falta o critério da consulta agregada, que cita o RNF-06 e espera o Dapper, do passo 8.2. A Entrega 8, Dapper e
-documentação, foi dividida em quatro passos, e o primeiro está pronto. Requisitos na versão 1.5 e setenta e cinco decisões confirmadas em
+O painel é consultado com o Dapper, e o critério da consulta agregada do RF-09 é marcado no passo 8.4. A Entrega 8, Dapper e
+documentação, foi dividida em quatro passos, e os dois primeiros estão prontos. Requisitos na versão 1.5 e setenta e cinco decisões confirmadas em
 [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** 8.2, consultar o painel com o Dapper.
+**Próximo passo:** 8.3, resumir o projeto no `CLAUDE.md`.
 
 ## Entregas
 
@@ -1253,7 +1253,7 @@ que já existem são os que provam a troca (D33).
 | # | Passo | Status |
 |---|---|---|
 | 8.1 | Provar o cancelamento do painel | `PRONTO` |
-| 8.2 | Consultar o painel com o Dapper | `PENDENTE` |
+| 8.2 | Consultar o painel com o Dapper | `PRONTO` |
 | 8.3 | Resumir o projeto no `CLAUDE.md` | `PENDENTE` |
 | 8.4 | Fechar a entrega | `PENDENTE` |
 

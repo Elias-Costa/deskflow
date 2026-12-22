@@ -190,6 +190,7 @@ public sealed class Ticket
 
     // A mesma regra de EstaAtrasado, e as duas precisam mudar juntas (RN-02). Existe porque um filtro roda no banco, e o
     // EF Core só traduz para SQL uma Expression, e não um método. O "is not" de cima não é aceito dentro de uma.
+    // O SQL do painel, na PainelConsulta, repete a condição e também precisa mudar junto.
     public static Expression<Func<Ticket, bool>> AtrasadosEm(DateTimeOffset agora)
     {
         return ticket => agora > ticket.Prazo
