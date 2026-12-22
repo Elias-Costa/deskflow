@@ -60,6 +60,11 @@ async function abrirTela(endereco = '/tickets/7') {
   return tela
 }
 
+// O link aparece em qualquer situação. O que sobra é o que a tela diz do chamado.
+function textoSemOLinkDeVolta(tela: VueWrapper): string {
+  return tela.text().replace('Voltar aos chamados', '').trim()
+}
+
 function lerDados(tela: VueWrapper): Record<string, string> {
   return Object.fromEntries(
     tela.findAll('dl > div').map((dado) => [dado.get('dt').text(), dado.get('dd').text()]),
@@ -154,7 +159,7 @@ describe('tela do chamado', () => {
     )
 
     const tela = await abrirTela()
-    expect(tela.text()).toBe('Carregando chamado...')
+    expect(textoSemOLinkDeVolta(tela)).toBe('Carregando chamado...')
 
     responder(ticket)
     await flushPromises()
@@ -408,6 +413,66 @@ describe('tela do chamado', () => {
     ])
   })
 
+  it('volta pelo link à lista com os filtros e a página de antes', async () => {
+    vi.mocked(detalharTicket).mockResolvedValue(ticket)
+    vi.mocked(listarTickets).mockResolvedValue({
+      itens: [ticket],
+      total: 21,
+      pagina: 2,
+      tamanhoPagina: 20,
+      totalPaginas: 2,
+    })
+    const tela = await abrirTela('/tickets?status=Resolvido&busca=receita&pagina=2')
+    await tela.get('tbody a').trigger('click')
+    await flushPromises()
+
+    await tela.get('.voltar').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/tickets?status=Resolvido&busca=receita&pagina=2')
+    expect(vi.mocked(listarTickets).mock.lastCall).toEqual([
+      2,
+      { status: 'Resolvido', busca: 'receita', somenteAtrasados: false },
+    ])
+  })
+
+  it.each(['/tickets/novo', '/painel', '/login', '/tickets/8'])(
+    'volta pelo link à lista sem filtros quando a pessoa veio de %s',
+    async (origem) => {
+      entrarComoAna()
+      vi.mocked(detalharTicket).mockResolvedValue(ticket)
+      await router.push('/tickets?status=Resolvido')
+      await router.push(origem)
+      expect(router.currentRoute.value.path).toBe(origem)
+
+      const tela = await abrirTela()
+
+      expect(tela.get('.voltar').text()).toBe('Voltar aos chamados')
+      expect(tela.get('.voltar').attributes('href')).toBe('/tickets')
+    },
+  )
+
+  it('não leva ao outro chamado os filtros da lista de onde veio o primeiro', async () => {
+    vi.mocked(detalharTicket).mockResolvedValue(ticket)
+    await router.push('/tickets?status=Resolvido')
+    const tela = await abrirTela()
+    expect(tela.get('.voltar').attributes('href')).toBe('/tickets?status=Resolvido')
+
+    await router.push('/tickets/8')
+    await flushPromises()
+
+    expect(tela.get('.voltar').attributes('href')).toBe('/tickets')
+  })
+
+  it('oferece a volta à lista também quando o chamado não é encontrado', async () => {
+    vi.mocked(detalharTicket).mockRejectedValue(erroDaApi(404, 'Chamado não encontrado.'))
+
+    const tela = await abrirTela()
+
+    expect(tela.find('h1').exists()).toBe(false)
+    expect(tela.get('.voltar').text()).toBe('Voltar aos chamados')
+  })
+
   it('busca o chamado de novo quando outra pessoa entra, com as ações dela e sem o comentário começado', async () => {
     vi.mocked(detalharTicket).mockResolvedValueOnce(ticket)
     const tela = await abrirTela('/tickets/7')
@@ -424,7 +489,7 @@ describe('tela do chamado', () => {
     await flushPromises()
 
     expect(vi.mocked(detalharTicket).mock.calls).toEqual([[7], [7]])
-    expect(tela.text()).toBe('Carregando chamado...')
+    expect(textoSemOLinkDeVolta(tela)).toBe('Carregando chamado...')
 
     responder({ ...ticket, titulo: 'Receita sai sem o número' })
     await flushPromises()
@@ -444,7 +509,7 @@ describe('tela do chamado', () => {
     await flushPromises()
 
     // O texto inteiro, para garantir que não sobrou nada do chamado da pessoa anterior.
-    expect(tela.text()).toBe('Chamado não encontrado.')
+    expect(textoSemOLinkDeVolta(tela)).toBe('Chamado não encontrado.')
   })
 
   it('tira o chamado da tela quando a própria pessoa entra de novo como cliente e não pode mais vê-lo', async () => {
@@ -457,7 +522,7 @@ describe('tela do chamado', () => {
     entrarComoAnaCliente()
     await flushPromises()
 
-    expect(tela.text()).toBe('Chamado não encontrado.')
+    expect(textoSemOLinkDeVolta(tela)).toBe('Chamado não encontrado.')
   })
 
   it('ignora o chamado pedido pela pessoa anterior quando ele chega depois da troca', async () => {
@@ -476,7 +541,7 @@ describe('tela do chamado', () => {
     responderAtrasada(ticket)
     await flushPromises()
 
-    expect(tela.text()).toBe('Chamado não encontrado.')
+    expect(textoSemOLinkDeVolta(tela)).toBe('Chamado não encontrado.')
   })
 
   it('não busca o chamado de novo quando a pessoa sai', async () => {
@@ -781,7 +846,7 @@ describe('tela do chamado', () => {
       responder(terminar, recusar)
       await flushPromises()
 
-      expect(tela.text()).toBe('Chamado não encontrado.')
+      expect(textoSemOLinkDeVolta(tela)).toBe('Chamado não encontrado.')
       // Uma busca de cada pessoa. A que viria depois da ação iria com o token de quem não a fez.
       expect(detalharTicket).toHaveBeenCalledTimes(2)
     })
@@ -804,7 +869,7 @@ describe('tela do chamado', () => {
       terminar()
       await flushPromises()
 
-      expect(tela.text()).toBe('Chamado não encontrado.')
+      expect(textoSemOLinkDeVolta(tela)).toBe('Chamado não encontrado.')
       // Uma busca de cada perfil. A que viria depois da ação não é mais necessária.
       expect(detalharTicket).toHaveBeenCalledTimes(2)
     })

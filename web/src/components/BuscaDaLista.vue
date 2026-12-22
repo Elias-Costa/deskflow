@@ -26,6 +26,13 @@ watch(
 function enviar() {
   emit('mudar', { ...props.filtros, busca: texto.value === '' ? undefined : texto.value })
 }
+
+// O texto digitado e ainda não enviado não está na URL, e por isso limpá-la não o tiraria do campo.
+function esvaziar() {
+  texto.value = ''
+}
+
+defineExpose({ esvaziar })
 </script>
 
 <template>

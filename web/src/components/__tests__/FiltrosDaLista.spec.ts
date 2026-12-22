@@ -4,8 +4,8 @@ import { mount } from '@vue/test-utils'
 import FiltrosDaLista from '@/components/FiltrosDaLista.vue'
 import type { FiltrosDeTickets } from '@/types/api'
 
-function montar(filtros: FiltrosDeTickets) {
-  return mount(FiltrosDaLista, { props: { filtros } })
+function montar(filtros: FiltrosDeTickets, temFiltroAtivo = false) {
+  return mount(FiltrosDaLista, { props: { filtros, temFiltroAtivo } })
 }
 
 describe('filtros da lista', () => {
@@ -47,5 +47,16 @@ describe('filtros da lista', () => {
       [{ status: 'Aberto', prioridade: 'Alta', modulo: 'Fiscal', somenteAtrasados: true }],
       [{ modulo: 'Fiscal', somenteAtrasados: true }],
     ])
+  })
+
+  it('só mostra o botão de limpar quando há filtro ativo, e ele pede a limpeza', async () => {
+    expect(montar({ somenteAtrasados: false }).find('button').exists()).toBe(false)
+
+    const filtros = montar({ status: 'Aberto', somenteAtrasados: false }, true)
+    await filtros.get('button').trigger('click')
+
+    expect(filtros.get('button').text()).toBe('Limpar filtros')
+    expect(filtros.emitted('limpar')).toHaveLength(1)
+    expect(filtros.emitted('mudar')).toBeUndefined()
   })
 })

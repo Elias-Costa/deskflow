@@ -61,6 +61,14 @@ export function useListaDeTickets() {
     busca: lerBusca(rota.query.busca),
     somenteAtrasados: rota.query.somenteAtrasados === 'true',
   }))
+  const temFiltroAtivo = computed(
+    () =>
+      filtros.value.status !== undefined ||
+      filtros.value.prioridade !== undefined ||
+      filtros.value.modulo !== undefined ||
+      filtros.value.busca !== undefined ||
+      filtros.value.somenteAtrasados,
+  )
   const idDaPessoa = computed(() => sessao.acesso?.id)
   const perfil = computed(() => sessao.acesso?.perfil)
 
@@ -140,5 +148,22 @@ export function useListaDeTickets() {
     })
   }
 
-  return { tickets, pagina, filtros, totalPaginas, carregando, mensagem, errosPorCampo, irPara, filtrar }
+  // Com o push, o Voltar do navegador desfaz a limpeza.
+  async function limparFiltros() {
+    await router.push({ query: {} })
+  }
+
+  return {
+    tickets,
+    pagina,
+    filtros,
+    temFiltroAtivo,
+    totalPaginas,
+    carregando,
+    mensagem,
+    errosPorCampo,
+    irPara,
+    filtrar,
+    limparFiltros,
+  }
 }

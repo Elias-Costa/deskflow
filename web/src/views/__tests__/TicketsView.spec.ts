@@ -107,6 +107,10 @@ async function clicarEm(tela: VueWrapper, texto: string) {
   await flushPromises()
 }
 
+function botoesDeLimpar(tela: VueWrapper) {
+  return tela.findAll('button').filter((botao) => botao.text() === 'Limpar filtros')
+}
+
 // Lê cada célula junto com o nome que aparece ao lado dela em tela estreita, onde o cabeçalho da tabela some.
 function lerLinha(linha: DOMWrapper<Element>): Record<string, string> {
   return Object.fromEntries(
@@ -606,6 +610,104 @@ describe('tela de chamados', () => {
 
     expect(tela.text()).toContain('Nenhum chamado encontrado.')
     expect(valorDaLista(tela, 'status')).toBe('Fechado')
+  })
+
+  it.each(['status=Aberto', 'prioridade=Alta', 'modulo=Fiscal', 'busca=nota', 'somenteAtrasados=true'])(
+    'mostra o botão de limpar com %s na URL',
+    async (query) => {
+      responderComPaginas(1)
+
+      const tela = await abrirTela(`/tickets?${query}`)
+
+      expect(botoesDeLimpar(tela)).toHaveLength(1)
+    },
+  )
+
+  it.each(['/tickets', '/tickets?pagina=2', '/tickets?status=abc'])(
+    'não mostra o botão de limpar em %s, que não tem filtro ativo',
+    async (endereco) => {
+      responderComPaginas(3)
+
+      const tela = await abrirTela(endereco)
+
+      expect(botoesDeLimpar(tela)).toHaveLength(0)
+    },
+  )
+
+  it('limpa a busca e os filtros de uma vez, com um pedido só, e volta à primeira página', async () => {
+    responderComPaginas(3)
+    const tela = await abrirTela(
+      '/tickets?busca=nota&status=Aberto&prioridade=Alta&modulo=Fiscal&somenteAtrasados=true&pagina=2',
+    )
+
+    await clicarEm(tela, 'Limpar filtros')
+
+    expect(router.currentRoute.value.fullPath).toBe('/tickets')
+    expect(paginasPedidas()).toEqual([2, 1])
+    expect(ultimosFiltrosPedidos()).toEqual({ somenteAtrasados: false })
+    expect(textoDaBusca(tela)).toBe('')
+    expect(valorDaLista(tela, 'status')).toBe('')
+    expect(valorDaLista(tela, 'prioridade')).toBe('')
+    expect(valorDaLista(tela, 'modulo')).toBe('')
+    expect(somenteAtrasadosMarcado(tela)).toBe(false)
+    expect(botoesDeLimpar(tela)).toHaveLength(0)
+  })
+
+  it('limpa também o texto digitado que ainda não virou busca', async () => {
+    responderComPaginas(1)
+    const tela = await abrirTela('/tickets?status=Aberto')
+    await tela.get('#busca').setValue('nota')
+
+    await clicarEm(tela, 'Limpar filtros')
+
+    expect(textoDaBusca(tela)).toBe('')
+  })
+
+  it('leva o foco ao título ao limpar, porque o botão some', async () => {
+    responderComPaginas(1)
+    await router.push('/tickets?status=Aberto')
+    // Fora do documento, nenhum elemento recebe foco.
+    const tela = mount(TicketsView, { global: { plugins: [router] }, attachTo: document.body })
+    await flushPromises()
+
+    await clicarEm(tela, 'Limpar filtros')
+
+    expect(document.activeElement).toBe(tela.get('h1').element)
+  })
+
+  it('oferece limpar também junto do aviso de lista vazia, só quando há filtro', async () => {
+    responderComPaginas(0)
+    const tela = await abrirTela('/tickets?status=Fechado')
+    const [, juntoDoAviso] = botoesDeLimpar(tela)
+    expect(botoesDeLimpar(tela)).toHaveLength(2)
+
+    await juntoDoAviso!.trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/tickets')
+    expect(tela.text()).toContain('Nenhum chamado encontrado.')
+    expect(botoesDeLimpar(tela)).toHaveLength(0)
+  })
+
+  it('avisa a carga e o vazio no mesmo elemento, que continua na tela sem texto', async () => {
+    responderComPaginas(1)
+    const tela = await abrirTela()
+    const aviso = tela.get('[role="status"]')
+    expect(aviso.text()).toBe('')
+    let responder = (_lista: ListaDeTicketsResponse) => {}
+    vi.mocked(listarTickets).mockReturnValueOnce(
+      new Promise((resolve) => {
+        responder = resolve
+      }),
+    )
+
+    await filtrarPor(tela, 'status', 'Fechado')
+    expect(aviso.text()).toBe('Carregando chamados...')
+
+    responder(listaCom())
+    await flushPromises()
+    expect(aviso.text()).toBe('Nenhum chamado encontrado.')
+    expect(tela.get('[role="status"]').element).toBe(aviso.element)
   })
 
   it('não chama a API enquanto a pessoa digita a busca', async () => {

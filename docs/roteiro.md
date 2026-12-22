@@ -124,6 +124,11 @@ sessão, porque o cabeçalho o mostra (D104). O estilo das duas é a classe `.te
 Na lista, a tabela usa a letra pequena e linhas baixas, e a busca e os filtros têm menos respiro, com a classe `.compacto`, do
 `main.css`. "Abrir chamado" é um link com a aparência do botão principal, dada pelas classes `.botao` e `.principal` (D93).
 
+Limpar filtros tira da URL a busca, os filtros e a página, e só aparece com algum filtro ativo: ao lado dos filtros e, na lista vazia,
+também junto do aviso (D100). Como o botão some, o foco vai ao `h1`. O aviso de carregando e o de lista vazia ficam no mesmo elemento com
+`role="status"`, que continua na tela sem texto. No detalhe, "Voltar aos chamados" lê do histórico do Vue Router o endereço anterior: se for
+o da lista, volta com os filtros e a página; se não, vai a `/tickets`.
+
 Comentar fica no detalhe, no `FormularioDeComentario`, em `components/` (RF-08). Ele chama a API e entrega à tela o comentário
 que veio no 201, e o `adicionarComentario`, do `useDetalheDoTicket`, o põe no fim da lista, sem buscar o chamado de novo. No
 sucesso, o campo fica vazio; no erro, o texto continua nele. Até a resposta, o botão fica desabilitado e o campo, só para
@@ -181,9 +186,9 @@ apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo 
 Requisitos na versão 1.7 e cento e quatro decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.5 estão prontos.
+A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.6 estão prontos.
 
-**Próximo passo:** 11.6, limpar filtros e voltar à lista.
+**Próximo passo:** 11.7, separar a conversa dos dados no detalhe.
 
 ## Entregas
 
@@ -1668,7 +1673,7 @@ densa e uma ação principal por tela. A medida de boa prática é a WCAG 2.2, n
 | 11.3 | Tornar os formulários mais claros | `PRONTO` |
 | 11.4 | Dar o novo visual às telas de acesso | `PRONTO` |
 | 11.5 | Deixar a lista mais densa | `PRONTO` |
-| 11.6 | Limpar filtros e voltar à lista | `PENDENTE` |
+| 11.6 | Limpar filtros e voltar à lista | `PRONTO` |
 | 11.7 | Separar a conversa dos dados no detalhe | `PENDENTE` |
 | 11.8 | Confirmar antes de fechar o chamado | `PENDENTE` |
 | 11.9 | Ajustar a abertura do chamado e os usuários | `PENDENTE` |

@@ -6,10 +6,12 @@ import type { FiltrosDeTickets, Modulo, Prioridade, StatusTicket } from '@/types
 
 const props = defineProps<{
   filtros: FiltrosDeTickets
+  temFiltroAtivo: boolean
 }>()
 
 const emit = defineEmits<{
   mudar: [filtros: FiltrosDeTickets]
+  limpar: []
 }>()
 
 // Os campos não guardam cópia do valor: leem a prop e pedem a mudança a quem a passou. Com uma cópia, o Voltar do navegador
@@ -65,6 +67,8 @@ const somenteAtrasados = computed<boolean>({
       <input id="somenteAtrasados" v-model="somenteAtrasados" type="checkbox" />
       <label for="somenteAtrasados">Somente atrasados</label>
     </div>
+
+    <button v-if="temFiltroAtivo" type="button" class="limpar" @click="emit('limpar')">Limpar filtros</button>
   </div>
 </template>
 
@@ -88,5 +92,9 @@ const somenteAtrasados = computed<boolean>({
   gap: var(--espaco-pequeno);
   margin-bottom: var(--espaco-pequeno);
   padding: calc(var(--espaco-pequeno) / 2) 0;
+}
+
+.limpar {
+  margin-bottom: var(--espaco-pequeno);
 }
 </style>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useTemplateRef, watch } from 'vue'
+import { ref, useTemplateRef, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 
 import AcoesDoTicket from '@/components/AcoesDoTicket.vue'
 import FormularioDeComentario from '@/components/FormularioDeComentario.vue'
@@ -24,6 +25,21 @@ const {
   mudarStatus,
 } = useDetalheDoTicket(() => props.id)
 
+const router = useRouter()
+const enderecoDaLista = ref('/tickets')
+
+// O Vue Router guarda no histórico o endereço de onde a pessoa veio. O da lista traz os filtros e a página, e qualquer outro não
+// serve para voltar a ela. A leitura se repete a cada chamado, porque ir de um a outro não monta a tela de novo.
+watch(
+  () => props.id,
+  () => {
+    const anterior = router.options.history.state.back
+    const veioDaLista = typeof anterior === 'string' && router.resolve(anterior).path === '/tickets'
+    enderecoDaLista.value = veioDaLista ? anterior : '/tickets'
+  },
+  { immediate: true },
+)
+
 const tela = useTemplateRef('tela')
 const titulo = useTemplateRef('titulo')
 
@@ -38,6 +54,9 @@ watch(titulo, (tituloNaTela) => {
 
 <template>
   <main ref="tela" tabindex="-1">
+    <!-- Fica fora das condições para que o chamado não encontrado também tenha saída. -->
+    <RouterLink :to="enderecoDaLista" class="voltar">Voltar aos chamados</RouterLink>
+
     <p v-if="carregando">Carregando chamado...</p>
     <p v-else-if="mensagem" role="alert">{{ mensagem }}</p>
 
@@ -127,6 +146,12 @@ watch(titulo, (tituloNaTela) => {
    alargariam a tela. */
 main {
   overflow-wrap: anywhere;
+}
+
+/* Como bloco, o link tem a altura da linha, de 24 px, e não só a das letras. */
+.voltar {
+  display: inline-block;
+  margin-bottom: var(--espaco-pequeno);
 }
 
 dl + [role='alert'] {
