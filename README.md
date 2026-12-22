@@ -19,7 +19,7 @@ desse sistema, em revendas de insumos, cooperativas e fazendas.
 |---|---|
 | **Cliente** | Cadastrar-se, abrir chamados, ver os próprios e comentar neles |
 | **Agente** | O mesmo em todos os chamados, além de assumir, mudar o status e ver o painel |
-| **Admin** | Por enquanto, o mesmo que o Agente |
+| **Admin** | O mesmo que o Agente, além de ver os usuários e alterar o perfil dos outros |
 
 - **Prazo pela prioridade**, em horas corridas desde a abertura: Crítica, 4; Alta, 8; Média, 24; Baixa, 72.
 - **Atraso visível:** o chamado que passa do prazo sem ser resolvido nem fechado é destacado com cor e texto.

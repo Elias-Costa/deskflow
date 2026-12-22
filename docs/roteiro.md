@@ -13,7 +13,7 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 22/12/2026:** as Entregas 1 a 9 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
+**Em 22/12/2026:** as Entregas 1 a 10 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
 reabertura e comentários), o usuário com perfil e o e-mail como objeto de valor. A API cadastra, entra, abre, lista, detalha,
 assume, muda o status, comenta e mostra o painel, nas rotas da seção 4 dos requisitos. A lista tem filtros por status,
 prioridade, módulo e atraso, busca no título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em
@@ -86,7 +86,7 @@ vira blocos até 56rem de largura (D69).
 A página da lista fica na URL, em `?pagina=`, e a inválida conta como 1 (D65). A `PaginacaoDaLista`, em `components/`, mostra a
 página atual, o total e os botões Anterior e Próxima. Além da última página, a tela vai para a última, sem deixar a que não
 existe no histórico do navegador (D27). O composable busca de novo quando a página, a busca ou um filtro muda ou quando a sessão
-passa a ser de outra pessoa (D70), e só a última chamada muda a tela: a resposta de um pedido antigo é descartada.
+passa a ser de outra pessoa ou de outro perfil (D70, D103), e só a última chamada muda a tela: a resposta de um pedido antigo é descartada.
 
 Os filtros por status, prioridade, módulo e "Somente atrasados" ficam no `FiltrosDaLista`, em `components/`, e na URL, com os
 nomes da API. Valem assim que mudam e voltam à página 1, e mudar de página os mantém. O componente não guarda o valor: mostra o
@@ -101,7 +101,7 @@ a mensagem dela aparece ao lado do campo, sem lista nem paginação.
 O detalhe, na `DetalheDoTicketView`, mostra todos os campos do `TicketResponse` e os comentários na ordem da API (RF-05), com as
 quebras de linha que a pessoa digitou. Sem comentários, avisa que não há nenhum. A rota só aceita número e o entrega à tela
 convertido: `/tickets/abc` conta como endereço desconhecido. Quem busca os dados é o `composables/useDetalheDoTicket.ts`, de novo
-a cada troca do número e quando a sessão passa a ser de outra pessoa (D90). Ao sair, não busca nada.
+a cada troca do número e quando a sessão passa a ser de outra pessoa ou de outro perfil (D90, D103). Ao sair, não busca nada.
 Todo 404 vira `Chamado não encontrado.`, com ou sem `detail`, e por isso o chamado de outra pessoa e o que não existe têm o mesmo
 texto (RN-07). Quem reconhece o 404 é o `ehNaoEncontrado`, em `api/erros.ts`.
 
@@ -124,7 +124,7 @@ quem chama a API é o `useDetalheDoTicket`, que depois do 204 busca o chamado de
 comentário começado. O 422 quer dizer que outra pessoa mudou o chamado antes, e o 409, que mudou ao mesmo tempo (RNF-10, D84): nos
 dois, a tela mostra a mensagem da API e também busca de novo, sem repetir a ação. Quem os reconhece são o `ehRegraViolada` e o
 `ehConflito`, em `api/erros.ts`. Os outros erros só mostram a mensagem. Os botões ficam
-desabilitados até a nova busca terminar, e a resposta que chega depois de trocar de chamado ou de pessoa é descartada.
+desabilitados até a nova busca terminar, e a resposta que chega depois de trocar de chamado, de pessoa ou de perfil é descartada.
 
 O painel, na `PainelView`, mostra a quantidade de cada um dos cinco status, na ordem da API, e o total de atrasados, numa linha
 só dele, porque o chamado atrasado já está contado em um dos status (RF-09). Sem nenhum chamado, cada número é zero, sem mensagem
@@ -161,13 +161,12 @@ compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em mo
 O painel é consultado com o Dapper, numa consulta agregada só, atrás da `IPainelConsulta` (RF-09, RNF-06). O `CLAUDE.md` resume os
 comandos, a arquitetura e as convenções em 107 linhas, que é o teto dele (RNF-24, D75). O `README.md` da raiz
 apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo em `docs/imagens/` (RNF-23).
-Requisitos na versão 1.7 e cento e duas decisões confirmadas em [decisoes.md](decisoes.md).
+Requisitos na versão 1.7 e cento e três decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 10, Melhorias, foi dividida em dez passos, e do 10.1 ao 10.9 estão prontos. Depois dela vem a
-Entrega 11, Visual, já dividida em onze (D97).
+A Entrega 11, Visual, já está dividida em onze passos (D97).
 
-**Próximo passo:** 10.10, fechar a entrega.
+**Próximo passo:** 11.1, renovar as cores, os botões e os campos.
 
 ## Entregas
 
@@ -184,7 +183,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 7. Front: telas | `PRONTO` em 21/12/2026 | Gestão de perfis |
 | 8. Dapper e documentação | `PRONTO` em 22/12/2026 | Dapper fora do painel |
 | 9. Publicação | `PRONTO` em 22/12/2026 | Hospedagem na nuvem |
-| 10. Melhorias | `EM ANDAMENTO` | O que está na seção 8 dos requisitos |
+| 10. Melhorias | `PRONTO` em 22/12/2026 | O que está na seção 8 dos requisitos |
 | 11. Visual | `PENDENTE` | Tema escuro, biblioteca de componentes, mudança na API |
 
 Status possíveis: `PENDENTE`, `EM ANDAMENTO` e `PRONTO`.
@@ -1500,7 +1499,7 @@ Um commit por passo. Os passos do back só terminam com `dotnet build` sem aviso
 | 10.7 | Alterar o perfil na tela | `PRONTO` |
 | 10.8 | Recarregar o detalhe quando a pessoa muda | `PRONTO` |
 | 10.9 | Atualizar o painel quando a pessoa muda | `PRONTO` |
-| 10.10 | Fechar a entrega | `PENDENTE` |
+| 10.10 | Fechar a entrega | `PRONTO` |
 
 ### 10.1 Recusar a mudança simultânea no chamado
 

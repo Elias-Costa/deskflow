@@ -208,9 +208,9 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 
 ### RF-11: gerenciar perfis · Bônus
 
-- [ ] Um Admin lista os usuários (nome, e-mail e perfil) e altera o perfil de outra pessoa, seguindo a RN-09.
-- [ ] Quem não é Admin recebe 403, inclusive o Admin rebaixado que tenta alterar um perfil com o token antigo. Alterar o próprio perfil devolve 422.
-- [ ] O novo perfil vale a partir do próximo login, porque ele vai dentro do token.
+- [x] Um Admin lista os usuários (nome, e-mail e perfil) e altera o perfil de outra pessoa, seguindo a RN-09.
+- [x] Quem não é Admin recebe 403, inclusive o Admin rebaixado que tenta alterar um perfil com o token antigo. Alterar o próprio perfil devolve 422.
+- [x] O novo perfil vale a partir do próximo login, porque ele vai dentro do token.
 
 ## 4. Contrato da API
 
