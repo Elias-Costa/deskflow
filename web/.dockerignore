@@ -1,3 +1,7 @@
 # A imagem instala e compila os seus. Os pacotes do Windows podem trazer binários que não rodam no contêiner.
 node_modules/
 dist/
+
+# O Vite lê estes arquivos no build e grava os valores VITE_ no que o navegador baixa. O endereço da API chega por argumento.
+.env
+.env.*
