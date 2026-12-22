@@ -15,4 +15,14 @@ public sealed class UsuariosController(UsuarioService usuarios) : ControllerBase
     {
         return Ok(await usuarios.ListarAsync(cancellationToken));
     }
+
+    [HttpPatch("{id:guid}/perfil")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> AlterarPerfil(
+        Guid id, AlterarPerfilRequest request, CancellationToken cancellationToken)
+    {
+        await usuarios.AlterarPerfilAsync(id, request, cancellationToken);
+
+        return NoContent();
+    }
 }

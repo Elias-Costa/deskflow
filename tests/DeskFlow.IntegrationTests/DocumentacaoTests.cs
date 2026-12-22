@@ -83,6 +83,7 @@ public class DocumentacaoTests
                 "/api/tickets/{id}/comentarios",
                 "/api/tickets/{id}/status",
                 "/api/usuarios",
+                "/api/usuarios/{id}/perfil",
             ],
             comToken.Order(StringComparer.Ordinal));
         Assert.Equal(["/api/auth/login", "/api/auth/registrar"], semToken.Order(StringComparer.Ordinal));

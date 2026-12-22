@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Versão** | 1.6, de 22/12/2026 |
+| **Versão** | 1.7, de 22/12/2026 |
 | **Produto** | Sistema de chamados (help desk) com prazo de atendimento por prioridade |
 | **Stack** | .NET 10, SQL Server, EF Core, Dapper e Vue 3 |
 
@@ -118,7 +118,7 @@ Todo chamado começa **Aberto**. Só estas oito mudanças são permitidas:
 ### RN-09: perfis
 
 - Quem se cadastra sozinho é sempre Cliente.
-- Só um Admin altera perfis, e não pode alterar o próprio. Assim o sistema nunca fica sem Admin.
+- Só um Admin altera perfis, e não pode alterar o próprio. Ao alterar, a API confere no banco se quem pede ainda é Admin, porque o token de quem foi rebaixado continua válido até vencer. Assim o sistema não fica sem Admin.
 
 ## 3. Requisitos funcionais
 
@@ -209,7 +209,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 ### RF-11: gerenciar perfis · Bônus
 
 - [ ] Um Admin lista os usuários (nome, e-mail e perfil) e altera o perfil de outra pessoa, seguindo a RN-09.
-- [ ] Quem não é Admin recebe 403. Alterar o próprio perfil devolve 422.
+- [ ] Quem não é Admin recebe 403, inclusive o Admin rebaixado que tenta alterar um perfil com o token antigo. Alterar o próprio perfil devolve 422.
 - [ ] O novo perfil vale a partir do próximo login, porque ele vai dentro do token.
 
 ## 4. Contrato da API
@@ -303,7 +303,7 @@ A `Application` usa o pacote do EF Core, porque `IAppDbContext` expõe `DbSet`. 
 | RNF-05 | SQL Server com EF Core. O esquema é criado e alterado **só** por migrations. | Essencial |
 | RNF-06 | O painel usa Dapper, atrás da interface `IPainelConsulta` da `Application`, com SQL parametrizado e suporte a cancelamento. | Importante |
 | RNF-07 | Nenhum SQL é montado juntando texto do usuário. | Essencial |
-| RNF-08 | Consultas de leitura não rastreiam entidades e trazem só as colunas usadas. O hash da senha só é lido no login. | Essencial |
+| RNF-08 | Consultas de leitura não rastreiam entidades e trazem só as colunas usadas. Fora do login, nenhuma delas traz o hash da senha. Para alterar o usuário, ele pode vir junto. | Essencial |
 | RNF-09 | Listar usa no máximo 2 comandos SQL, e o detalhe também, qualquer que seja o número de itens (sem N+1). | Importante |
 | RNF-10 | Dois atendentes alterando o mesmo chamado ao mesmo tempo: o segundo recebe 409 (coluna `rowversion`). | Bônus |
 | RNF-11 | O banco garante as regras: e-mail único, chaves estrangeiras, tamanhos máximos e índices para os filtros da lista. | Essencial |

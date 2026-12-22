@@ -20,6 +20,7 @@ public class ExigirLoginTests
     [InlineData("POST", "/api/tickets/1/comentarios")]
     [InlineData("GET", "/api/painel")]
     [InlineData("GET", "/api/usuarios")]
+    [InlineData("PATCH", "/api/usuarios/0b6f3c1e-6a52-4d0e-9a57-3f0f5b1c2d3e/perfil")]
     public async Task Sem_token_as_rotas_de_chamado_o_painel_e_os_usuarios_devolvem_401(string metodo, string rota)
     {
         await using var api = await ApiDeTeste.CriarAsync();

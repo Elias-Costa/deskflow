@@ -79,7 +79,7 @@ Content-Type: application/json
 GET {{api}}/api/painel
 Authorization: Bearer {{entrar.response.body.$.token}}
 
-### Entrar como admin. Execute antes de listar os usuários: com o token da Ana ou do Bruno, a lista devolve 403.
+### Entrar como admin. Execute antes das requisições de usuários: com o token da Ana ou do Bruno, elas devolvem 403.
 # @name entrarComoAdmin
 POST {{api}}/api/auth/login
 Content-Type: application/json
@@ -89,6 +89,16 @@ Content-Type: application/json
   "senha": "Exemplo@123"
 }
 
-### Listar os usuários
+### Listar os usuários. A primeira da lista de exemplo é a Ana, e o segundo, o Bruno.
+# @name listarUsuarios
 GET {{api}}/api/usuarios
 Authorization: Bearer {{entrarComoAdmin.response.body.$.token}}
+
+### Alterar o perfil do Bruno, com o Id que veio na lista. O perfil novo vale depois que ele entrar de novo.
+PATCH {{api}}/api/usuarios/{{listarUsuarios.response.body.$[1].id}}/perfil
+Authorization: Bearer {{entrarComoAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "perfil": "Agente"
+}

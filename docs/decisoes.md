@@ -117,6 +117,7 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D99 | Fechar um chamado pede confirmação | Decidida |
 | D100 | Limpar filtros e voltar à lista como ela estava | Decidida |
 | D101 | O formulário mostra os limites antes do erro | Decidida |
+| D102 | Quem altera o usuário carrega o hash junto | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -1213,3 +1214,14 @@ continua sendo só a API.
 
 **Custo aceito:** os números passam a existir também no front, como texto, e mudar um limite pede mudar a dica. **Descartada:** validar no
 front, que repetiria a regra e as mensagens da API.
+
+## D102: quem altera o usuário carrega o hash junto
+
+**22/12/2026, decidida.** RNF-08 e RF-11. Alterar o perfil carrega o `Usuario` inteiro, com o hash, para chamar
+`Usuario.AlterarPerfil`. O RNF-08 passa a dizer que nenhuma consulta de leitura traz o hash fora do login. Para alterar o usuário, ele
+pode vir junto, e continua fora do log e da resposta (RNF-13).
+
+**Por quê:** a regra de não alterar o próprio perfil fica no domínio (RNF-02), e o EF Core só entrega a entidade completa.
+
+**Custo aceito:** o hash passa pela memória da API nessa rota, que é rara. **Descartadas:** separar o hash do `Usuario`, que mudaria o
+mapeamento, o login, o cadastro e a carga; e gravar só a coluna do perfil, que não passaria pelo domínio.

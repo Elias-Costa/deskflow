@@ -17,7 +17,8 @@ public sealed class AuthService(IAppDbContext contexto, IHashDeSenha hashDeSenha
 
         var email = Email.Criar(request.Email!);
 
-        // O usuário inteiro, com o hash, porque é aqui que a senha é conferida. Nenhuma outra consulta pode lê-lo (RNF-08).
+        // O usuário inteiro, com o hash, porque é aqui que a senha é conferida. Nenhuma outra consulta
+        // de leitura pode trazê-lo (RNF-08).
         var usuario = await contexto.Usuarios
             .AsNoTracking()
             .SingleOrDefaultAsync(pessoa => pessoa.Email == email, cancellationToken);

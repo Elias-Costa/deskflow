@@ -25,7 +25,8 @@ DTO de abertura é falha: qualquer um abriria chamado em nome de outro.
 
 ## O que nunca sai
 
-- Hash de senha em DTO, log ou consulta que não seja a do login (RNF-08, RNF-13).
+- Hash de senha em DTO, log ou consulta de leitura que não seja a do login (RNF-08, RNF-13). Carregar o `Usuario` para
+  alterá-lo traz o hash junto, e isso pode (D102).
 - Mensagem diferente para "e-mail não existe" e "senha errada" (RF-02).
 - Detalhe técnico no 500.
 - Segredo em `appsettings.json` ou no `docker-compose.yml` (RNF-15).

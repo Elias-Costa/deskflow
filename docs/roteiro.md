@@ -24,9 +24,11 @@ primeiros devolvem o Id, o nome, o perfil e o token de 2 horas, que as outras ro
 exigem e de onde o `UsuarioDoToken` lê quem é a pessoa. O cadastro cria sempre um Cliente, e a senha é guardada só como hash.
 Assumir, mudar o status e ver o painel são só do atendente, definido em `Perfil.EhAtendente()`: a policy
 `Politicas.Atendente` confere na rota, e `ExigirAtendente()`, de novo no caso de uso. O perfil de um usuário só muda por
-`Usuario.AlterarPerfil`, que recusa quem altera o próprio (RN-09), mas nenhuma rota o chama ainda. Só o Admin,
-definido em `Perfil.EhAdmin()`, lista os usuários, em `GET /api/usuarios`, com a mesma conferência dupla: `Politicas.Admin` na rota e
-`ExigirAdmin()` no `UsuarioService` (RF-11, D86). O cliente só lista, vê e comenta os
+`Usuario.AlterarPerfil`, que recusa quem altera o próprio (RN-09). Só o Admin,
+definido em `Perfil.EhAdmin()`, lista os usuários, em `GET /api/usuarios`, e altera o perfil de outra pessoa, em
+`PATCH /api/usuarios/{id}/perfil`, com a mesma conferência dupla: `Politicas.Admin` na rota e `ExigirAdmin()` no `UsuarioService`
+(RF-11, D86). Ao alterar, o caso de uso lê também no banco se quem pede ainda é Admin, e o rebaixado com o token antigo recebe 403
+(D85). O perfil novo vale no próximo login. O cliente só lista, vê e comenta os
 chamados que abriu: no `TicketService`, todo chamado lido sai de `TicketsVisiveis()`, e o de outra pessoa recebe o mesmo 404
 do inexistente. Se outra pessoa altera o chamado entre a leitura e a gravação de quem o assume ou muda o status, a coluna
 `rowversion` `Versao` faz a segunda mudança receber 409, e comentar não a confere (RNF-10, D82, D83). O CORS
@@ -145,13 +147,13 @@ compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em mo
 O painel é consultado com o Dapper, numa consulta agregada só, atrás da `IPainelConsulta` (RF-09, RNF-06). O `CLAUDE.md` resume os
 comandos, a arquitetura e as convenções em 107 linhas, que é o teto dele (RNF-24, D75). O `README.md` da raiz
 apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo em `docs/imagens/` (RNF-23).
-Requisitos na versão 1.6 e cento e uma decisões confirmadas em [decisoes.md](decisoes.md).
+Requisitos na versão 1.7 e cento e duas decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 10, Melhorias, foi dividida em dez passos, e do 10.1 ao 10.4 estão prontos. Depois dela vem a
+A Entrega 10, Melhorias, foi dividida em dez passos, e do 10.1 ao 10.5 estão prontos. Depois dela vem a
 Entrega 11, Visual, já dividida em onze (D97).
 
-**Próximo passo:** 10.5, alterar o perfil na API.
+**Próximo passo:** 10.6, ver os usuários na tela.
 
 ## Entregas
 
@@ -1479,7 +1481,7 @@ Um commit por passo. Os passos do back só terminam com `dotnet build` sem aviso
 | 10.2 | Tratar o 409 na tela do chamado | `PRONTO` |
 | 10.3 | Alterar o perfil no domínio | `PRONTO` |
 | 10.4 | Listar os usuários na API | `PRONTO` |
-| 10.5 | Alterar o perfil na API | `PENDENTE` |
+| 10.5 | Alterar o perfil na API | `PRONTO` |
 | 10.6 | Ver os usuários na tela | `PENDENTE` |
 | 10.7 | Alterar o perfil na tela | `PENDENTE` |
 | 10.8 | Recarregar o detalhe quando a pessoa muda | `PENDENTE` |
