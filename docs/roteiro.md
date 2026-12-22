@@ -13,7 +13,7 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 22/12/2026:** as Entregas 1 a 8 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
+**Em 22/12/2026:** as Entregas 1 a 9 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
 reabertura e comentários), o usuário com perfil e o e-mail como objeto de valor. A API cadastra, entra, abre, lista, detalha,
 assume, muda o status, comenta e mostra o painel, nas rotas da seção 4 dos requisitos. A lista tem filtros por status,
 prioridade, módulo e atraso, busca no título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em
@@ -137,12 +137,12 @@ chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. No GitHub
 compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em modo estrito.
 
 O painel é consultado com o Dapper, numa consulta agregada só, atrás da `IPainelConsulta` (RF-09, RNF-06). O `CLAUDE.md` resume os
-comandos, a arquitetura e as convenções em 107 linhas, que é o teto dele (RNF-24, D75). A Entrega 9, Publicação, foi dividida
-em seis passos, e os quatro primeiros estão prontos. O `README.md` da raiz já tem as cinco partes do RNF-23, com as imagens em
-`docs/imagens/`, tiradas dos chamados de exemplo. Requisitos na versão 1.5 e oitenta e uma decisões confirmadas em [decisoes.md](decisoes.md).
+comandos, a arquitetura e as convenções em 107 linhas, que é o teto dele (RNF-24, D75). O `README.md` da raiz
+apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo em `docs/imagens/` (RNF-23).
+Requisitos na versão 1.5 e oitenta e uma decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-**Próximo passo:** 9.5, seguir o `README.md` num clone novo, com o `.env` preenchido, e conferir as imagens no GitHub.
+**Próximo passo:** dividir a Entrega 10, Bônus, em passos (RNF-10 e RF-11).
 
 ## Entregas
 
@@ -158,7 +158,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 6. Front: acesso | `PRONTO` em 20/12/2026 | Telas de chamado |
 | 7. Front: telas | `PRONTO` em 21/12/2026 | Gestão de perfis |
 | 8. Dapper e documentação | `PRONTO` em 22/12/2026 | Dapper fora do painel |
-| 9. Publicação | `EM ANDAMENTO` | Hospedagem na nuvem |
+| 9. Publicação | `PRONTO` em 22/12/2026 | Hospedagem na nuvem |
 | 10. Bônus | `PENDENTE` | O que está na seção 8 dos requisitos |
 
 Status possíveis: `PENDENTE`, `EM ANDAMENTO` e `PRONTO`.
@@ -1344,8 +1344,8 @@ do `/health`. Nenhum segredo entra num arquivo versionado nem numa imagem (RNF-1
 | 9.2 | Saber quando o banco está pronto | `PRONTO` |
 | 9.3 | Subir a API no Compose | `PRONTO` |
 | 9.4 | Subir o front no Compose | `PRONTO` |
-| 9.5 | Escrever o `README.md` | `EM ANDAMENTO` |
-| 9.6 | Fechar a entrega | `PENDENTE` |
+| 9.5 | Escrever o `README.md` | `PRONTO` |
+| 9.6 | Fechar a entrega | `PRONTO` |
 
 ### 9.1 Responder no `/health`
 
