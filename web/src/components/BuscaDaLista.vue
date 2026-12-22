@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 
+import CampoDoFormulario from '@/components/CampoDoFormulario.vue'
 import type { FiltrosDeTickets } from '@/types/api'
 
 const props = defineProps<{
@@ -37,14 +38,12 @@ defineExpose({ esvaziar })
 
 <template>
   <form class="compacto" @submit.prevent="enviar">
-    <div class="campo">
-      <label for="busca">Buscar no título e na descrição</label>
+    <CampoDoFormulario id="busca" v-slot="{ atributos }" rotulo="Buscar no título e na descrição" :erros="erros">
       <div class="linha">
-        <input id="busca" v-model="texto" type="text" />
+        <input v-bind="atributos" v-model="texto" type="text" />
         <button type="submit">Buscar</button>
       </div>
-      <span v-for="erro in erros" :key="erro" class="erro">{{ erro }}</span>
-    </div>
+    </CampoDoFormulario>
   </form>
 </template>
 

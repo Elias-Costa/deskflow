@@ -60,9 +60,11 @@ describe('busca da lista', () => {
     expect(busca.get<HTMLInputElement>('#busca').element.value).toBe('nota fiscal')
   })
 
-  it('mostra os erros da busca', () => {
+  it('mostra os erros da busca e os liga ao campo', () => {
     const busca = montar({ somenteAtrasados: false }, ['A busca deve ter até 120 caracteres.'])
 
-    expect(busca.get('.erro').text()).toBe('A busca deve ter até 120 caracteres.')
+    expect(busca.get('#busca-erro-0').text()).toBe('A busca deve ter até 120 caracteres.')
+    expect(busca.get('#busca').attributes('aria-invalid')).toBe('true')
+    expect(busca.get('#busca').attributes('aria-describedby')).toBe('busca-erro-0')
   })
 })
