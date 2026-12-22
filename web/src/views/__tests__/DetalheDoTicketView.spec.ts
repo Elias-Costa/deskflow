@@ -96,6 +96,25 @@ function erroDaApi(status: number, detail: string) {
   return { isAxiosError: true, response: { status, data: { detail } } }
 }
 
+// Imita o que a releitura da sessão faz quando alguém entra em outra aba: a pessoa muda sem a tela ser montada de novo.
+function entrarComoAna() {
+  useSessaoStore().entrar({
+    token: 'token-da-ana',
+    id: '0f8a1c52-6b1d-4e0e-9a57-2c4b7d3e8f10',
+    nome: 'Ana Souza',
+    perfil: 'Agente',
+  })
+}
+
+function entrarComoDiego() {
+  useSessaoStore().entrar({
+    token: 'token-do-diego',
+    id: '5e1c9a37-84bd-4f20-a6c3-2b7d0f9e4a61',
+    nome: 'Diego Ramos',
+    perfil: 'Cliente',
+  })
+}
+
 describe('tela do chamado', () => {
   // O router é o mesmo em todos os testes. Sem desmontar, a tela de um teste reagiria à troca de endereço do seguinte.
   enableAutoUnmount(afterEach)
@@ -379,6 +398,74 @@ describe('tela do chamado', () => {
     ])
   })
 
+  it('busca o chamado de novo quando outra pessoa entra, com as ações dela e sem o comentário começado', async () => {
+    vi.mocked(detalharTicket).mockResolvedValueOnce(ticket)
+    const tela = await abrirTela('/tickets/7')
+    expect(lerAcoes(tela)).toEqual([])
+    await tela.get('#comentario').setValue('O erro voltou.')
+    let responder = (_ticket: TicketResponse) => {}
+    vi.mocked(detalharTicket).mockReturnValueOnce(
+      new Promise((resolve) => {
+        responder = resolve
+      }),
+    )
+
+    entrarComoAna()
+    await flushPromises()
+
+    expect(vi.mocked(detalharTicket).mock.calls).toEqual([[7], [7]])
+    expect(tela.text()).toBe('Carregando chamado...')
+
+    responder({ ...ticket, titulo: 'Receita sai sem o número' })
+    await flushPromises()
+
+    expect(tela.get('h1').text()).toBe('Receita sai sem o número')
+    expect(lerAcoes(tela)).toEqual(['Reabrir', 'Fechar'])
+    expect(tela.get<HTMLTextAreaElement>('#comentario').element.value).toBe('')
+  })
+
+  it('tira o chamado da tela quando entra um cliente que não pode vê-lo', async () => {
+    vi.mocked(detalharTicket)
+      .mockResolvedValueOnce(ticket)
+      .mockRejectedValueOnce(erroDaApi(404, 'Chamado não encontrado.'))
+    const tela = await abrirTela()
+
+    entrarComoDiego()
+    await flushPromises()
+
+    // O texto inteiro, para garantir que não sobrou nada do chamado da pessoa anterior.
+    expect(tela.text()).toBe('Chamado não encontrado.')
+  })
+
+  it('ignora o chamado pedido pela pessoa anterior quando ele chega depois da troca', async () => {
+    let responderAtrasada = (_ticket: TicketResponse) => {}
+    vi.mocked(detalharTicket)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          responderAtrasada = resolve
+        }),
+      )
+      .mockRejectedValueOnce(erroDaApi(404, 'Chamado não encontrado.'))
+    const tela = await abrirTela()
+    entrarComoDiego()
+    await flushPromises()
+
+    responderAtrasada(ticket)
+    await flushPromises()
+
+    expect(tela.text()).toBe('Chamado não encontrado.')
+  })
+
+  it('não busca o chamado de novo quando a pessoa sai', async () => {
+    vi.mocked(detalharTicket).mockResolvedValue(ticket)
+    await abrirTela()
+
+    useSessaoStore().sair()
+    await flushPromises()
+
+    expect(detalharTicket).toHaveBeenCalledTimes(1)
+  })
+
   describe('ações do atendente', () => {
     const emAberto: TicketResponse = { ...ticket, status: 'Aberto', responsavel: null, resolvidoEm: null }
     const comAna: TicketResponse = { ...ticket, status: 'EmAtendimento', resolvidoEm: null }
@@ -388,12 +475,7 @@ describe('tela do chamado', () => {
     }
 
     beforeEach(() => {
-      useSessaoStore().entrar({
-        token: 'token-de-teste',
-        id: '0f8a1c52-6b1d-4e0e-9a57-2c4b7d3e8f10',
-        nome: 'Ana Souza',
-        perfil: 'Agente',
-      })
+      entrarComoAna()
     })
 
     it.each([
@@ -647,6 +729,86 @@ describe('tela do chamado', () => {
 
       expect(lerDados(tela).Número).toBe('8')
       expect(tela.find('[role="alert"]').exists()).toBe(false)
+    })
+
+    it.each([
+      { caso: 'o sucesso', responder: (terminar: () => void) => terminar() },
+      {
+        caso: 'a recusa',
+        responder: (_terminar: () => void, recusar: (erro: unknown) => void) =>
+          recusar(erroDaApi(422, 'Um chamado resolvido só pode ser fechado ou reaberto.')),
+      },
+    ])('ignora $caso da ação da pessoa anterior quando a resposta chega depois da troca', async ({ responder }) => {
+      let terminar = () => {}
+      let recusar = (_erro: unknown) => {}
+      vi.mocked(alterarStatusDoTicket).mockReturnValue(
+        new Promise((resolve, reject) => {
+          terminar = resolve
+          recusar = reject
+        }),
+      )
+      vi.mocked(detalharTicket)
+        .mockResolvedValueOnce(comAna)
+        .mockRejectedValueOnce(erroDaApi(404, 'Chamado não encontrado.'))
+      const tela = await abrirTela()
+      await clicarEm(tela, 'Resolver')
+      entrarComoDiego()
+      await flushPromises()
+
+      responder(terminar, recusar)
+      await flushPromises()
+
+      expect(tela.text()).toBe('Chamado não encontrado.')
+      // Uma busca de cada pessoa. A que viria depois da ação iria com o token de quem não a fez.
+      expect(detalharTicket).toHaveBeenCalledTimes(2)
+    })
+
+    it('ignora a nova busca da ação quando a pessoa muda durante ela', async () => {
+      let responderBusca = (_ticket: TicketResponse) => {}
+      const comoCarlaVe = { ...comAna, titulo: 'Receita sai sem o número' }
+      vi.mocked(detalharTicket)
+        .mockResolvedValueOnce(comAna)
+        .mockReturnValueOnce(
+          new Promise((resolve) => {
+            responderBusca = resolve
+          }),
+        )
+        .mockResolvedValueOnce(comoCarlaVe)
+      vi.mocked(alterarStatusDoTicket).mockResolvedValue()
+      const tela = await abrirTela()
+      await clicarEm(tela, 'Resolver')
+      useSessaoStore().entrar({
+        token: 'token-da-carla',
+        id: 'c3b7e9d4-52a8-4f61-8e0b-6d9f1a7c2e35',
+        nome: 'Carla Mendes',
+        perfil: 'Admin',
+      })
+      await flushPromises()
+
+      responderBusca(ticket)
+      await flushPromises()
+
+      expect(tela.get('h1').text()).toBe('Receita sai sem o número')
+      expect(lerAcoes(tela)).toEqual(['Assumir para mim', 'Aguardar cliente', 'Resolver'])
+      expect(tela.findAll('[aria-label="Ações"] button:disabled')).toHaveLength(0)
+    })
+
+    it('não busca o chamado de novo quando a pessoa sai com uma ação em andamento', async () => {
+      let terminar = () => {}
+      vi.mocked(alterarStatusDoTicket).mockReturnValue(
+        new Promise((resolve) => {
+          terminar = resolve
+        }),
+      )
+      vi.mocked(detalharTicket).mockResolvedValue(comAna)
+      const tela = await abrirTela()
+      await clicarEm(tela, 'Resolver')
+
+      useSessaoStore().sair()
+      terminar()
+      await flushPromises()
+
+      expect(detalharTicket).toHaveBeenCalledTimes(1)
     })
 
     // Nos três testes, a lista de comentários é copiada porque a tela acrescenta a ela o comentário novo.

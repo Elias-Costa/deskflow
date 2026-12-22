@@ -101,8 +101,9 @@ a mensagem dela aparece ao lado do campo, sem lista nem paginação.
 O detalhe, na `DetalheDoTicketView`, mostra todos os campos do `TicketResponse` e os comentários na ordem da API (RF-05), com as
 quebras de linha que a pessoa digitou. Sem comentários, avisa que não há nenhum. A rota só aceita número e o entrega à tela
 convertido: `/tickets/abc` conta como endereço desconhecido. Quem busca os dados é o `composables/useDetalheDoTicket.ts`, de novo
-a cada troca do número. Todo 404 vira `Chamado não encontrado.`, com ou sem `detail`, e por isso o chamado de outra pessoa e o
-que não existe têm o mesmo texto (RN-07). Quem reconhece o 404 é o `ehNaoEncontrado`, em `api/erros.ts`.
+a cada troca do número e quando a sessão passa a ser de outra pessoa (D90). Ao sair, não busca nada.
+Todo 404 vira `Chamado não encontrado.`, com ou sem `detail`, e por isso o chamado de outra pessoa e o que não existe têm o mesmo
+texto (RN-07). Quem reconhece o 404 é o `ehNaoEncontrado`, em `api/erros.ts`.
 
 Abrir chamado, na `NovoTicketView`, pede título, descrição, módulo e prioridade (RF-03) e leva ao detalhe do número que veio no
 201. O front não valida nada: a opção que ninguém escolheu vai como `null`, e a API devolve juntos os erros de todos os campos. O
@@ -123,7 +124,7 @@ quem chama a API é o `useDetalheDoTicket`, que depois do 204 busca o chamado de
 comentário começado. O 422 quer dizer que outra pessoa mudou o chamado antes, e o 409, que mudou ao mesmo tempo (RNF-10, D84): nos
 dois, a tela mostra a mensagem da API e também busca de novo, sem repetir a ação. Quem os reconhece são o `ehRegraViolada` e o
 `ehConflito`, em `api/erros.ts`. Os outros erros só mostram a mensagem. Os botões ficam
-desabilitados até a nova busca terminar, e a resposta que chega depois de trocar de chamado é descartada.
+desabilitados até a nova busca terminar, e a resposta que chega depois de trocar de chamado ou de pessoa é descartada.
 
 O painel, na `PainelView`, mostra a quantidade de cada um dos cinco status, na ordem da API, e o total de atrasados, numa linha
 só dele, porque o chamado atrasado já está contado em um dos status (RF-09). Sem nenhum chamado, cada número é zero, sem mensagem
@@ -161,10 +162,10 @@ apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo 
 Requisitos na versão 1.7 e cento e duas decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 10, Melhorias, foi dividida em dez passos, e do 10.1 ao 10.7 estão prontos. Depois dela vem a
+A Entrega 10, Melhorias, foi dividida em dez passos, e do 10.1 ao 10.8 estão prontos. Depois dela vem a
 Entrega 11, Visual, já dividida em onze (D97).
 
-**Próximo passo:** 10.8, recarregar o detalhe quando a pessoa muda.
+**Próximo passo:** 10.9, atualizar o painel quando a pessoa muda.
 
 ## Entregas
 
@@ -1495,7 +1496,7 @@ Um commit por passo. Os passos do back só terminam com `dotnet build` sem aviso
 | 10.5 | Alterar o perfil na API | `PRONTO` |
 | 10.6 | Ver os usuários na tela | `PRONTO` |
 | 10.7 | Alterar o perfil na tela | `PRONTO` |
-| 10.8 | Recarregar o detalhe quando a pessoa muda | `PENDENTE` |
+| 10.8 | Recarregar o detalhe quando a pessoa muda | `PRONTO` |
 | 10.9 | Atualizar o painel quando a pessoa muda | `PENDENTE` |
 | 10.10 | Fechar a entrega | `PENDENTE` |
 

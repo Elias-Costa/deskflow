@@ -1,10 +1,13 @@
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { ehConflito, ehNaoEncontrado, ehRegraViolada, lerErroDeFormulario } from '@/api/erros'
 import { alterarStatusDoTicket, assumirTicket, detalharTicket } from '@/api/tickets'
+import { useSessaoStore } from '@/stores/sessao'
 import type { ComentarioResponse, StatusTicket, TicketResponse } from '@/types/api'
 
 export function useDetalheDoTicket(id: () => number) {
+  const sessao = useSessaoStore()
+
   const ticket = ref<TicketResponse | null>(null)
   const carregando = ref(true)
   const mensagem = ref('')
@@ -15,12 +18,20 @@ export function useDetalheDoTicket(id: () => number) {
   // inteiro, e o comentário que chegasse no meio dela sumiria da tela ou apareceria duas vezes (RF-08).
   const enviandoComentario = ref(false)
 
+  const idDaPessoa = computed(() => sessao.acesso?.id)
+
   // De um chamado para outro, só o número do endereço muda, e o Vue Router mantém a mesma tela montada. Por isso a carga
-  // acompanha o número. O immediate faz a primeira, que o watch sozinho não faria.
+  // acompanha o número. Acompanha também a pessoa: outra pode entrar em outra aba, e talvez ela não possa ver este chamado
+  // (RN-07). O immediate faz a primeira, que o watch sozinho não faria.
   watch(
-    id,
-    async (idPedido, _idAnterior, aoSerSubstituida) => {
-      // A resposta de um pedido antigo pode chegar depois da do novo e pôr na tela o chamado de outro endereço.
+    [id, idDaPessoa],
+    async ([idPedido], _anteriores, aoSerSubstituida) => {
+      // Quem saiu não é outra pessoa: a tela já está a caminho do login, e a chamada iria sem token.
+      if (!sessao.estaAutenticado) {
+        return
+      }
+
+      // A resposta de um pedido antigo pode chegar depois da do novo e pôr na tela o chamado de outro endereço ou de outra pessoa.
       let substituida = false
       aoSerSubstituida(() => {
         substituida = true
@@ -28,8 +39,8 @@ export function useDetalheDoTicket(id: () => number) {
 
       carregando.value = true
       mensagem.value = ''
-      // O que era de uma ação ou de um comentário do chamado anterior não vale para este. O formulário dele sai da tela, e o fim do
-      // envio não chegaria aqui.
+      // O que era de uma ação ou de um comentário do chamado ou da pessoa anterior não vale para esta carga. O formulário dele sai
+      // da tela, e o fim do envio não chegaria aqui.
       executandoAcao.value = false
       mensagemDaAcao.value = ''
       enviandoComentario.value = false
@@ -63,6 +74,10 @@ export function useDetalheDoTicket(id: () => number) {
 
   async function executarAcao(acao: (idDoTicket: number) => Promise<void>) {
     const idDaAcao = id()
+    const pessoaDaAcao = idDaPessoa.value
+    // Enquanto a API responde, a pessoa pode ir a outro chamado, sair, ou outra pode entrar em outra aba.
+    const telaMudou = () => id() !== idDaAcao || idDaPessoa.value !== pessoaDaAcao
+
     executandoAcao.value = true
     mensagemDaAcao.value = ''
 
@@ -75,6 +90,11 @@ export function useDetalheDoTicket(id: () => number) {
       // Nos dois casos, outra pessoa mudou o chamado, e a tela ainda oferece as ações do status antigo: no 422, antes do pedido, e
       // no 409, ao mesmo tempo (RNF-10).
       precisaBuscar = ehRegraViolada(erro) || ehConflito(erro)
+    }
+
+    // A nova busca iria com o token de outra pessoa, ou sem nenhum.
+    if (telaMudou()) {
+      return
     }
 
     // Busca sem passar pelo carregando, que tiraria o chamado da tela e, com ele, um comentário começado.
@@ -91,8 +111,8 @@ export function useDetalheDoTicket(id: () => number) {
       }
     }
 
-    // A pessoa pode ter ido a outro chamado enquanto a API respondia.
-    if (id() !== idDaAcao) {
+    // A mudança também pode acontecer durante a nova busca.
+    if (telaMudou()) {
       return
     }
 
