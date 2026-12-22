@@ -85,7 +85,7 @@ async function enviar() {
       </div>
 
       <!-- Desabilitado, ele também impede o envio pelo Enter. Sem isso, dois cliques seguidos abririam dois chamados. -->
-      <button type="submit" :disabled="enviando">Abrir chamado</button>
+      <button type="submit" class="principal" :disabled="enviando">Abrir chamado</button>
     </form>
   </main>
 </template>

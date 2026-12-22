@@ -73,8 +73,11 @@ também leva a `/tickets`. O 401 do login e o 409 do cadastro mostram o `detail`
 campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem separa esses casos é o `lerErroDeFormulario`, em
 `api/erros.ts`, e por isso nenhuma tela importa o Axios.
 
-O estilo é CSS próprio (D66). O `assets/main.css` tem as cores e os espaços em variáveis e o estilo que se repete: título,
-rótulo, campo, botão, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos. O que é só do
+O estilo é CSS próprio (D66). O `assets/main.css` tem as cores, os espaços e os tamanhos de texto em variáveis e o estilo que se
+repete: título, rótulo, campo, botão, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos.
+O botão é discreto por padrão, e a classe `principal` deixa cheio o de Entrar, Cadastrar e Abrir chamado, no máximo um por tela (D93).
+A linha que separa blocos é clara, e a borda do campo, escura, para mostrar onde se digita. Links, botões e campos mostram o foco
+do teclado com um contorno azul (RNF-26). O que é só do
 cabeçalho, do selo, da lista, da busca, dos filtros, da paginação, do detalhe, das ações, do comentário, do perfil, da tela de
 abrir chamado, do painel ou da de usuários fica no `<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
 
@@ -164,9 +167,9 @@ apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo 
 Requisitos na versão 1.7 e cento e três decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 11, Visual, já está dividida em onze passos (D97).
+A Entrega 11, Visual, foi dividida em onze passos (D97), e o 11.1 está pronto.
 
-**Próximo passo:** 11.1, renovar as cores, os botões e os campos.
+**Próximo passo:** 11.2, identificar o sistema e a tela atual.
 
 ## Entregas
 
@@ -184,7 +187,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 8. Dapper e documentação | `PRONTO` em 22/12/2026 | Dapper fora do painel |
 | 9. Publicação | `PRONTO` em 22/12/2026 | Hospedagem na nuvem |
 | 10. Melhorias | `PRONTO` em 22/12/2026 | O que está na seção 8 dos requisitos |
-| 11. Visual | `PENDENTE` | Tema escuro, biblioteca de componentes, mudança na API |
+| 11. Visual | `EM ANDAMENTO` | Tema escuro, biblioteca de componentes, mudança na API |
 
 Status possíveis: `PENDENTE`, `EM ANDAMENTO` e `PRONTO`.
 
@@ -1646,7 +1649,7 @@ densa e uma ação principal por tela. A medida de boa prática é a WCAG 2.2, n
 
 | # | Passo | Status |
 |---|---|---|
-| 11.1 | Renovar as cores, os botões e os campos | `PENDENTE` |
+| 11.1 | Renovar as cores, os botões e os campos | `PRONTO` |
 | 11.2 | Identificar o sistema e a tela atual | `PENDENTE` |
 | 11.3 | Tornar os formulários mais claros | `PENDENTE` |
 | 11.4 | Dar o novo visual às telas de acesso | `PENDENTE` |

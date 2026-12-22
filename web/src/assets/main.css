@@ -1,17 +1,29 @@
 :root {
   --cor-texto: #1f2933;
-  --cor-fundo: #f4f6f8;
+  --cor-texto-secundario: #52606d;
+  --cor-fundo: #f8f9fb;
   --cor-superficie: #ffffff;
-  --cor-borda: #7b8794;
+
+  /* A primeira só separa blocos e pode ser clara. A do campo mostra onde se digita e precisa de contraste de 3 para 1 com o
+     fundo (RNF-26). */
+  --cor-borda: #dfe3e8;
+  --cor-borda-do-campo: #7b8794;
+
   --cor-principal: #1d4ed8;
   --cor-principal-forte: #1e3a8a;
   --cor-texto-no-principal: #ffffff;
-  --cor-desabilitado: #7b8794;
+  --cor-botao-sob-o-mouse: #eef1f5;
+  --cor-desabilitado: #eef1f5;
   --cor-erro: #b42318;
   --cor-erro-fundo: #fdecea;
-  --cor-selo: #dde2e8;
+  --cor-selo: #e6eaef;
   --cor-atraso: #b42318;
   --cor-texto-no-atraso: #ffffff;
+
+  --texto-pequeno: 0.875rem;
+  --texto-normal: 1rem;
+  --texto-secao: 1.125rem;
+  --texto-titulo: 1.5rem;
 
   --espaco-pequeno: 0.5rem;
   --espaco-medio: 1rem;
@@ -30,6 +42,7 @@ body {
   background: var(--cor-fundo);
   color: var(--cor-texto);
   font-family: system-ui, sans-serif;
+  font-size: var(--texto-normal);
   line-height: 1.5;
 }
 
@@ -46,7 +59,7 @@ main {
 
 h1 {
   margin: 0 0 var(--espaco-medio);
-  font-size: 1.75rem;
+  font-size: var(--texto-titulo);
   line-height: 1.2;
 }
 
@@ -54,11 +67,27 @@ a {
   color: var(--cor-principal);
 }
 
+a:hover {
+  color: var(--cor-principal-forte);
+}
+
+/* O afastamento deixa o contorno visível também em volta do botão principal, que é do mesmo azul. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--cor-principal);
+  outline-offset: 2px;
+}
+
 label {
+  font-size: var(--texto-pequeno);
   font-weight: 600;
 }
 
-/* O navegador dá a campo e botão uma fonte própria e menor. Abaixo de 16 px, o Safari do iPhone amplia a tela ao focar o campo. */
+/* O navegador dá a campo e botão uma fonte própria e menor. O campo fica com os 16 px do texto: abaixo disso, o Safari do iPhone
+   amplia a tela ao focar. */
 input,
 select,
 textarea,
@@ -70,7 +99,7 @@ input,
 select,
 textarea {
   padding: var(--espaco-pequeno);
-  border: 1px solid var(--cor-borda);
+  border: 1px solid var(--cor-borda-do-campo);
   border-radius: var(--raio);
   background: var(--cor-superficie);
   color: var(--cor-texto);
@@ -81,23 +110,53 @@ textarea {
   resize: vertical;
 }
 
+/* O tamanho padrão do navegador, de uns 13 px, é um alvo pequeno demais para o toque. */
+input[type='checkbox'] {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--cor-principal);
+}
+
+/* O botão é discreto por padrão, para que só a ação principal da tela se destaque. */
 button {
   padding: var(--espaco-pequeno) var(--espaco-medio);
-  border: none;
+  border: 1px solid var(--cor-borda);
   border-radius: var(--raio);
-  background: var(--cor-principal);
-  color: var(--cor-texto-no-principal);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
   cursor: pointer;
 }
 
-button:hover {
+button:hover:not(:disabled) {
+  background: var(--cor-botao-sob-o-mouse);
+}
+
+/* No máximo um por tela. */
+.principal {
+  border-color: var(--cor-principal);
+  background: var(--cor-principal);
+  color: var(--cor-texto-no-principal);
+}
+
+.principal:hover:not(:disabled) {
+  border-color: var(--cor-principal-forte);
   background: var(--cor-principal-forte);
 }
 
-/* Vem depois do hover, que tem o mesmo peso, para que o botão desabilitado não mude de cor sob o mouse. */
-button:disabled {
+button:disabled,
+select:disabled {
+  border-color: var(--cor-borda);
   background: var(--cor-desabilitado);
+  color: var(--cor-texto-secundario);
   cursor: not-allowed;
+}
+
+/* O Chrome deixa o seletor desabilitado meio transparente, o que baixaria o contraste do texto. */
+select:disabled {
+  opacity: 1;
 }
 
 .campo {

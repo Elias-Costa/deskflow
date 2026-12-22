@@ -122,7 +122,7 @@ dl + [role='alert'] {
 
 h2 {
   margin: var(--espaco-grande) 0 var(--espaco-pequeno);
-  font-size: 1.25rem;
+  font-size: var(--texto-secao);
   line-height: 1.2;
 }
 

@@ -62,7 +62,7 @@ async function enviar() {
         <span v-for="erro in errosPorCampo.senha" :key="erro" class="erro">{{ erro }}</span>
       </div>
 
-      <button type="submit">Cadastrar</button>
+      <button type="submit" class="principal">Cadastrar</button>
     </form>
 
     <p>Já tem conta? <RouterLink to="/login">Entrar</RouterLink></p>

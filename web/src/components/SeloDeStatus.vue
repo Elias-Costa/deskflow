@@ -27,7 +27,7 @@ defineProps<{
 .atraso {
   padding: 0 var(--espaco-pequeno);
   border-radius: var(--raio);
-  font-size: 0.875rem;
+  font-size: var(--texto-pequeno);
   white-space: nowrap;
 }
 
