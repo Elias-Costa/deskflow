@@ -65,6 +65,42 @@ describe('cabeçalho', () => {
     expect(itens).toEqual(menu)
   })
 
+  it('mostra o nome do sistema', () => {
+    useSessaoStore().entrar(acesso)
+
+    const cabecalho = montarCabecalho()
+
+    expect(cabecalho.get('header').text()).toMatch(/^DeskFlow/)
+  })
+
+  it.each([
+    ['/tickets', 'Chamados'],
+    ['/tickets?status=Aberto&pagina=2', 'Chamados'],
+    ['/tickets/1', 'Chamados'],
+    ['/tickets/novo', 'Chamados'],
+    ['/painel', 'Painel'],
+    ['/usuarios', 'Usuários'],
+  ])('em %s, marca só o item %s', async (endereco, item) => {
+    useSessaoStore().entrar({ ...acesso, perfil: 'Admin' })
+    await router.push(endereco)
+
+    const cabecalho = montarCabecalho()
+
+    const marcados = cabecalho.findAll('nav a[aria-current="page"]').map((link) => link.text())
+    expect(marcados).toEqual([item])
+  })
+
+  it('muda o item marcado ao trocar de tela', async () => {
+    useSessaoStore().entrar({ ...acesso, perfil: 'Admin' })
+    await router.push('/tickets/1')
+    const cabecalho = montarCabecalho()
+
+    await router.push('/painel')
+
+    const marcados = cabecalho.findAll('nav a[aria-current="page"]').map((link) => link.text())
+    expect(marcados).toEqual(['Painel'])
+  })
+
   it('apaga a sessão e vai ao login ao sair', async () => {
     const sessao = useSessaoStore()
     sessao.entrar(acesso)

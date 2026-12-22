@@ -72,6 +72,8 @@ a:hover {
 }
 
 /* O afastamento deixa o contorno visível também em volta do botão principal, que é do mesmo azul. */
+h1:focus-visible,
+main:focus-visible,
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,

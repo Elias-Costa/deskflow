@@ -152,8 +152,11 @@ Atrasado em vermelho (RF-04). Os testes do front rodam no fuso de São Paulo, fi
 
 A store da sessão, em `stores/sessao.ts`, é a única que mexe no `localStorage`: guarda a resposta do login e do cadastro na
 chave `deskflow.sessao`, a lê de volta ao ser criada e a apaga ao sair (D59). O `ehAtendente` dela diz se quem entrou é Agente ou
-Admin, e o `ehAdmin`, se é Admin. Os dois decidem só o que a tela mostra: quem protege os dados é a API. O cabeçalho só aparece com sessão, com o menu, o nome de
+Admin, e o `ehAdmin`, se é Admin. Os dois decidem só o que a tela mostra: quem protege os dados é a API. O cabeçalho só aparece com sessão, com o nome DeskFlow, o menu, o nome de
 quem entrou e o botão Sair, que leva a `/login` sem avisar a API. O menu tem Chamados para todos, Painel só para atendente e Usuários só para Admin.
+O item da tela atual leva o `aria-current` e um traço embaixo, e o detalhe e a abertura contam como Chamados (D94). O título da aba
+sai do `meta.titulo` de cada rota, em `router/index.ts`. Ao trocar de tela, o `App.vue` leva o foco ao `h1`; no detalhe, ele espera
+no `main` até o chamado chegar. Mudar só o filtro ou a página não mexe no foco (RNF-26).
 Quando a sessão muda em outra aba, o `App.vue` manda a store
 relê-la e, se não sobrou nenhuma, leva ao login com a tela atual no `redirect` (D63). A instância do Axios, em `api/http.ts`, lê
 o endereço da API do `VITE_API_URL`, definido no `web/.env.development` (D58), e põe o token em toda requisição. Quando a API
@@ -167,9 +170,9 @@ apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo 
 Requisitos na versão 1.7 e cento e três decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 11, Visual, foi dividida em onze passos (D97), e o 11.1 está pronto.
+A Entrega 11, Visual, foi dividida em onze passos (D97), e o 11.1 e o 11.2 estão prontos.
 
-**Próximo passo:** 11.2, identificar o sistema e a tela atual.
+**Próximo passo:** 11.3, tornar os formulários mais claros.
 
 ## Entregas
 
@@ -1650,7 +1653,7 @@ densa e uma ação principal por tela. A medida de boa prática é a WCAG 2.2, n
 | # | Passo | Status |
 |---|---|---|
 | 11.1 | Renovar as cores, os botões e os campos | `PRONTO` |
-| 11.2 | Identificar o sistema e a tela atual | `PENDENTE` |
+| 11.2 | Identificar o sistema e a tela atual | `PRONTO` |
 | 11.3 | Tornar os formulários mais claros | `PENDENTE` |
 | 11.4 | Dar o novo visual às telas de acesso | `PENDENTE` |
 | 11.5 | Deixar a lista mais densa | `PENDENTE` |

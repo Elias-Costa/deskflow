@@ -49,7 +49,7 @@ async function enviar() {
 
 <template>
   <main>
-    <h1>Abrir chamado</h1>
+    <h1 tabindex="-1">Abrir chamado</h1>
 
     <form @submit.prevent="enviar">
       <p v-if="mensagem" role="alert">{{ mensagem }}</p>

@@ -10,7 +10,7 @@ const { usuarios, carregando, mensagem, trocarPerfil } = useUsuarios()
 
 <template>
   <main>
-    <h1>Usuários</h1>
+    <h1 tabindex="-1">Usuários</h1>
 
     <p v-if="carregando">Carregando usuários...</p>
     <p v-else-if="mensagem" role="alert">{{ mensagem }}</p>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useTemplateRef, watch } from 'vue'
+
 import AcoesDoTicket from '@/components/AcoesDoTicket.vue'
 import FormularioDeComentario from '@/components/FormularioDeComentario.vue'
 import SeloDeStatus from '@/components/SeloDeStatus.vue'
@@ -21,15 +23,26 @@ const {
   assumir,
   mudarStatus,
 } = useDetalheDoTicket(() => props.id)
+
+const tela = useTemplateRef('tela')
+const titulo = useTemplateRef('titulo')
+
+// Ao chegar aqui, o foco espera no main, porque o título só aparece com o chamado. Se a pessoa já foi para outro lugar, como o
+// menu, o foco não é tirado de lá.
+watch(titulo, (tituloNaTela) => {
+  if (tituloNaTela !== null && document.activeElement === tela.value) {
+    tituloNaTela.focus()
+  }
+})
 </script>
 
 <template>
-  <main>
+  <main ref="tela" tabindex="-1">
     <p v-if="carregando">Carregando chamado...</p>
     <p v-else-if="mensagem" role="alert">{{ mensagem }}</p>
 
     <template v-else-if="ticket">
-      <h1>{{ ticket.titulo }}</h1>
+      <h1 ref="titulo" tabindex="-1">{{ ticket.titulo }}</h1>
 
       <dl>
         <div>

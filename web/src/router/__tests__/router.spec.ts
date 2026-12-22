@@ -128,3 +128,49 @@ describe('rotas', () => {
     expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/tickets')
   })
 })
+
+describe('título da aba', () => {
+  beforeEach(async () => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    await router.push('/login')
+  })
+
+  it.each([
+    ['/tickets', 'Chamados | DeskFlow'],
+    ['/tickets/novo', 'Abrir chamado | DeskFlow'],
+    ['/tickets/11', 'Chamado 11 | DeskFlow'],
+    ['/tickets/007', 'Chamado 7 | DeskFlow'],
+    ['/painel', 'Painel | DeskFlow'],
+    ['/usuarios', 'Usuários | DeskFlow'],
+  ])('em %s é %s', async (endereco, titulo) => {
+    useSessaoStore().entrar({ ...acesso, perfil: 'Admin' })
+
+    await router.push(endereco)
+
+    expect(document.title).toBe(titulo)
+  })
+
+  it('muda entre as telas públicas', async () => {
+    await router.push('/cadastro')
+    expect(document.title).toBe('Cadastrar-se | DeskFlow')
+
+    await router.push('/login')
+    expect(document.title).toBe('Entrar | DeskFlow')
+  })
+
+  it('acompanha o número ao ir de um chamado para outro', async () => {
+    useSessaoStore().entrar(acesso)
+    await router.push('/tickets/1')
+
+    await router.push('/tickets/2')
+
+    expect(document.title).toBe('Chamado 2 | DeskFlow')
+  })
+
+  it('é o da tela em que a pessoa parou quando a guarda leva a outra', async () => {
+    await router.push('/tickets/1')
+
+    expect(document.title).toBe('Entrar | DeskFlow')
+  })
+})

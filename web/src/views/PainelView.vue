@@ -7,7 +7,7 @@ const { painel, carregando, mensagem } = usePainel()
 
 <template>
   <main>
-    <h1>Painel</h1>
+    <h1 tabindex="-1">Painel</h1>
 
     <p v-if="carregando">Carregando painel...</p>
     <p v-else-if="mensagem" role="alert">{{ mensagem }}</p>

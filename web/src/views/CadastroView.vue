@@ -38,7 +38,7 @@ async function enviar() {
 
 <template>
   <main class="tela-estreita">
-    <h1>Cadastrar-se</h1>
+    <h1 tabindex="-1">Cadastrar-se</h1>
 
     <!-- Sem o novalidate, o navegador barraria o e-mail inválido com uma mensagem dele. Quem confere os dados é a API. -->
     <form novalidate @submit.prevent="enviar">

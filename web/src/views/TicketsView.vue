@@ -17,7 +17,7 @@ const { tickets, pagina, filtros, totalPaginas, carregando, mensagem, errosPorCa
 
 <template>
   <main>
-    <h1>Chamados</h1>
+    <h1 tabindex="-1">Chamados</h1>
 
     <p><RouterLink to="/tickets/novo">Abrir chamado</RouterLink></p>
 
