@@ -19,7 +19,8 @@ assume, muda o status, comenta e mostra o painel, nas rotas da seção 4 dos req
 prioridade, módulo e atraso, busca no título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em
 `ProblemDetails`: 400, 401, 403, 404, 409, 413, 422 e 500.
 
-Só o login e o cadastro são públicos. Os dois devolvem o Id, o nome, o perfil e o token de 2 horas, que as outras rotas
+Só o login, o cadastro e o `/health`, que diz se a API está no ar sem conferir o banco (RNF-19, D78), são públicos. Os dois
+primeiros devolvem o Id, o nome, o perfil e o token de 2 horas, que as outras rotas
 exigem e de onde o `UsuarioDoToken` lê quem é a pessoa. O cadastro cria sempre um Cliente, e a senha é guardada só como hash.
 Assumir, mudar o status e ver o painel são só do atendente, definido em `Perfil.EhAtendente()`: a policy
 `Politicas.Atendente` confere na rota, e `ExigirAtendente()`, de novo no caso de uso. O cliente só lista, vê e comenta os
@@ -128,10 +129,10 @@ compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em mo
 
 O painel é consultado com o Dapper, numa consulta agregada só, atrás da `IPainelConsulta` (RF-09, RNF-06). O `CLAUDE.md` resume os
 comandos, a arquitetura e as convenções em 107 linhas, que é o teto dele (RNF-24, D75). A Entrega 9, Publicação, foi dividida
-em seis passos, e nenhum começou. Requisitos na versão 1.5 e oitenta e uma decisões confirmadas em [decisoes.md](decisoes.md).
+em seis passos, e o primeiro está pronto. Requisitos na versão 1.5 e oitenta e uma decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-**Próximo passo:** 9.1, responder no `/health`.
+**Próximo passo:** 9.2, saber quando o banco está pronto.
 
 ## Entregas
 
@@ -1329,7 +1330,7 @@ do `/health`. Nenhum segredo entra num arquivo versionado nem numa imagem (RNF-1
 
 | # | Passo | Status |
 |---|---|---|
-| 9.1 | Responder no `/health` | `PENDENTE` |
+| 9.1 | Responder no `/health` | `PRONTO` |
 | 9.2 | Saber quando o banco está pronto | `PENDENTE` |
 | 9.3 | Subir a API no Compose | `PENDENTE` |
 | 9.4 | Subir o front no Compose | `PENDENTE` |

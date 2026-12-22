@@ -138,6 +138,9 @@ builder.Services.AddScoped<TicketService>();
 builder.Services.AddScoped<IPainelConsulta, PainelConsulta>();
 builder.Services.AddScoped<PainelService>();
 
+// Sem nenhuma conferência registrada: o /health diz só se a API está no ar, e não se o banco responde (RNF-19).
+builder.Services.AddHealthChecks();
+
 var app = builder.Build();
 
 // O RunAsync já confere o que o ValidateOnStart registrou, mas só depois da carga de desenvolvimento. Aqui, quem esqueceu a
@@ -158,6 +161,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// O AllowAnonymous mantém a rota aberta mesmo que o login passe a ser exigido na API inteira.
+app.MapHealthChecks("/health").AllowAnonymous();
 
 if (app.Environment.IsDevelopment())
 {
