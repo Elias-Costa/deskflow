@@ -9,7 +9,7 @@ namespace DeskFlow.Api.Usuarios;
 // escritos por quem envia a requisição.
 public sealed class UsuarioDoToken(IHttpContextAccessor contextoHttp) : IUsuarioAtual
 {
-    // Pública porque a policy de atendente confere o mesmo campo do token.
+    // Pública porque as policies conferem o mesmo campo do token.
     public const string CampoDoPerfil = "role";
 
     public Guid Id => Guid.Parse(Ler(JwtRegisteredClaimNames.Sub));

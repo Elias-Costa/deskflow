@@ -109,13 +109,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
     .Configure<IOptions<JwtOptions>, TimeProvider>(ConfigurarValidacaoDoToken);
 
-// Os perfis saem do domínio, e não de uma lista escrita aqui, para que exista uma definição só de atendente.
+// Os perfis saem do domínio, e não de uma lista escrita aqui, para que exista uma definição só de atendente e
+// uma só de admin.
 var perfisDeAtendente = Enum.GetValues<Perfil>()
     .Where(perfil => perfil.EhAtendente())
     .Select(perfil => perfil.ToString());
 
+var perfisDeAdmin = Enum.GetValues<Perfil>()
+    .Where(perfil => perfil.EhAdmin())
+    .Select(perfil => perfil.ToString());
+
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy(Politicas.Atendente, policy => policy.RequireClaim(UsuarioDoToken.CampoDoPerfil, perfisDeAtendente));
+    .AddPolicy(Politicas.Atendente, policy => policy.RequireClaim(UsuarioDoToken.CampoDoPerfil, perfisDeAtendente))
+    .AddPolicy(Politicas.Admin, policy => policy.RequireClaim(UsuarioDoToken.CampoDoPerfil, perfisDeAdmin));
 
 // Sem nenhuma origem na configuração, a lista fica vazia e nenhuma é liberada (RNF-16).
 var origensPermitidas = builder.Configuration.GetSection("Cors:Origens").Get<string[]>() ?? [];
@@ -137,6 +143,7 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<TicketService>();
 builder.Services.AddScoped<IPainelConsulta, PainelConsulta>();
 builder.Services.AddScoped<PainelService>();
+builder.Services.AddScoped<UsuarioService>();
 
 // Sem nenhuma conferência registrada: o /health diz só se a API está no ar, e não se o banco responde (RNF-19).
 builder.Services.AddHealthChecks();

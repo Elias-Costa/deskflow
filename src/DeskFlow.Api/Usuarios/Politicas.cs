@@ -4,4 +4,5 @@ namespace DeskFlow.Api.Usuarios;
 public static class Politicas
 {
     public const string Atendente = "Atendente";
+    public const string Admin = "Admin";
 }

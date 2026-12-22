@@ -78,3 +78,17 @@ Content-Type: application/json
 ### Ver o painel
 GET {{api}}/api/painel
 Authorization: Bearer {{entrar.response.body.$.token}}
+
+### Entrar como admin. Execute antes de listar os usuários: com o token da Ana ou do Bruno, a lista devolve 403.
+# @name entrarComoAdmin
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "carla@empresa.com",
+  "senha": "Exemplo@123"
+}
+
+### Listar os usuários
+GET {{api}}/api/usuarios
+Authorization: Bearer {{entrarComoAdmin.response.body.$.token}}

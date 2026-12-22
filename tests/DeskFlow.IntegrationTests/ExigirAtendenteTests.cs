@@ -195,11 +195,4 @@ public class ExigirAtendenteTests
         Assert.Equal("Aberto", chamado.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, chamado.GetProperty("responsavel").ValueKind);
     }
-
-    private sealed class UsuarioAtualDeTeste(Usuario usuario) : IUsuarioAtual
-    {
-        public Guid Id => usuario.Id;
-        public string Nome => usuario.Nome;
-        public Perfil Perfil => usuario.Perfil;
-    }
 }

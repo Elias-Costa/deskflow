@@ -19,7 +19,8 @@ public class ExigirLoginTests
     [InlineData("POST", "/api/tickets/1/assumir")]
     [InlineData("POST", "/api/tickets/1/comentarios")]
     [InlineData("GET", "/api/painel")]
-    public async Task Sem_token_as_rotas_de_chamado_e_o_painel_devolvem_401(string metodo, string rota)
+    [InlineData("GET", "/api/usuarios")]
+    public async Task Sem_token_as_rotas_de_chamado_o_painel_e_os_usuarios_devolvem_401(string metodo, string rota)
     {
         await using var api = await ApiDeTeste.CriarAsync();
         using var cliente = CriarClienteSemToken(api);

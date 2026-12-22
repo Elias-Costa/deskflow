@@ -13,4 +13,13 @@ public static class UsuarioAtualExtensions
             throw new AcessoNegadoException();
         }
     }
+
+    // Repete a policy de admin pelo mesmo motivo.
+    public static void ExigirAdmin(this IUsuarioAtual usuarioAtual)
+    {
+        if (!usuarioAtual.Perfil.EhAdmin())
+        {
+            throw new AcessoNegadoException();
+        }
+    }
 }

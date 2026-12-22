@@ -62,7 +62,7 @@ public class DocumentacaoTests
 
     // É por aqui que o Scalar sabe em quais rotas enviar o token.
     [Fact]
-    public async Task A_descricao_pede_o_token_nas_rotas_de_chamado_e_no_painel_e_nao_no_acesso()
+    public async Task A_descricao_pede_o_token_em_todas_as_rotas_menos_nas_de_acesso()
     {
         var descricao = await LerDescricaoAsync();
 
@@ -82,6 +82,7 @@ public class DocumentacaoTests
                 "/api/tickets/{id}/assumir",
                 "/api/tickets/{id}/comentarios",
                 "/api/tickets/{id}/status",
+                "/api/usuarios",
             ],
             comToken.Order(StringComparer.Ordinal));
         Assert.Equal(["/api/auth/login", "/api/auth/registrar"], semToken.Order(StringComparer.Ordinal));
