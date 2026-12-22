@@ -129,7 +129,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 - [x] Nome: obrigatório, até 100 caracteres. Senha: de 8 a 100 caracteres. E-mail: RN-08.
 - [x] Cadastro válido devolve o token, o Id, o nome e o perfil, e a pessoa já entra no sistema.
 - [x] E-mail já usado devolve 409.
-- [ ] A tela mostra o tamanho aceito da senha antes do erro.
+- [x] A tela mostra o tamanho aceito da senha antes do erro.
 
 ### RF-02: entrar e sair · Essencial
 
@@ -146,7 +146,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 - [x] Sucesso devolve 201, com o cabeçalho `Location` e o chamado criado.
 - [x] Erros de validação aparecem ao lado do campo correspondente.
 - [x] Depois de abrir, a pessoa vai para o detalhe do chamado.
-- [ ] A tela mostra o tamanho aceito do título antes do erro.
+- [x] A tela mostra o tamanho aceito do título antes do erro.
 
 ### RF-04: listar, filtrar e buscar · Essencial
 
@@ -158,13 +158,13 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 - [x] Mudar um filtro volta para a página 1.
 - [x] Cada linha mostra número, título, status, prioridade, responsável e prazo. O atendente vê também o solicitante.
 - [x] Chamado atrasado é destacado com cor **e** texto.
-- [ ] Um botão limpa a busca e os filtros de uma vez, quando há algum ativo.
+- [x] Um botão limpa a busca e os filtros de uma vez, quando há algum ativo.
 
 ### RF-05: ver o detalhe · Essencial
 
 - [x] Mostra todos os dados do chamado, inclusive a data de abertura e a da resolução, e os comentários do mais antigo para o mais novo, com autor e data.
 - [x] Chamado inexistente ou de outra pessoa devolve 404, e a tela explica que ele não foi encontrado.
-- [ ] Um link volta à lista com os filtros e a página de antes.
+- [x] Um link volta à lista com os filtros e a página de antes.
 
 ### RF-06: assumir · Essencial
 
@@ -184,7 +184,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 | Fechado | Nenhuma |
 
 - [x] A API valida do mesmo jeito: esconder o botão não substitui a regra.
-- [ ] Fechar pede confirmação na tela, porque não tem volta (RN-03).
+- [x] Fechar pede confirmação na tela, porque não tem volta (RN-03).
 
 ### RF-08: comentar · Importante
 
@@ -197,7 +197,7 @@ Uma pessoa cria a própria conta com nome, e-mail e senha.
 - [x] Só atendentes acessam: um cliente recebe 403 na API e não vê o item no menu.
 - [x] Mostra a quantidade de chamados em **cada um** dos cinco status, com zero quando não houver, e o total de atrasados.
 - [x] Os números saem de uma consulta agregada no banco (RNF-06).
-- [ ] Na tela, cada número abre a lista de chamados com o filtro correspondente.
+- [x] Na tela, cada número abre a lista de chamados com o filtro correspondente.
 
 ### RF-10: avisar sobre a resolução · Bônus
 

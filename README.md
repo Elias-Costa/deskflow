@@ -3,6 +3,11 @@
 Sistema de chamados (help desk) com prazo de atendimento por prioridade: uma API em .NET 10 e um front em Vue 3.
 
 [![CI](https://github.com/Elias-Costa/deskflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Elias-Costa/deskflow/actions/workflows/ci.yml)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![EF Core 10](https://img.shields.io/badge/EF%20Core-10-512BD4?logo=dotnet&logoColor=white)
+![SQL Server 2022](https://img.shields.io/badge/SQL%20Server-2022-CC2927?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiPjxlbGxpcHNlIGN4PSIxMiIgY3k9IjUiIHJ4PSI4IiByeT0iMyIvPjxwYXRoIGQ9Ik00IDV2MTRjMCA0IDE2IDQgMTYgMFY1TTQgMTJjMCA0IDE2IDQgMTYgMCIvPjwvc3ZnPg%3D%3D)
+![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
+![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 
 ## O cenário
 

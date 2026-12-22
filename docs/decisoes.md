@@ -120,6 +120,8 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D102 | Quem altera o usuário carrega o hash junto | Decidida |
 | D103 | A lista e o detalhe recarregam também quando muda só o perfil | Decidida |
 | D104 | O nome nas telas de acesso só aparece sem sessão | Decidida |
+| D105 | Depois de uma ação ou de um comentário, o foco volta e o resultado é avisado | Decidida |
+| D106 | Um ponto de cor ao lado do nome do status | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -1246,3 +1248,25 @@ deixar como está, sem código a mais, porque a API já respeita o perfil novo e
 **Por quê:** quem já entrou também pode abrir essas telas, e aí o cabeçalho mostra o mesmo nome logo acima.
 
 **Custo aceito:** uma condição em cada uma das duas telas. **Descartada:** mostrar sempre, sem condição, mas com o nome repetido.
+
+## D105: depois de uma ação ou de um comentário, o foco volta e o resultado é avisado
+
+**22/12/2026, decidida.** RNF-26, RF-07 e RF-08. No detalhe, quando uma ação termina, o foco vai para o status, que o leitor de tela lê.
+Depois de comentar, o foco volta ao campo, e um aviso diz que o comentário foi adicionado. Quem já está em outro campo quando a ação
+termina continua nele.
+
+**Por quê:** o botão usado some ou fica desabilitado. O foco se perdia, e quem usa leitor de tela não sabia se a ação tinha funcionado.
+
+**Custo aceito:** a tela do detalhe passa a cuidar do foco também depois das ações, e um aviso a mais aparece ao comentar.
+**Descartada:** aceitar a limitação, sem código a mais, mas com o RNF-26 atendido só em parte.
+
+## D106: um ponto de cor ao lado do nome do status
+
+**22/12/2026, decidida.** RNF-26, RF-04 e RF-09. Na lista, no detalhe e no painel, o nome do status continua na cor do texto e ganha um ponto
+ao lado: azul vazado no Aberto, azul cheio no Em atendimento, âmbar no Aguardando cliente, verde no Resolvido e cinza no Fechado. O
+vermelho continua só para o atraso e os erros (D93).
+
+**Por quê:** ajuda a percorrer a lista com os olhos, e a cor nunca é a única informação, porque o nome está sempre ao lado.
+
+**Custo aceito:** quatro cores a mais no `main.css`, com contraste de 3 para 1 com o fundo a conferir em cada uma. **Descartada:** o
+status todo neutro, mais simples, mas em que os cinco só se distinguem lendo.

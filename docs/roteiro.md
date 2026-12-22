@@ -13,7 +13,7 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 22/12/2026:** as Entregas 1 a 10 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
+**Em 22/12/2026:** as Entregas 1 a 11 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
 reabertura e comentários), o usuário com perfil e o e-mail como objeto de valor. A API cadastra, entra, abre, lista, detalha,
 assume, muda o status, comenta e mostra o painel, nas rotas da seção 4 dos requisitos. A lista tem filtros por status,
 prioridade, módulo e atraso, busca no título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em
@@ -74,17 +74,20 @@ campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem separa 
 `api/erros.ts`, e por isso nenhuma tela importa o Axios.
 
 O estilo é CSS próprio (D66). O `assets/main.css` tem as cores, os espaços e os tamanhos de texto em variáveis e o estilo que se
-repete: título, rótulo, campo, botão, tabela, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos.
+repete: título, rótulo, campo, botão, tabela, `.campo`, `.erro`, o aviso com `role="alert"`, o `.bloco` branco, a `.marca`, que é o ícone com o
+nome do sistema, e a `.tela-de-acesso`. O ícone é o `public/favicon.svg`, também usado na aba.
 O botão é discreto por padrão, e a classe `principal` deixa cheio o de Entrar, Cadastrar e Abrir chamado, no máximo um por tela (D93).
 A linha que separa blocos é clara, e a borda do campo, escura, para mostrar onde se digita. Links, botões e campos mostram o foco
 do teclado com um contorno azul (RNF-26). O que é só do
 cabeçalho, do selo, da lista, da busca, dos filtros, da paginação, do detalhe, das ações, do comentário, do perfil, da tela de
-abrir chamado, do painel ou da de usuários fica no `<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
+abrir chamado, do painel ou da de usuários fica no `<style scoped>` de cada um. As cores ficam nas variáveis, menos a da seta do
+seletor e as do ícone, que estão no próprio desenho, e as da sombra e do fundo da janela de confirmação.
 
 A lista mostra número, título, status, prioridade, responsável e prazo de cada chamado, na ordem da API, e o atendente vê também
-o solicitante (RF-04). O título é o link para o detalhe, e acima da busca fica o link para abrir chamado. Quem busca os dados é o
+o solicitante (RF-04). O título é o link para o detalhe, com o clique valendo na
+célula inteira, e acima da busca fica o link para abrir chamado. Quem busca os dados é o
 `composables/useListaDeTickets.ts`, pela função de `api/tickets.ts`, e a tela mostra carregando, vazio, erro ou a tabela, que
-vira blocos até 56rem de largura (D69).
+vira blocos até 60rem de largura (D69).
 
 A página da lista fica na URL, em `?pagina=`, e a inválida conta como 1 (D65). A `PaginacaoDaLista`, em `components/`, mostra a
 página atual, o total e os botões Anterior e Próxima. Além da última página, a tela vai para a última, sem deixar a que não
@@ -113,9 +116,9 @@ Abrir chamado, na `NovoTicketView`, pede título, descrição, módulo e priorid
 botão fica desabilitado do envio até a tela trocar, para que dois cliques não abram dois chamados, e só o erro o libera, com o
 que foi digitado ainda nos campos. O módulo e a prioridade ficam lado a lado quando cabem.
 
-No login, no cadastro, na abertura e no comentário, cada campo fica no `CampoDoFormulario`, em `components/`, que mostra o rótulo, a dica e
-os erros e os liga ao campo com `aria-describedby` e `aria-invalid` (RNF-26). A dica diz o tamanho aceito do título e da senha do cadastro
-(D101). Depois do 400, o `composables/useFocoNoErro.ts` leva o foco ao primeiro campo com erro, na ordem da tela. Durante o envio, o botão
+No login, no cadastro, na abertura, no comentário e na busca da lista, cada campo fica no `CampoDoFormulario`, em `components/`, que mostra
+o rótulo, a dica e os erros e os liga ao campo com `aria-describedby` e `aria-invalid` (RNF-26). A dica diz o tamanho aceito do título e
+da senha do cadastro (D101). No login, no cadastro e na abertura, depois do 400, o `composables/useFocoNoErro.ts` leva o foco ao primeiro campo com erro, na ordem da tela. Durante o envio, o botão
 fica desabilitado e muda o texto, como em `Entrando...`.
 
 O login e o cadastro ficam num bloco centralizado na largura, com o nome DeskFlow em cima, que não é título e some quando já há
@@ -135,7 +138,8 @@ botão cheio é o da ação principal do status (D93), marcada na tabela do `Aco
 
 Comentar fica no detalhe, no `FormularioDeComentario`, em `components/` (RF-08). Ele chama a API e entrega à tela o comentário
 que veio no 201, e o `adicionarComentario`, do `useDetalheDoTicket`, o põe no fim da lista, sem buscar o chamado de novo. No
-sucesso, o campo fica vazio; no erro, o texto continua nele. Até a resposta, o botão fica desabilitado e o campo, só para
+sucesso, o campo fica vazio, e um `role="status"` diz que o comentário foi adicionado; no erro, o texto continua nele. Nos dois casos, o
+foco volta ao campo (D105). Até a resposta, o botão fica desabilitado e o campo, só para
 leitura. Um comentário e uma ação do chamado não esperam a API ao mesmo tempo (D71): enquanto a ação e a nova busca dela não
 terminam, o botão Comentar fica desabilitado, mas o campo não, e enquanto o comentário espera, as ações ficam desabilitadas. Em
 chamado Fechado, o formulário não aparece (RN-06), e se outra pessoa o fechou com a tela aberta, a mensagem do 422 aparece nele.
@@ -147,7 +151,8 @@ quem chama a API é o `useDetalheDoTicket`, que depois do 204 busca o chamado de
 comentário começado. O 422 quer dizer que outra pessoa mudou o chamado antes, e o 409, que mudou ao mesmo tempo (RNF-10, D84): nos
 dois, a tela mostra a mensagem da API e também busca de novo, sem repetir a ação. Quem os reconhece são o `ehRegraViolada` e o
 `ehConflito`, em `api/erros.ts`. Os outros erros só mostram a mensagem. Os botões ficam
-desabilitados até a nova busca terminar, e a resposta que chega depois de trocar de chamado, de pessoa ou de perfil é descartada.
+desabilitados até a nova busca terminar. Aí, se o foco se perdeu com o botão, ele vai para o status, que o leitor de tela lê
+(D105). A resposta que chega depois de trocar de chamado, de pessoa ou de perfil é descartada.
 
 Fechar é a única ação que pede confirmação (D99). O `AcoesDoTicket` põe na tela a `ConfirmacaoDeFechamento`, um `<dialog>` aberto com
 `showModal`, com o foco em Cancelar, e só pede o fechamento depois de Fechar chamado. Trocar de chamado ou de pessoa desmonta a janela. O
@@ -155,13 +160,14 @@ Fechar é a única ação que pede confirmação (D99). O `AcoesDoTicket` põe n
 
 O painel, na `PainelView`, mostra a quantidade de cada um dos cinco status, na ordem da API, e o total de atrasados, numa linha
 só dele, porque o chamado atrasado já está contado em um dos status (RF-09). Sem nenhum chamado, cada número é zero, sem mensagem
-no lugar. Cada número é um link para a lista já filtrada, inclusive o zero (D96), e o clique vale no bloco inteiro. O `aria-label` diz aonde
+no lugar. Cada número é um link para a lista já filtrada, inclusive o zero (D96), e o clique vale no bloco inteiro. O total de
+atrasados fica em vermelho quando passa de zero. O `aria-label` diz aonde
 ele leva. Quem busca os números é o `composables/usePainel.ts`, ao abrir a tela e quando a sessão passa a ser de outro atendente.
 Se quem entrou em outra aba é Cliente, mesmo sendo a mesma pessoa com o perfil novo, ela vai a `/tickets` (D91). A resposta pedida
 pela pessoa anterior é descartada, e ao sair não busca nada.
 
 Os usuários, na `UsuariosView`, aparecem com nome, e-mail e perfil, na ordem da API (RF-11), na mesma tabela da lista de
-chamados, com o estilo no `main.css`, que vira blocos até 56rem de largura. Quem busca a lista é o `composables/useUsuarios.ts`, de novo quando a sessão passa a ser de outro Admin. Se quem entrou em
+chamados, com o estilo no `main.css`, que vira blocos até 60rem de largura. Quem busca a lista é o `composables/useUsuarios.ts`, de novo quando a sessão passa a ser de outro Admin. Se quem entrou em
 outra aba não é Admin, mesmo sendo a mesma pessoa com o perfil novo, a lista sai da tela e ela vai a `/tickets` (D92). A resposta
 pedida pela pessoa anterior é descartada.
 
@@ -172,8 +178,8 @@ seletor volta ao perfil gravado. Até a resposta, o seletor e o botão da linha 
 
 Os textos de status, prioridade e módulo ficam em
 `textos/chamado.ts`, os de perfil, em `textos/usuario.ts`, e o `type-check` acusa o valor que ficar sem texto. O `formatarData`, em `textos/data.ts`, mostra a data da
-API no fuso do navegador, em `pt-BR`. O `SeloDeStatus` mostra o status numa cor neutra e, no chamado atrasado, a palavra
-Atrasado em vermelho (RF-04). Os testes do front rodam no fuso de São Paulo, fixado no `vitest.config.ts`.
+API no fuso do navegador, em `pt-BR`. O `SeloDeStatus` mostra o nome do status na cor do texto, com um ponto de
+cor ao lado (D106), e, no chamado atrasado, a palavra Atrasado em vermelho (RF-04). O painel usa o mesmo selo. Os testes do front rodam no fuso de São Paulo, fixado no `vitest.config.ts`.
 
 A store da sessão, em `stores/sessao.ts`, é a única que mexe no `localStorage`: guarda a resposta do login e do cadastro na
 chave `deskflow.sessao`, a lê de volta ao ser criada e a apaga ao sair (D59). O `ehAtendente` dela diz se quem entrou é Agente ou
@@ -192,12 +198,10 @@ compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em mo
 O painel é consultado com o Dapper, numa consulta agregada só, atrás da `IPainelConsulta` (RF-09, RNF-06). O `CLAUDE.md` resume os
 comandos, a arquitetura e as convenções em 107 linhas, que é o teto dele (RNF-24, D75). O `README.md` da raiz
 apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo em `docs/imagens/` (RNF-23).
-Requisitos na versão 1.7 e cento e quatro decisões confirmadas em [decisoes.md](decisoes.md).
-Nada bloqueia o próximo passo.
+Requisitos na versão 1.7 e cento e seis decisões confirmadas em [decisoes.md](decisoes.md).
+Todas as entregas da seção 9 dos requisitos estão prontas.
 
-A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.10 estão prontos.
-
-**Próximo passo:** 11.11, fechar a entrega.
+**Próximo passo:** nenhum definido. Trabalho novo começa por um requisito e uma entrega novos.
 
 ## Entregas
 
@@ -215,7 +219,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 8. Dapper e documentação | `PRONTO` em 22/12/2026 | Dapper fora do painel |
 | 9. Publicação | `PRONTO` em 22/12/2026 | Hospedagem na nuvem |
 | 10. Melhorias | `PRONTO` em 22/12/2026 | O que está na seção 8 dos requisitos |
-| 11. Visual | `EM ANDAMENTO` | Tema escuro, biblioteca de componentes, mudança na API |
+| 11. Visual | `PRONTO` em 22/12/2026 | Tema escuro, biblioteca de componentes, mudança na API |
 
 Status possíveis: `PENDENTE`, `EM ANDAMENTO` e `PRONTO`.
 
@@ -1687,7 +1691,7 @@ densa e uma ação principal por tela. A medida de boa prática é a WCAG 2.2, n
 | 11.8 | Confirmar antes de fechar o chamado | `PRONTO` |
 | 11.9 | Ajustar a abertura do chamado e os usuários | `PRONTO` |
 | 11.10 | Abrir a lista a partir do painel | `PRONTO` |
-| 11.11 | Fechar a entrega | `PENDENTE` |
+| 11.11 | Fechar a entrega | `PRONTO` |
 
 ### 11.1 Renovar as cores, os botões e os campos
 
