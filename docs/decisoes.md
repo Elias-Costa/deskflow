@@ -91,6 +91,12 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D73 | Com o Dapper, o teste do painel não conta os comandos | Decidida |
 | D74 | A regra do atraso ganha uma cópia no SQL do painel, citada no `Ticket` | Decidida |
 | D75 | O `CLAUDE.md` não passa de 107 linhas | Decidida |
+| D76 | No Compose, a API roda em `Development` | Decidida |
+| D77 | No contêiner, o nginx serve o front, e o endereço da API entra no build | Decidida |
+| D78 | O `/health` só diz se a API está no ar | Decidida |
+| D79 | Quem espera o banco é o Compose, por um healthcheck | Decidida |
+| D80 | O front do Compose responde na porta 5173 | Decidida |
+| D81 | Sem a chave do JWT no `.env`, o Compose não sobe | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -910,3 +916,73 @@ contexto em todas elas.
 
 **Custo aceito:** o teto é o tamanho de 22/12/2026, escolhido por ser conferível, e não por outro motivo. **Descartada:** só o
 critério de conteúdo, sem repetir `.claude/rules/` e `docs/`, que deixaria o curto como opinião na revisão.
+
+## D76: no Compose, a API roda em `Development`
+
+**22/12/2026, decidida.** RNF-12 e RNF-20. O serviço da API no `docker-compose.yml` define `ASPNETCORE_ENVIRONMENT` como
+`Development`. Ela aplica as migrations, cria os usuários e os chamados de exemplo e abre o Scalar, como no `dotnet run`. As portas
+do Compose são publicadas só em `127.0.0.1`.
+
+**Por quê:** quem clona o projeto entra e vê chamados com um comando (D9), sem código novo no `Program.cs`.
+
+**Custo aceito:** o Compose é uma demonstração local, e não um modelo de produção: a senha dos exemplos é pública (D45), e por isso
+as portas não saem da máquina. Fora de `Development`, continua sem haver quem aplique as migrations, o que uma hospedagem teria de
+resolver. **Descartadas:** `Production` com uma opção que liga a carga, que mudaria o `Program.cs` e o RNF-12 e
+deixaria o Scalar de fora; e `Production` com um contêiner só para as migrations, com mais uma imagem e um banco sem nenhum
+atendente, em que ninguém veria o painel.
+
+## D77: no contêiner, o nginx serve o front, e o endereço da API entra no build
+
+**22/12/2026, decidida.** RNF-20. Completa a D58. O nginx serve os arquivos do `npm run build`, e o `VITE_API_URL` chega como
+argumento do build da imagem, com `http://localhost:5280`. O navegador chama a API direto, pela origem que o CORS libera (RNF-16).
+
+**Por quê:** é o mesmo caminho de desenvolvimento, do navegador à API pelo CORS, e o contêiner exercita o build de verdade.
+
+**Custo aceito:** o endereço fica gravado nos arquivos, e trocá-lo exige gerar a imagem de novo. **Descartadas:** o nginx com proxy
+de `/api`, cuja imagem serviria para qualquer endereço, mas com o CORS sem uso no Compose e um caminho diferente do de
+desenvolvimento; e o servidor do Vite no contêiner, que ele não recomenda para publicar e que nunca exercitaria o build.
+
+## D78: o `/health` só diz se a API está no ar
+
+**22/12/2026, decidida.** RNF-19. O `/health` usa os health checks do ASP.NET Core, sem nenhuma conferência registrada: responde 200
+enquanto a API responder, mesmo com o banco fora.
+
+**Por quê:** é o que o RNF-19 pede, sem pacote novo.
+
+**Custo aceito:** com o banco fora, o `/health` continua 200, e a falha só aparece nas outras rotas. **Descartada:** conferir também
+o banco e responder 503, que mostraria se o sistema funciona de fato, mas com um pacote a mais, uma consulta por chamada e uma
+mudança no texto do RNF-19.
+
+## D79: quem espera o banco é o Compose, por um healthcheck
+
+**22/12/2026, decidida.** RNF-20. O serviço `db` ganha um healthcheck, que faz uma consulta com o `sqlcmd` da própria imagem, e a API
+só sobe quando ele está saudável, com `depends_on` e `condition: service_healthy`.
+
+**Por quê:** o contêiner aparece como iniciado antes de o SQL Server aceitar conexão, e só uma consulta prova que ele está pronto.
+Nenhum código muda.
+
+**Custo aceito:** a espera só vale no Compose e só na subida, e depende do caminho do `sqlcmd` na imagem. **Descartada:** a API tentar
+de novo ao iniciar, que valeria também fora do Compose, mas mudaria código, atrasaria o erro de uma configuração errada e, com o
+`EnableRetryOnFailure`, não cobriria o painel, que usa Dapper.
+
+## D80: o front do Compose responde na porta 5173
+
+**22/12/2026, decidida.** RNF-16 e RNF-20. O front é publicado em `http://localhost:5173`, a mesma porta do `npm run dev`, e a API, em
+`http://localhost:5280`, a mesma do `dotnet run`.
+
+**Por quê:** a origem já está liberada em `appsettings.Development.json`, e o endereço é um só, com ou sem o Compose.
+
+**Custo aceito:** o front do Compose e o `npm run dev` não ficam no ar juntos, nem a API do Compose e o `dotnet run`. Com a 5173
+ocupada, o Vite passa sozinho para a 5174, que o CORS recusa. **Descartada:** a 8080, que deixaria os dois fronts no ar, mas pediria
+uma origem a mais na configuração do CORS.
+
+## D81: sem a chave do JWT no `.env`, o Compose não sobe
+
+**22/12/2026, decidida.** RNF-15. A chave do JWT vem do `.env`, numa variável obrigatória no `docker-compose.yml`, como a senha do
+banco. O `.env.example` mostra o nome dela, sem valor real.
+
+**Por quê:** a mensagem diz o que falta antes de qualquer contêiner subir, do mesmo jeito para os dois segredos.
+
+**Custo aceito:** o Compose confere o arquivo inteiro, e por isso até `docker compose up -d db` passa a exigir a chave, também de quem
+roda a API com `dotnet run`. **Descartada:** aceitar a falta e deixar a API recusar iniciar, em que o banco e o front subiriam e o
+motivo só apareceria no log da API.

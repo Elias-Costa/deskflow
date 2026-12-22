@@ -127,10 +127,11 @@ chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. No GitHub
 compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em modo estrito.
 
 O painel é consultado com o Dapper, numa consulta agregada só, atrás da `IPainelConsulta` (RF-09, RNF-06). O `CLAUDE.md` resume os
-comandos, a arquitetura e as convenções em 107 linhas, que é o teto dele (RNF-24, D75). Requisitos na versão 1.5 e setenta e cinco
-decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+comandos, a arquitetura e as convenções em 107 linhas, que é o teto dele (RNF-24, D75). A Entrega 9, Publicação, foi dividida
+em seis passos, e nenhum começou. Requisitos na versão 1.5 e oitenta e uma decisões confirmadas em [decisoes.md](decisoes.md).
+Nada bloqueia o próximo passo.
 
-**Próximo passo:** quebrar a Entrega 9, Publicação, em passos que caibam num commit cada.
+**Próximo passo:** 9.1, responder no `/health`.
 
 ## Entregas
 
@@ -146,7 +147,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 6. Front: acesso | `PRONTO` em 20/12/2026 | Telas de chamado |
 | 7. Front: telas | `PRONTO` em 21/12/2026 | Gestão de perfis |
 | 8. Dapper e documentação | `PRONTO` em 22/12/2026 | Dapper fora do painel |
-| 9. Publicação | `PENDENTE` | Hospedagem na nuvem |
+| 9. Publicação | `EM ANDAMENTO` | Hospedagem na nuvem |
 | 10. Bônus | `PENDENTE` | O que está na seção 8 dos requisitos |
 
 Status possíveis: `PENDENTE`, `EM ANDAMENTO` e `PRONTO`.
@@ -1319,6 +1320,130 @@ que já existem são os que provam a troca (D33).
 - Marcar em `requisitos.md` o terceiro critério do RF-09, da consulta agregada.
 - Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
 - **Commit:** `docs: fecha a entrega do dapper e da documentação`
+
+## Entrega 9, passo a passo
+
+Um commit por passo. No fim, quem clona o projeto preenche o `.env`, roda `docker compose up --build` e entra no sistema (D9). O
+Compose é uma demonstração local: a API roda em `Development` (D76), e as portas ficam só em `127.0.0.1`. O único código que muda é o
+do `/health`. Nenhum segredo entra num arquivo versionado nem numa imagem (RNF-15).
+
+| # | Passo | Status |
+|---|---|---|
+| 9.1 | Responder no `/health` | `PENDENTE` |
+| 9.2 | Saber quando o banco está pronto | `PENDENTE` |
+| 9.3 | Subir a API no Compose | `PENDENTE` |
+| 9.4 | Subir o front no Compose | `PENDENTE` |
+| 9.5 | Escrever o `README.md` | `PENDENTE` |
+| 9.6 | Fechar a entrega | `PENDENTE` |
+
+### 9.1 Responder no `/health`
+
+- **Fazer:** o `/health` com os health checks do ASP.NET Core, `AddHealthChecks` e `MapHealthChecks`, público e sem conferir o banco
+  (RNF-19, D78). O pacote já vem no ASP.NET Core. A rota fica fora dos controllers porque quem a atende é o próprio framework.
+- **Testar:** sem token, responde 200; com uma connection string que não leva a banco nenhum, também responde 200, o que prova a D78.
+  O teste vem antes do código.
+- **Público de forma explícita:** hoje a rota abriria sem marcação, porque o login é exigido em cada controller. O `AllowAnonymous`
+  mantém o `/health` aberto se um dia a exigência passar a ser global.
+- **Não faz parte:** conferir o banco, uma resposta em JSON e o uso do `/health` pelo Compose.
+- **Pronto quando:** `dotnet build` sem aviso, `dotnet test` verde e, com `dotnet run`, `http://localhost:5280/health` abre no
+  navegador sem login.
+- **Commit:** `feat: responde no /health quando a API está no ar`
+
+### 9.2 Saber quando o banco está pronto
+
+- **Fazer:** no serviço `db`, um healthcheck que faz um `SELECT 1` com o `sqlcmd` da imagem, em `/opt/mssql-tools18/bin/sqlcmd`
+  (RNF-20, D79). O intervalo, as tentativas e o tempo inicial precisam cobrir a primeira subida, a mais lenta, que cria os bancos do
+  sistema no volume.
+- **`Started` não é pronto:** com uma senha fraca, o SQL Server fica alguns segundos no ar e só então cai.
+- **O `-C` é obrigatório:** o `sqlcmd` 18 cifra a conexão e recusa o certificado local sem ele.
+- **`$$`, e não `$`:** com um só, o Compose troca a variável antes de subir, e a senha fica escrita no comando. Com dois, quem a lê é
+  o shell do contêiner, o que pede a forma `CMD-SHELL`.
+- **Testar:** à mão. `docker compose up -d db` e `docker compose ps` mostram `starting` e depois `healthy`. Com uma senha errada no
+  comando, só para conferir, ele termina em `unhealthy`.
+- **Não faz parte:** a API no Compose, do 9.3, e mudança no volume ou na porta.
+- **Pronto quando:** o `db` chega a `healthy` com o volume que já existe e com um novo, depois de `docker compose down -v`, que apaga
+  os dados de desenvolvimento.
+- **Commit:** `build: confere no Compose se o banco está pronto`
+
+### 9.3 Subir a API no Compose
+
+- **Fazer:** um `Dockerfile` da API em duas etapas, a imagem do SDK para publicar e a do ASP.NET Core para rodar, as duas na 10.0; um
+  `.dockerignore` na raiz; e o serviço `api`, publicado em `127.0.0.1:5280` (D80), em `Development` (D76), que espera o `db` com
+  `condition: service_healthy` (D79). O `Jwt__Chave` vem do `.env`, numa variável obrigatória (D81), e o `.env.example` ganha o nome
+  dela. O `ConnectionStrings__Default` é montado no Compose com a mesma variável da senha do `db`, para que as duas não divirjam.
+- **O contexto do build é a raiz:** a API depende dos outros três projetos e do `Directory.Build.props`. Sem ele na imagem, os
+  projetos ficam sem `TargetFramework`, e a compilação falha.
+- **O `.dockerignore` protege o build e os segredos:** o `obj/` do Windows tem caminhos que não existem no contêiner, e o `.env` não
+  pode entrar no contexto. Ficam de fora também `bin/`, `.git/` e `web/`.
+- **Entre contêineres, o servidor é `db`:** `localhost` seria o próprio contêiner da API. A connection string também precisa aceitar o
+  certificado local, com `TrustServerCertificate=True`.
+- **A porta de dentro é a 8080:** é o padrão da imagem do ASP.NET Core. O `launchSettings.json`, da 5280 e do `Development`, só vale no
+  `dotnet run`.
+- **Sem a imagem Alpine:** ela vem sem o ICU, e o SqlClient não abre conexão sem ele.
+- **O seu `.env` muda antes do Compose:** sem a chave nova, com pelo menos 32 caracteres, até `docker compose up -d db` para com erro
+  (D81).
+- **A senha do volume é a da primeira subida:** trocar só a do `.env` deixa o `db` em `unhealthy`, e a API não sobe. Uma senha com `;`
+  também quebra a connection string.
+- **Testar:** à mão, num volume novo: `docker compose up --build` sobe a API só depois de o `db` ficar `healthy`, o `/health` responde
+  200, e Ana entra pelo Scalar e lista os 14 chamados. Subir de novo não repete os exemplos. Sem a chave no `.env`, o Compose para com
+  a mensagem.
+- **Não faz parte:** o front, do 9.4, mudança em `src/` além do `Dockerfile`, se ele ficar lá, e a imagem no CI: o RNF-21 pede só
+  compilar e testar.
+- **Pronto quando:** num volume novo, um só `docker compose up --build` deixa a API respondendo, sem reiniciar nada à mão, e
+  `docker compose config --no-interpolate` não mostra nenhum valor de segredo.
+- **Commit:** `build: sobe a API no Compose depois do banco`
+
+### 9.4 Subir o front no Compose
+
+- **Fazer:** um `web/Dockerfile` em duas etapas, o Node 24 (D62) com `npm ci` e `npm run build`, e o nginx para servir o `dist/` (D77);
+  a configuração do nginx; um `web/.dockerignore`, com `node_modules/` e `dist/`; e o serviço `web`, publicado em `127.0.0.1:5173`
+  (D80), com o `VITE_API_URL` como argumento do build.
+- **O endereço é o do navegador:** quem chama a API é o navegador, na sua máquina, e não o contêiner. Por isso é
+  `http://localhost:5280`, e não `http://api:8080`.
+- **O argumento precisa existir antes do build:** o Vite grava o valor nos arquivos. Definido só ao rodar o contêiner, ele não faz
+  nada. Sem ele, o build passa do mesmo jeito, e o front chama a si mesmo: o login recebe um erro do nginx.
+- **As rotas são do Vue Router:** sem mandar o caminho desconhecido para o `index.html`, com `try_files`, abrir ou recarregar
+  `/tickets/1` dá o 404 do nginx.
+- **Use `localhost` no navegador:** para o CORS, `http://127.0.0.1:5173` é outra origem, e a API não a libera.
+- **Feche o `npm run dev` e o `dotnet run` antes:** as portas são as mesmas (D80).
+- **Testar:** à mão, em `http://localhost:5173`: Ana entra, vê a lista e o painel; recarregar `/tickets/1` continua no chamado; um
+  endereço desconhecido leva a `/tickets`; e Bruno não vê o Painel no menu.
+- **Não faz parte:** proxy de `/api` (D77), HTTPS, mudança em `web/src` e a imagem no CI.
+- **Pronto quando:** num volume novo, `docker compose up --build` sobe banco, API e front, e o login funciona pela tela (RNF-20).
+- **Commit:** `build(web): sobe o front no Compose`
+
+### 9.5 Escrever o `README.md`
+
+- **Fazer:** o `README.md` na raiz (RNF-23), com cinco partes: o cenário, da seção 1 dos requisitos; o que o sistema faz, por perfil;
+  imagens das telas, com os chamados de exemplo; como rodar; e as decisões de arquitetura, em poucas linhas, com link para
+  [decisoes.md](decisoes.md).
+- **Como rodar:** o que precisa estar instalado, copiar o `.env.example` para `.env` e preencher, `docker compose up --build`, os
+  endereços do front e do Scalar e os três usuários de exemplo com a senha pública (D45). Diga as exigências dos dois valores: a
+  senha, pelo menos 8 caracteres e três tipos entre maiúscula, minúscula, número e símbolo, como pede o SQL Server, e a chave, pelo
+  menos 32 caracteres. Depois, como rodar sem o Compose e os testes.
+- **Diga o limite:** o Compose é só para a máquina local (D76).
+- **Nenhuma decisão nova:** o texto resume o que já está registrado, e o que ainda não existe, como a Entrega 10, não aparece como
+  pronto.
+- **Testar:** seguir só o `README.md`, num clone novo em outra pasta, com o Compose do projeto parado, porque as portas são as mesmas.
+  O nome da pasta dá nome ao volume: com outro nome, o banco nasce vazio.
+- **Não faz parte:** hospedagem na nuvem, e mudar o `web/README.md`, que é só do front.
+- **Pronto quando:** as cinco partes estão lá, as imagens e os links abrem no GitHub, e o clone novo chega à lista de chamados sem
+  nenhum passo que o texto não diga.
+- **Commit:** `docs: apresenta o projeto no README`
+
+### 9.6 Fechar a entrega
+
+- `dotnet build` sem aviso e `dotnet test` verde, com o código de saída conferido. Em `web/`, `npm run type-check` e
+  `npm run test:unit -- --run`. O push mostra os jobs `back` e `front` verdes (RNF-21).
+- Percorrer, num volume novo, `docker compose up --build`: o `/health` com 200 (RNF-19), a API só depois do `db` em `healthy` e a
+  entrada dos três perfis pela tela (RNF-20).
+- Conferir que nenhum segredo está no `docker-compose.yml`, nos `Dockerfile`, no `.env.example` nem no `README.md`, e que o
+  `git status` não mostra o `.env` (RNF-15). A senha pública dos exemplos não conta (D45).
+- Conferir que as três portas do Compose estão só em `127.0.0.1` (D76).
+- Conferir que o `README.md`, o `web/README.md` e os comandos do `CLAUDE.md` continuam verdadeiros, com o `CLAUDE.md` em no máximo 107
+  linhas (D75).
+- Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
+- **Commit:** `docs: fecha a entrega da publicação`
 
 ## Como usar
 
