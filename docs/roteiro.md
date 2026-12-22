@@ -62,12 +62,13 @@ ao `ConviteParaPesquisaNoLog`, que registra no log o convite para a pesquisa de 
 resolução. Se o tratador falha, a falha vai para o log como erro, a resolução responde 204, e o convite se perde, sem nova
 tentativa. A carga de desenvolvimento descarta os eventos dos exemplos (D57).
 
-O front fica em `web/`, criado pelo create-vue com TypeScript, Vue Router, Pinia e Vitest. Há seis telas: a de login, em
+O front fica em `web/`, criado pelo create-vue com TypeScript, Vue Router, Pinia e Vitest. Há sete telas: a de login, em
 `/login`, e a de cadastro, em `/cadastro`, com um link de cada uma para a outra, a lista de chamados, em `/tickets`, a de abrir
-chamado, em `/tickets/novo`, o detalhe do chamado, em `/tickets/:id`, e o painel, em `/painel`. As duas primeiras são as
-públicas, marcadas com `meta.publica`: sem sessão, a guarda global, em `router/index.ts`, leva qualquer outra a
+chamado, em `/tickets/novo`, o detalhe do chamado, em `/tickets/:id`, o painel, em `/painel`, e a de usuários, em `/usuarios`. As
+duas primeiras são as públicas, marcadas com `meta.publica`: sem sessão, a guarda global, em `router/index.ts`, leva qualquer outra a
 `/login?redirect=`, com o caminho pedido, e o login volta a ele quando é do próprio front (D60). O painel é marcado com
-`meta.soAtendente`, e a mesma guarda, depois de conferir a sessão, leva o Cliente a `/tickets` (D67). Endereço desconhecido
+`meta.soAtendente`, e a mesma guarda, depois de conferir a sessão, leva o Cliente a `/tickets` (D67). A de usuários é marcada com
+`meta.soAdmin`, e quem não é Admin tem o mesmo destino. Endereço desconhecido
 também leva a `/tickets`. O 401 do login e o 409 do cadastro mostram o `detail` da API; o 400, cada mensagem ao lado do seu
 campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem separa esses casos é o `lerErroDeFormulario`, em
 `api/erros.ts`, e por isso nenhuma tela importa o Axios.
@@ -75,7 +76,7 @@ campo; e, sem resposta da API, a tela mostra uma mensagem própria. Quem separa 
 O estilo é CSS próprio (D66). O `assets/main.css` tem as cores e os espaços em variáveis e o estilo que se repete: título,
 rótulo, campo, botão, `.campo`, `.erro`, o aviso com `role="alert"` e a `.tela-estreita` dos formulários curtos. O que é só do
 cabeçalho, do selo, da lista, da busca, dos filtros, da paginação, do detalhe, das ações, do comentário, da tela de abrir
-chamado ou do painel fica no `<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
+chamado, do painel ou da de usuários fica no `<style scoped>` de cada um. Nenhuma cor é escrita fora das variáveis.
 
 A lista mostra número, título, status, prioridade, responsável e prazo de cada chamado, na ordem da API, e o atendente vê também
 o solicitante (RF-04). O título é o link para o detalhe, e acima da busca fica o link para abrir chamado. Quem busca os dados é o
@@ -128,15 +129,20 @@ O painel, na `PainelView`, mostra a quantidade de cada um dos cinco status, na o
 só dele, porque o chamado atrasado já está contado em um dos status (RF-09). Sem nenhum chamado, cada número é zero, sem mensagem
 no lugar. Quem busca os números é o `composables/usePainel.ts`, uma vez, ao abrir a tela.
 
+Os usuários, na `UsuariosView`, aparecem com nome, e-mail e perfil, na ordem da API (RF-11), numa tabela que vira blocos até 40rem de
+largura. Quem busca a lista é o `composables/useUsuarios.ts`, de novo quando a sessão passa a ser de outro Admin. Se quem entrou em
+outra aba não é Admin, mesmo sendo a mesma pessoa com o perfil novo, a lista sai da tela e ela vai a `/tickets` (D92). A resposta
+pedida pela pessoa anterior é descartada. A tela ainda não altera o perfil.
+
 Os textos de status, prioridade e módulo ficam em
-`textos/chamado.ts`, e o `type-check` acusa o valor que ficar sem texto. O `formatarData`, em `textos/data.ts`, mostra a data da
+`textos/chamado.ts`, os de perfil, em `textos/usuario.ts`, e o `type-check` acusa o valor que ficar sem texto. O `formatarData`, em `textos/data.ts`, mostra a data da
 API no fuso do navegador, em `pt-BR`. O `SeloDeStatus` mostra o status numa cor neutra e, no chamado atrasado, a palavra
 Atrasado em vermelho (RF-04). Os testes do front rodam no fuso de São Paulo, fixado no `vitest.config.ts`.
 
 A store da sessão, em `stores/sessao.ts`, é a única que mexe no `localStorage`: guarda a resposta do login e do cadastro na
 chave `deskflow.sessao`, a lê de volta ao ser criada e a apaga ao sair (D59). O `ehAtendente` dela diz se quem entrou é Agente ou
-Admin, e decide só o que a tela mostra: quem protege os dados é a API. O cabeçalho só aparece com sessão, com o menu, o nome de
-quem entrou e o botão Sair, que leva a `/login` sem avisar a API. O menu tem Chamados para todos e Painel só para atendente.
+Admin, e o `ehAdmin`, se é Admin. Os dois decidem só o que a tela mostra: quem protege os dados é a API. O cabeçalho só aparece com sessão, com o menu, o nome de
+quem entrou e o botão Sair, que leva a `/login` sem avisar a API. O menu tem Chamados para todos, Painel só para atendente e Usuários só para Admin.
 Quando a sessão muda em outra aba, o `App.vue` manda a store
 relê-la e, se não sobrou nenhuma, leva ao login com a tela atual no `redirect` (D63). A instância do Axios, em `api/http.ts`, lê
 o endereço da API do `VITE_API_URL`, definido no `web/.env.development` (D58), e põe o token em toda requisição. Quando a API
@@ -150,10 +156,10 @@ apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo 
 Requisitos na versão 1.7 e cento e duas decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 10, Melhorias, foi dividida em dez passos, e do 10.1 ao 10.5 estão prontos. Depois dela vem a
+A Entrega 10, Melhorias, foi dividida em dez passos, e do 10.1 ao 10.6 estão prontos. Depois dela vem a
 Entrega 11, Visual, já dividida em onze (D97).
 
-**Próximo passo:** 10.6, ver os usuários na tela.
+**Próximo passo:** 10.7, alterar o perfil na tela.
 
 ## Entregas
 
@@ -1482,7 +1488,7 @@ Um commit por passo. Os passos do back só terminam com `dotnet build` sem aviso
 | 10.3 | Alterar o perfil no domínio | `PRONTO` |
 | 10.4 | Listar os usuários na API | `PRONTO` |
 | 10.5 | Alterar o perfil na API | `PRONTO` |
-| 10.6 | Ver os usuários na tela | `PENDENTE` |
+| 10.6 | Ver os usuários na tela | `PRONTO` |
 | 10.7 | Alterar o perfil na tela | `PENDENTE` |
 | 10.8 | Recarregar o detalhe quando a pessoa muda | `PENDENTE` |
 | 10.9 | Atualizar o painel quando a pessoa muda | `PENDENTE` |

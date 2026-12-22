@@ -26,8 +26,10 @@ export const useSessaoStore = defineStore('sessao', () => {
   // Diz só que há uma sessão guardada. Se o token ainda vale, quem sabe é a API.
   const estaAutenticado = computed(() => acesso.value !== null)
 
-  // Só decide o que a tela mostra. O perfil guardado no navegador pode ser editado, e quem protege os dados é a API (RN-07).
+  // Os dois só decidem o que a tela mostra. O perfil guardado no navegador pode ser editado, e quem protege os dados é a API
+  // (RN-07).
   const ehAtendente = computed(() => acesso.value?.perfil === 'Agente' || acesso.value?.perfil === 'Admin')
+  const ehAdmin = computed(() => acesso.value?.perfil === 'Admin')
 
   function entrar(novoAcesso: AcessoResponse) {
     localStorage.setItem(CHAVE, JSON.stringify(novoAcesso))
@@ -44,5 +46,5 @@ export const useSessaoStore = defineStore('sessao', () => {
     acesso.value = lerAcessoGuardado()
   }
 
-  return { acesso, estaAutenticado, ehAtendente, entrar, sair, reler }
+  return { acesso, estaAutenticado, ehAtendente, ehAdmin, entrar, sair, reler }
 })

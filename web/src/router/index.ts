@@ -7,6 +7,7 @@ import LoginView from '@/views/LoginView.vue'
 import NovoTicketView from '@/views/NovoTicketView.vue'
 import PainelView from '@/views/PainelView.vue'
 import TicketsView from '@/views/TicketsView.vue'
+import UsuariosView from '@/views/UsuariosView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -25,6 +26,7 @@ const router = createRouter({
       props: (rota) => ({ id: Number(rota.params.id) }),
     },
     { path: '/painel', component: PainelView, meta: { soAtendente: true } },
+    { path: '/usuarios', component: UsuariosView, meta: { soAdmin: true } },
     { path: '/:caminho(.*)*', redirect: '/tickets' },
   ],
 })
@@ -42,8 +44,12 @@ router.beforeEach((destino) => {
     return { path: '/login', query: { redirect: destino.fullPath } }
   }
 
-  // Evita só uma tela que a API recusaria. O perfil guardado no navegador pode ser editado, e quem protege os números é ela.
+  // Evita só uma tela que a API recusaria. O perfil guardado no navegador pode ser editado, e quem protege os dados é ela.
   if (destino.meta.soAtendente === true && !sessao.ehAtendente) {
+    return '/tickets'
+  }
+
+  if (destino.meta.soAdmin === true && !sessao.ehAdmin) {
     return '/tickets'
   }
 

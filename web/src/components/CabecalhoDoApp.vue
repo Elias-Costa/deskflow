@@ -16,8 +16,9 @@ async function sair() {
   <header v-if="sessao.acesso !== null">
     <nav aria-label="Menu">
       <RouterLink to="/tickets">Chamados</RouterLink>
-      <!-- Esconder o item não protege os números: quem recusa o cliente é a API. -->
+      <!-- Esconder o item não protege os dados: quem recusa o perfil errado é a API. -->
       <RouterLink v-if="sessao.ehAtendente" to="/painel">Painel</RouterLink>
+      <RouterLink v-if="sessao.ehAdmin" to="/usuarios">Usuários</RouterLink>
     </nav>
 
     <div class="pessoa">

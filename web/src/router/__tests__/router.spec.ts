@@ -94,6 +94,28 @@ describe('rotas', () => {
     expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/painel')
   })
 
+  it('abre os usuários para o admin', async () => {
+    useSessaoStore().entrar({ ...acesso, perfil: 'Admin' })
+
+    await router.push('/usuarios')
+
+    expect(router.currentRoute.value.fullPath).toBe('/usuarios')
+  })
+
+  it.each(['Cliente', 'Agente'] as const)('leva aos chamados o perfil %s que pede os usuários', async (perfil) => {
+    useSessaoStore().entrar({ ...acesso, perfil })
+
+    await router.push('/usuarios')
+
+    expect(router.currentRoute.value.fullPath).toBe('/tickets')
+  })
+
+  it('leva ao login quem pede os usuários sem sessão', async () => {
+    await router.push('/usuarios')
+
+    expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/usuarios')
+  })
+
   it('volta a exigir login depois de sair', async () => {
     const sessao = useSessaoStore()
     sessao.entrar(acesso)

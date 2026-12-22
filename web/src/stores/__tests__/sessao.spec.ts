@@ -78,6 +78,22 @@ describe('sessão', () => {
     expect(useSessaoStore().ehAtendente).toBe(false)
   })
 
+  it.each<{ perfil: Perfil; ehAdmin: boolean }>([
+    { perfil: 'Cliente', ehAdmin: false },
+    { perfil: 'Agente', ehAdmin: false },
+    { perfil: 'Admin', ehAdmin: true },
+  ])('diz se quem entrou como $perfil é admin', ({ perfil, ehAdmin }) => {
+    const sessao = useSessaoStore()
+
+    sessao.entrar({ ...acesso, perfil })
+
+    expect(sessao.ehAdmin).toBe(ehAdmin)
+  })
+
+  it('não trata ninguém como admin quando não há sessão', () => {
+    expect(useSessaoStore().ehAdmin).toBe(false)
+  })
+
   it('trata um valor que não é JSON como falta de sessão', () => {
     localStorage.setItem(CHAVE, 'isto não é JSON')
 

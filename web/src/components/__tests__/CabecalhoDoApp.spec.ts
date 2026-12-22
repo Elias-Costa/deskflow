@@ -53,6 +53,7 @@ describe('cabeçalho', () => {
       menu: [
         ['Chamados', '/tickets'],
         ['Painel', '/painel'],
+        ['Usuários', '/usuarios'],
       ],
     },
   ] as const)('mostra o menu do perfil $perfil', ({ perfil, menu }) => {

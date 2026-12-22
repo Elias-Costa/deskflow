@@ -109,6 +109,13 @@ export interface PainelResponse {
   atrasados: number
 }
 
+export interface UsuarioResponse {
+  id: string
+  nome: string
+  email: string
+  perfil: Perfil
+}
+
 export interface ProblemDetails {
   // Falta no 400 de validação, que explica o erro campo a campo em errors.
   detail?: string
