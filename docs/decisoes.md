@@ -87,6 +87,10 @@ opções com o custo de cada uma, pergunte ao mantenedor e registre a resposta *
 | D69 | Em tela estreita, a tabela de chamados vira blocos | Decidida |
 | D70 | A lista recarrega quando outra pessoa entra em outra aba | Decidida |
 | D71 | Na tela do chamado, comentar e mudar o status esperam um pelo outro | Decidida |
+| D72 | O painel abre a própria conexão para o Dapper | Decidida |
+| D73 | Com o Dapper, o teste do painel não conta os comandos | Decidida |
+| D74 | A regra do atraso ganha uma cópia no SQL do painel, citada no `Ticket` | Decidida |
+| D75 | O `CLAUDE.md` não passa de 107 linhas | Decidida |
 
 ## D1: os requisitos são a referência do projeto
 
@@ -856,3 +860,53 @@ se cruzam, qualquer que seja a ordem em que chegam.
 **Descartadas:** buscar o chamado de novo também depois de comentar e deixar valer só a última busca, com um GET a mais por
 comentário e o controle de qual busca é a última; e juntar as duas listas de comentários, que precisaria comparar autor, texto e
 data para achar o mesmo comentário, porque ele não tem Id na resposta.
+
+## D72: o painel abre a própria conexão para o Dapper
+
+**22/12/2026, decidida.** RNF-06. Completa a D33. A `PainelConsulta` cria uma `SqlConnection` com a connection string `Default`,
+lida do `IConfiguration`, e a descarta com `await using`, como já diz `.claude/rules/persistencia.md`. Ela deixa de receber o
+`AppDbContext`.
+
+**Por quê:** o lado da leitura deixa de depender do EF Core, que é o CQRS leve da seção 6.2 dos requisitos: EF Core para escrever
+e Dapper para o painel.
+
+**Custo aceito:** a consulta conhece o nome `Default`, que o `Program.cs` também lê para o `AppDbContext`. **Descartada:** a
+conexão do contexto, com `Database.GetDbConnection()`, sem nada novo além do SQL, mas com o painel ainda preso ao EF Core e sem
+`await using`, porque quem fecha essa conexão é o contexto.
+
+## D73: com o Dapper, o teste do painel não conta os comandos
+
+**22/12/2026, decidida.** RF-09. O teste `O_painel_usa_um_comando_so`, que conta os comandos pelo interceptor do EF Core, sai na
+troca pelo Dapper. A consulta única passa a ser conferida na leitura do código e na revisão.
+
+**Por quê:** o teste existia porque o LINQ do EF Core pode virar mais de um comando sem que isso apareça no código. Com o Dapper,
+o SQL está escrito na classe, e uma chamada é um comando. O interceptor não vê o Dapper, e o teste ficaria vermelho sem defeito.
+
+**Custo aceito:** nenhuma prova automática impede uma segunda consulta no futuro. **Descartada:** contar pelos eventos do
+`DiagnosticListener` do SqlClient, filtrados pelo banco de cada teste (D36), que valeria para o EF Core e para o Dapper, mas com uma
+classe de teste de uma API pouco comum, cujos nomes de evento são texto e podem mudar com a versão do pacote.
+
+## D74: a regra do atraso ganha uma cópia no SQL do painel, citada no `Ticket`
+
+**22/12/2026, decidida.** RN-02 e RNF-06. Muda a D31, que continua valendo para o filtro de atrasados. O SQL do painel escreve a
+condição do atraso, com o momento do `TimeProvider` e os status como parâmetros. Os testes do painel que já existem, com o instante
+exato do prazo e o chamado resolvido depois dele, provam que ela segue a RN-02. O comentário do `Ticket.AtrasadosEm` passa a citar
+o SQL do painel.
+
+**Por quê:** o Dapper não traduz `Expression`, e a consulta precisa ser uma só, com os atrasados contados junto com os status. O
+comentário mantém o motivo da D31: quem mudar a regra no domínio acha as outras formas.
+
+**Custo aceito:** a regra passa a ter três formas, e a do SQL fica fora do teste unitário que compara as outras duas. O domínio
+cita, num comentário, uma classe da `Infrastructure`, que ele não conhece no código. **Descartada:** a cópia só com os testes, sem
+nada no domínio, em que quem muda a regra no `Ticket` não vê a terceira forma.
+
+## D75: o `CLAUDE.md` não passa de 107 linhas
+
+**22/12/2026, decidida.** RNF-24. O `CLAUDE.md` tem no máximo 107 linhas, as que tinha em 22/12/2026. A arquitetura entra numa
+tabela curta, e sai o que repete outro arquivo ou envelheceu.
+
+**Por quê:** "curto" precisa de um número que a revisão confira, e o arquivo é lido inteiro em toda sessão: cada linha a mais custa
+contexto em todas elas.
+
+**Custo aceito:** o teto é o tamanho de 22/12/2026, escolhido por ser conferível, e não por outro motivo. **Descartada:** só o
+critério de conteúdo, sem repetir `.claude/rules/` e `docs/`, que deixaria o curto como opinião na revisão.

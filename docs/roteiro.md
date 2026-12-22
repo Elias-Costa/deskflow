@@ -13,7 +13,7 @@ Se divergirem, os requisitos mandam.
 
 ## Estado atual
 
-**Em 21/12/2026:** as Entregas 1 a 7 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
+**Em 22/12/2026:** as Entregas 1 a 7 estão prontas. O domínio tem as regras do chamado (prazo, atraso, status, resolução,
 reabertura e comentários), o usuário com perfil e o e-mail como objeto de valor. A API cadastra, entra, abre, lista, detalha,
 assume, muda o status, comenta e mostra o painel, nas rotas da seção 4 dos requisitos. A lista tem filtros por status,
 prioridade, módulo e atraso, busca no título e na descrição, ordem e paginação, tudo feito no SQL. Os erros saem em
@@ -126,10 +126,11 @@ recusa esse token com 401, o interceptor de resposta apaga a sessão, leva ao lo
 chamou; o 401 das rotas de `/api/auth` é senha errada e fica de fora. No GitHub Actions, o job `front` testa e
 compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em modo estrito.
 
-Do RF-09, falta o critério da consulta agregada, que cita o RNF-06 e espera o Dapper, na Entrega 8. Requisitos na versão 1.5 e
-setenta e uma decisões confirmadas em [decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
+Do RF-09, falta o critério da consulta agregada, que cita o RNF-06 e espera o Dapper, do passo 8.2. A Entrega 8, Dapper e
+documentação, foi dividida em quatro passos, e nenhum começou. Requisitos na versão 1.5 e setenta e cinco decisões confirmadas em
+[decisoes.md](decisoes.md). Nada bloqueia o próximo passo.
 
-**Próximo passo:** quebrar a Entrega 8, Dapper e documentação, em passos que caibam num commit cada.
+**Próximo passo:** 8.1, provar o cancelamento do painel.
 
 ## Entregas
 
@@ -144,7 +145,7 @@ O conteúdo de cada uma está na seção 9 dos requisitos.
 | 5. Domínio rico | `PRONTO` em 20/12/2026 | E-mail de verdade, outbox |
 | 6. Front: acesso | `PRONTO` em 20/12/2026 | Telas de chamado |
 | 7. Front: telas | `PRONTO` em 21/12/2026 | Gestão de perfis |
-| 8. Dapper e documentação | `PENDENTE` | Dapper fora do painel |
+| 8. Dapper e documentação | `EM ANDAMENTO` | Dapper fora do painel |
 | 9. Publicação | `PENDENTE` | Hospedagem na nuvem |
 | 10. Bônus | `PENDENTE` | O que está na seção 8 dos requisitos |
 
@@ -1242,6 +1243,82 @@ API, e é ela que continua validando os dados.
   e os dois primeiros do RF-09. O terceiro, da consulta agregada, cita o RNF-06 e fica para o Dapper, na Entrega 8.
 - Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
 - **Commit:** `docs: fecha a entrega das telas do front`
+
+## Entrega 8, passo a passo
+
+Um commit por passo. Os passos do back só terminam com `dotnet build` sem aviso e `dotnet test` verde, e o teste vem antes do
+código. A entrega não muda a resposta do painel (D34), o `PainelService` (D47), a tela nem o esquema do banco: os testes do painel
+que já existem são os que provam a troca (D33).
+
+| # | Passo | Status |
+|---|---|---|
+| 8.1 | Provar o cancelamento do painel | `PENDENTE` |
+| 8.2 | Consultar o painel com o Dapper | `PENDENTE` |
+| 8.3 | Resumir o projeto no `CLAUDE.md` | `PENDENTE` |
+| 8.4 | Fechar a entrega | `PENDENTE` |
+
+### 8.1 Provar o cancelamento do painel
+
+- **Fazer:** só um teste, contra a consulta de hoje, com EF Core, para o suporte a cancelamento do RNF-06. Ele protege a troca do
+  8.2, como os outros testes do painel.
+- **Testar:** com um token já cancelado, a `IPainelConsulta` lança `OperationCanceledException` e não devolve números.
+- **Peça a consulta ao contêiner:** crie um escopo no `Services` da `ApiDeTeste` e tire dele a `IPainelConsulta`, que é registrada
+  como `Scoped`. Com `new PainelConsulta(...)`, o teste mudaria no 8.2, junto com o construtor (D72).
+- **`TaskCanceledException` também vale:** ela herda de `OperationCanceledException`, e o `Assert.ThrowsAsync` só aceita o tipo
+  exato. O `ThrowsAnyAsync` aceita os dois.
+- **Não faz parte:** mudança em `src/`, e cancelar no meio da consulta, que dependeria de tempo.
+- **Pronto quando:** tirar o `cancellationToken` do `ToListAsync`, só para conferir, deixa o teste vermelho.
+- **Commit:** `test(painel): prova que a consulta do painel aceita cancelamento`
+
+### 8.2 Consultar o painel com o Dapper
+
+- **Fazer:** o pacote `Dapper`, só na `Infrastructure` (RNF-01), e a `PainelConsulta` reescrita com ele, atrás da mesma
+  `IPainelConsulta` (RNF-06, D33). Ela abre a própria `SqlConnection`, com a connection string `Default` do `IConfiguration`, e a
+  descarta com `await using` (D72). Os números continuam saindo de um comando só, agrupado por status, com os atrasados contados
+  dentro de cada grupo. A condição do atraso vai no SQL, com o momento do `TimeProvider` e os status como parâmetros, e o
+  comentário do `Ticket.AtrasadosEm` passa a citar o SQL do painel (D74). O SQL é um texto fixo, sem interpolação (RNF-07). O
+  `IConfiguration` já chega à `Infrastructure` pelos pacotes que ela tem, e o registro no `Program.cs` não muda.
+- **O Dapper manda o enum como número:** a coluna `Status` guarda o nome, como `Resolvido`, e o parâmetro `StatusTicket.Resolvido`
+  chegaria como o número dele. O SQL Server tentaria converter a coluna em número e falharia ao rodar. Mande o nome.
+- **Só o `CommandDefinition` leva o token:** a sobrecarga do `QueryAsync` com o SQL e os parâmetros não recebe o
+  `CancellationToken`. O teste do 8.1 só acusa a falta dele se o Dapper abrir a conexão: aberta à mão com o token, ela falha antes
+  do comando, e o teste passa do mesmo jeito.
+- **Testar:** nenhum teste novo. Os do painel passam sem mudar nenhuma conferência: zero nos cinco status, cada quantidade, os
+  atrasados com o instante exato e o resolvido depois do prazo, e o cancelamento do 8.1. Os do 403 e do 500, que usam a
+  `PainelQuebrado`, também.
+- **Ajustar:** o teste `O_painel_usa_um_comando_so` sai (D73). Ele conta pelo interceptor do EF Core, que não vê o Dapper, e
+  ficaria vermelho sem defeito.
+- **Não faz parte:** o Dapper em outra consulta, mudança na resposta ou na tela, e migration ou índice novo.
+- **Pronto quando:** a `PainelConsulta` não cita o `AppDbContext` nem o EF Core, nenhum arquivo fora da `Infrastructure` usa o
+  Dapper, e, num banco recriado, cada número do painel bate com a lista filtrada pelo mesmo status, e o de atrasados, com "Somente
+  atrasados".
+- **Commit:** `refactor(painel): consulta o painel com o dapper`
+
+### 8.3 Resumir o projeto no `CLAUDE.md`
+
+- **Fazer:** o `CLAUDE.md` com comandos, arquitetura e convenções (RNF-24), em no máximo 107 linhas (D75). A arquitetura entra numa
+  tabela curta, com os quatro projetos, o `web/` e o que cada um guarda, e o detalhe continua em `.claude/rules/`. Sai o que
+  envelheceu, como "Valem a partir da entrega que cria cada parte", e o que repete outro arquivo.
+- **Nenhuma regra nova:** o que entrar já está nos requisitos, nas decisões ou em `.claude/rules/`. Uma regra que só exista no
+  `CLAUDE.md` é uma decisão sem registro.
+- **Testar:** à mão, cada comando citado, na raiz e em `web/`, inclusive o dos hooks. O da migration, sem criar nenhuma: troque
+  `add <Nome>` por `list`, com os mesmos `-p` e `-s`.
+- **Não faz parte:** o `README.md`, da Entrega 9 (RNF-23), e mudar `.claude/rules/`, os hooks, os agentes ou as skills.
+- **Pronto quando:** o arquivo tem no máximo 107 linhas, cada comando dele roda, e ele diz em que projeto fica cada tipo de classe
+  sem que seja preciso abrir `.claude/rules/`.
+- **Commit:** `docs: resume no CLAUDE.md os comandos, a arquitetura e as convenções`
+
+### 8.4 Fechar a entrega
+
+- `dotnet build` sem aviso e `dotnet test` verde, com o código de saída conferido. O front não mudou: basta o push mostrar os jobs
+  `back` e `front` verdes (RNF-21).
+- Conferir as camadas com a skill `revisar-camadas`: o Dapper só na `Infrastructure` e só na `PainelConsulta` (RNF-01, RNF-06), o
+  SQL com parâmetros (RNF-07), nenhum `DateTime.Now` (RNF-03) e nenhuma migration nova.
+- Conferir que o token vai no `CommandDefinition` (RNF-06), que o teste do 8.1 não prova sozinho.
+- Percorrer, num banco recriado, o painel pelo Scalar e pela tela, com Ana, e o 403 de Bruno na API.
+- Marcar em `requisitos.md` o terceiro critério do RF-09, da consulta agregada.
+- Pedir a revisão da entrega, corrigir o que ela apontar e atualizar o "Estado atual".
+- **Commit:** `docs: fecha a entrega do dapper e da documentação`
 
 ## Como usar
 
