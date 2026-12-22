@@ -138,10 +138,11 @@ compila a cada push, ao lado do `back`, e o `build` inclui o `type-check`, em mo
 
 O painel é consultado com o Dapper, numa consulta agregada só, atrás da `IPainelConsulta` (RF-09, RNF-06). O `CLAUDE.md` resume os
 comandos, a arquitetura e as convenções em 107 linhas, que é o teto dele (RNF-24, D75). A Entrega 9, Publicação, foi dividida
-em seis passos, e os quatro primeiros estão prontos. Requisitos na versão 1.5 e oitenta e uma decisões confirmadas em [decisoes.md](decisoes.md).
+em seis passos, e os quatro primeiros estão prontos. O `README.md` da raiz já tem as cinco partes do RNF-23, com as imagens em
+`docs/imagens/`, tiradas dos chamados de exemplo. Requisitos na versão 1.5 e oitenta e uma decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-**Próximo passo:** 9.5, escrever o `README.md`.
+**Próximo passo:** 9.5, seguir o `README.md` num clone novo, com o `.env` preenchido, e conferir as imagens no GitHub.
 
 ## Entregas
 
@@ -1343,7 +1344,7 @@ do `/health`. Nenhum segredo entra num arquivo versionado nem numa imagem (RNF-1
 | 9.2 | Saber quando o banco está pronto | `PRONTO` |
 | 9.3 | Subir a API no Compose | `PRONTO` |
 | 9.4 | Subir o front no Compose | `PRONTO` |
-| 9.5 | Escrever o `README.md` | `PENDENTE` |
+| 9.5 | Escrever o `README.md` | `EM ANDAMENTO` |
 | 9.6 | Fechar a entrega | `PENDENTE` |
 
 ### 9.1 Responder no `/health`
