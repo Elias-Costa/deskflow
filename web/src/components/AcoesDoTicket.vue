@@ -7,23 +7,26 @@ import type { PessoaResponse, StatusTicket } from '@/types/api'
 interface MudancaDeStatus {
   texto: string
   novoStatus: StatusTicket
+  principal?: boolean
 }
 
 // As ações do RF-07, menos assumir, que depende também de quem é o responsável. Retomar e reabrir pedem o mesmo status, e por
 // isso o texto do botão não pode sair do nome dele. O Record exige uma linha para cada status, mesmo a que não tem ação.
+// A principal é a que costuma levar o chamado adiante. Ela é marcada aqui, e não pelo texto, porque Fechar só é a principal no
+// Resolvido: no Aberto, é Assumir.
 const mudancasPorStatus: Record<StatusTicket, MudancaDeStatus[]> = {
   Aberto: [{ texto: 'Fechar', novoStatus: 'Fechado' }],
   EmAtendimento: [
     { texto: 'Aguardar cliente', novoStatus: 'AguardandoCliente' },
-    { texto: 'Resolver', novoStatus: 'Resolvido' },
+    { texto: 'Resolver', novoStatus: 'Resolvido', principal: true },
   ],
   AguardandoCliente: [
-    { texto: 'Retomar atendimento', novoStatus: 'EmAtendimento' },
+    { texto: 'Retomar atendimento', novoStatus: 'EmAtendimento', principal: true },
     { texto: 'Resolver', novoStatus: 'Resolvido' },
   ],
   Resolvido: [
     { texto: 'Reabrir', novoStatus: 'EmAtendimento' },
-    { texto: 'Fechar', novoStatus: 'Fechado' },
+    { texto: 'Fechar', novoStatus: 'Fechado', principal: true },
   ],
   Fechado: [],
 }
@@ -52,7 +55,15 @@ const podeAssumirDeOutraPessoa = computed(
 <template>
   <!-- Esconder as ações não protege o chamado: quem recusa o cliente e a mudança proibida é a API. -->
   <div v-if="sessao.ehAtendente && status !== 'Fechado'" class="acoes" role="group" aria-label="Ações">
-    <button v-if="status === 'Aberto'" type="button" :disabled="executando" @click="emit('assumir')">Assumir</button>
+    <button
+      v-if="status === 'Aberto'"
+      type="button"
+      class="principal"
+      :disabled="executando"
+      @click="emit('assumir')"
+    >
+      Assumir
+    </button>
     <button v-if="podeAssumirDeOutraPessoa" type="button" :disabled="executando" @click="emit('assumir')">
       Assumir para mim
     </button>
@@ -60,6 +71,7 @@ const podeAssumirDeOutraPessoa = computed(
       v-for="mudanca in mudancasPorStatus[status]"
       :key="mudanca.novoStatus"
       type="button"
+      :class="{ principal: mudanca.principal }"
       :disabled="executando"
       @click="emit('mudarStatus', mudanca.novoStatus)"
     >

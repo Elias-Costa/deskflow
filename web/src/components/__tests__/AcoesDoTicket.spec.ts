@@ -64,6 +64,24 @@ describe('ações do chamado', () => {
     expect(lerAcoes(montar(status, responsavel))).toEqual(esperadas)
   })
 
+  it.each<{ status: StatusTicket; responsavel: PessoaResponse | null; principal: string }>([
+    { status: 'Aberto', responsavel: null, principal: 'Assumir' },
+    { status: 'EmAtendimento', responsavel: ana, principal: 'Resolver' },
+    { status: 'EmAtendimento', responsavel: outraAna, principal: 'Resolver' },
+    { status: 'AguardandoCliente', responsavel: ana, principal: 'Retomar atendimento' },
+    { status: 'AguardandoCliente', responsavel: outraAna, principal: 'Retomar atendimento' },
+    { status: 'Resolvido', responsavel: outraAna, principal: 'Fechar' },
+  ])(
+    'destaca só $principal no chamado com status $status e responsável $responsavel.id',
+    ({ status, responsavel, principal }) => {
+      entrarComo('Agente')
+
+      const destacadas = montar(status, responsavel).findAll('button.principal')
+
+      expect(destacadas.map((botao) => botao.text())).toEqual([principal])
+    },
+  )
+
   it('mostra as ações também ao Admin', () => {
     entrarComo('Admin')
 

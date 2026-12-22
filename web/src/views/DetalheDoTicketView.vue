@@ -63,80 +63,91 @@ watch(titulo, (tituloNaTela) => {
     <template v-else-if="ticket">
       <h1 ref="titulo" tabindex="-1">{{ ticket.titulo }}</h1>
 
-      <dl>
-        <div>
-          <dt>Número</dt>
-          <dd>{{ ticket.id }}</dd>
-        </div>
-        <div>
-          <dt>Status</dt>
-          <dd><SeloDeStatus :status="ticket.status" :atrasado="ticket.atrasado" /></dd>
-        </div>
-        <div>
-          <dt>Prioridade</dt>
-          <dd>{{ textoDaPrioridade[ticket.prioridade] }}</dd>
-        </div>
-        <div>
-          <dt>Módulo</dt>
-          <dd>{{ textoDoModulo[ticket.modulo] }}</dd>
-        </div>
-        <div>
-          <dt>Solicitante</dt>
-          <dd>{{ ticket.solicitante.nome }}</dd>
-        </div>
-        <div>
-          <dt>Responsável</dt>
-          <dd>{{ ticket.responsavel?.nome ?? 'Sem responsável' }}</dd>
-        </div>
-        <div>
-          <dt>Aberto em</dt>
-          <dd>{{ formatarData(ticket.abertoEm) }}</dd>
-        </div>
-        <div>
-          <dt>Prazo</dt>
-          <dd>{{ formatarData(ticket.prazo) }}</dd>
-        </div>
-        <div v-if="ticket.resolvidoEm !== null">
-          <dt>Resolvido em</dt>
-          <dd>{{ formatarData(ticket.resolvidoEm) }}</dd>
-        </div>
-      </dl>
+      <!-- A ordem aqui é a da tela estreita, que o teclado e o leitor de tela também seguem: o status e as ações vêm antes da
+           conversa, que pode ser longa. Na tela larga, só o CSS muda o lugar de cada parte. -->
+      <div class="colunas">
+        <div class="situacao">
+          <dl>
+            <div>
+              <dt>Status</dt>
+              <dd><SeloDeStatus :status="ticket.status" :atrasado="ticket.atrasado" /></dd>
+            </div>
+          </dl>
 
-      <!-- Fica fora das ações porque o chamado que outra pessoa fechou não tem nenhuma, e a recusa ainda precisa aparecer. -->
-      <p v-if="mensagemDaAcao" role="alert">{{ mensagemDaAcao }}</p>
-      <AcoesDoTicket
-        :status="ticket.status"
-        :responsavel="ticket.responsavel"
-        :executando="executandoAcao || enviandoComentario"
-        @assumir="assumir"
-        @mudar-status="mudarStatus"
-      />
+          <!-- Fica fora das ações porque o chamado que outra pessoa fechou não tem nenhuma, e a recusa ainda precisa aparecer. -->
+          <p v-if="mensagemDaAcao" role="alert">{{ mensagemDaAcao }}</p>
+          <AcoesDoTicket
+            :status="ticket.status"
+            :responsavel="ticket.responsavel"
+            :executando="executandoAcao || enviandoComentario"
+            @assumir="assumir"
+            @mudar-status="mudarStatus"
+          />
 
-      <h2>Descrição</h2>
-      <p class="descricao">{{ ticket.descricao }}</p>
+          <dl>
+            <div>
+              <dt>Número</dt>
+              <dd>{{ ticket.id }}</dd>
+            </div>
+            <div>
+              <dt>Prioridade</dt>
+              <dd>{{ textoDaPrioridade[ticket.prioridade] }}</dd>
+            </div>
+            <div>
+              <dt>Módulo</dt>
+              <dd>{{ textoDoModulo[ticket.modulo] }}</dd>
+            </div>
+            <div>
+              <dt>Solicitante</dt>
+              <dd>{{ ticket.solicitante.nome }}</dd>
+            </div>
+            <div>
+              <dt>Responsável</dt>
+              <dd>{{ ticket.responsavel?.nome ?? 'Sem responsável' }}</dd>
+            </div>
+            <div>
+              <dt>Aberto em</dt>
+              <dd>{{ formatarData(ticket.abertoEm) }}</dd>
+            </div>
+            <div>
+              <dt>Prazo</dt>
+              <dd>{{ formatarData(ticket.prazo) }}</dd>
+            </div>
+            <div v-if="ticket.resolvidoEm !== null">
+              <dt>Resolvido em</dt>
+              <dd>{{ formatarData(ticket.resolvidoEm) }}</dd>
+            </div>
+          </dl>
+        </div>
 
-      <h2>Comentários</h2>
-      <p v-if="ticket.comentarios.length === 0">Nenhum comentário ainda.</p>
-      <ol v-else>
-        <!-- O comentário não tem Id na resposta. A posição serve de chave porque nenhum é editado, apagado nem muda de lugar
-             (RN-06). -->
-        <li v-for="(comentario, posicao) in ticket.comentarios" :key="posicao">
-          <p class="autoria">
-            <span class="autor">{{ comentario.autor.nome }}</span>
-            <span class="data">{{ formatarData(comentario.comentadoEm) }}</span>
-          </p>
-          <p class="texto">{{ comentario.texto }}</p>
-        </li>
-      </ol>
+        <div class="conversa">
+          <h2>Descrição</h2>
+          <p class="descricao">{{ ticket.descricao }}</p>
 
-      <!-- Chamado fechado não recebe comentários (RN-06). -->
-      <FormularioDeComentario
-        v-if="ticket.status !== 'Fechado'"
-        v-model:enviando="enviandoComentario"
-        :ticket-id="ticket.id"
-        :acao-em-andamento="executandoAcao"
-        @comentado="adicionarComentario"
-      />
+          <h2>Comentários</h2>
+          <p v-if="ticket.comentarios.length === 0">Nenhum comentário ainda.</p>
+          <ol v-else>
+            <!-- O comentário não tem Id na resposta. A posição serve de chave porque nenhum é editado, apagado nem muda de lugar
+                 (RN-06). -->
+            <li v-for="(comentario, posicao) in ticket.comentarios" :key="posicao">
+              <p class="autoria">
+                <span class="autor">{{ comentario.autor.nome }}</span>
+                <span class="data">{{ formatarData(comentario.comentadoEm) }}</span>
+              </p>
+              <p class="texto">{{ comentario.texto }}</p>
+            </li>
+          </ol>
+
+          <!-- Chamado fechado não recebe comentários (RN-06). -->
+          <FormularioDeComentario
+            v-if="ticket.status !== 'Fechado'"
+            v-model:enviando="enviandoComentario"
+            :ticket-id="ticket.id"
+            :acao-em-andamento="executandoAcao"
+            @comentado="adicionarComentario"
+          />
+        </div>
+      </div>
     </template>
   </main>
 </template>
@@ -154,7 +165,33 @@ main {
   margin-bottom: var(--espaco-pequeno);
 }
 
-dl + [role='alert'] {
+/* O minmax com 0 impede que o conteúdo alargue a coluna. */
+.colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-grande);
+}
+
+@media (min-width: 56rem) {
+  .colunas {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    align-items: start;
+  }
+
+  .situacao {
+    grid-column: 2;
+  }
+
+  /* Sem a linha, a conversa iria para baixo da situação, que vem antes no HTML. */
+  .conversa {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+dl + [role='alert'],
+.acoes + dl,
+dl + dl {
   margin-top: var(--espaco-medio);
 }
 
@@ -162,6 +199,11 @@ h2 {
   margin: var(--espaco-grande) 0 var(--espaco-pequeno);
   font-size: var(--texto-secao);
   line-height: 1.2;
+}
+
+/* A distância até o que vem antes já é a das colunas. */
+h2:first-child {
+  margin-top: 0;
 }
 
 dl,

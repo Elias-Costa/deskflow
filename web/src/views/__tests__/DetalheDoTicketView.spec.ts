@@ -566,10 +566,26 @@ describe('tela do chamado', () => {
       entrarComoAna()
     })
 
+    // O jsdom não calcula layout, mas a ordem do HTML é a da tela estreita, do teclado e do leitor de tela.
+    it('põe o status e as ações antes da descrição, dos comentários e do campo de comentar', async () => {
+      vi.mocked(detalharTicket).mockResolvedValue(comAna)
+      const tela = await abrirTela('/tickets/7')
+
+      const partes = tela.findAll('.selo, [aria-label="Ações"], .descricao, ol, #comentario')
+
+      expect(partes.map((parte) => parte.element)).toEqual([
+        tela.get('.selo').element,
+        tela.get('[aria-label="Ações"]').element,
+        tela.get('.descricao').element,
+        tela.get('ol').element,
+        tela.get('#comentario').element,
+      ])
+    })
+
     it.each([
       { acao: 'Assumir', atual: emAberto },
       { acao: 'Assumir para mim', atual: comCarla },
-    ])('assume o chamado com $acao', async ({ acao, atual }) => {
+    ])('assume o chamado com $acao',async ({ acao, atual }) => {
       vi.mocked(detalharTicket).mockResolvedValue(atual)
       vi.mocked(assumirTicket).mockResolvedValue()
       const tela = await abrirTela('/tickets/7')

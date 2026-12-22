@@ -129,6 +129,10 @@ também junto do aviso (D100). Como o botão some, o foco vai ao `h1`. O aviso d
 `role="status"`, que continua na tela sem texto. No detalhe, "Voltar aos chamados" lê do histórico do Vue Router o endereço anterior: se for
 o da lista, volta com os filtros e a página; se não, vai a `/tickets`.
 
+No detalhe, a partir de 56rem de largura, a descrição, os comentários e o campo de comentar ficam à esquerda, e o status, as ações e os
+dados, à direita. Abaixo disso, é uma coluna só, com o status, as ações e os dados antes da conversa, que é também a ordem do HTML. O
+botão cheio é o da ação principal do status (D93), marcada na tabela do `AcoesDoTicket`.
+
 Comentar fica no detalhe, no `FormularioDeComentario`, em `components/` (RF-08). Ele chama a API e entrega à tela o comentário
 que veio no 201, e o `adicionarComentario`, do `useDetalheDoTicket`, o põe no fim da lista, sem buscar o chamado de novo. No
 sucesso, o campo fica vazio; no erro, o texto continua nele. Até a resposta, o botão fica desabilitado e o campo, só para
@@ -186,9 +190,9 @@ apresenta o projeto e diz como rodá-lo, com as imagens dos chamados de exemplo 
 Requisitos na versão 1.7 e cento e quatro decisões confirmadas em [decisoes.md](decisoes.md).
 Nada bloqueia o próximo passo.
 
-A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.6 estão prontos.
+A Entrega 11, Visual, foi dividida em onze passos (D97), e os passos do 11.1 ao 11.7 estão prontos.
 
-**Próximo passo:** 11.7, separar a conversa dos dados no detalhe.
+**Próximo passo:** 11.8, confirmar antes de fechar o chamado.
 
 ## Entregas
 
@@ -1674,7 +1678,7 @@ densa e uma ação principal por tela. A medida de boa prática é a WCAG 2.2, n
 | 11.4 | Dar o novo visual às telas de acesso | `PRONTO` |
 | 11.5 | Deixar a lista mais densa | `PRONTO` |
 | 11.6 | Limpar filtros e voltar à lista | `PRONTO` |
-| 11.7 | Separar a conversa dos dados no detalhe | `PENDENTE` |
+| 11.7 | Separar a conversa dos dados no detalhe | `PRONTO` |
 | 11.8 | Confirmar antes de fechar o chamado | `PENDENTE` |
 | 11.9 | Ajustar a abertura do chamado e os usuários | `PENDENTE` |
 | 11.10 | Abrir a lista a partir do painel | `PENDENTE` |
